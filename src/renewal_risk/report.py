@@ -20,9 +20,11 @@ CSV_COLUMNS = [
     "renewal_date",
     "days_to_renewal",
     "risk_tier",
+    "tier_reason",
     "churn_probability",
     "contraction_probability",
     "expected_arr_loss",
+    "expected_downsell",
     "priority_arr",
     "health_score",
     "health_band",
@@ -111,6 +113,8 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
         f"- **Expected ARR loss (whole book):** {_money(s['expected_arr_loss'])}",
         "- **Priority tiers:** " + ", ".join(f"{k} {v} ({_money(s['arr_by_tier'][k])} ARR)" for k, v in tiers.items()),
         f"- **Watermelons (green score, model sees risk):** {s['watermelons']}",
+        f"- **Lifted for a likely downsell (renewal at risk of shrinking, not of churning):** "
+        f"{s.get('lifted_for_downsell', 0)}",
         f"- **Overdue renewals:** {s['overdue_renewals']}",
         f"- **Low-confidence scores (thin data):** {s['low_confidence_scores']}",
     ]

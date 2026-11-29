@@ -25,18 +25,19 @@ On top of the play, the account gets a **timing window** from its days to renewa
 
 1. **An alert names the cause.** A high or medium alert with a play wins, highest severity first. A champion who left, a competitor evaluation or an invoice 60 days late is more specific than any model driver.
 2. **Watermelons get checked.** A green account the model rates as risky, with no such alert, gets the watermelon check: ask the customer directly instead of trusting the score.
-3. **Healthy accounts get a healthy renewal.** A low-tier account with no such alert gets the healthy renewal play (confirm intent and signer, send a value summary, ask about expansion). Its model drivers are mild pushes on a low probability, not a reason to run a save play.
-4. **Otherwise, the top driver.** The play for the scorecard group behind the account's strongest actionable risk driver, such as adoption recovery or burn recovery. Contract size and segment describe the account rather than a cause anyone can fix, so they never pick a play.
-5. **Otherwise, the default renewal motion.**
+3. **Likely downsells get the downsell play.** An account lifted to watch because its renewal is likely to shrink (see [methodology](methodology.md)), with no such alert, gets "Protect the renewal size": find where they'd cut, bring a right-sized proposal paired with growth before they ask, and trade price protection or a longer term for holding the commitment.
+4. **Healthy accounts get a healthy renewal.** A low-tier account with no such alert gets the healthy renewal play (confirm intent and signer, send a value summary, ask about expansion). Its model drivers are mild pushes on a low probability, not a reason to run a save play.
+5. **Otherwise, the top driver.** The play for the scorecard group behind the account's strongest actionable risk driver, such as adoption recovery or burn recovery. Contract size and segment describe the account rather than a cause anyone can fix, so they never pick a play.
+6. **Otherwise, the default renewal motion.**
 
-Each account also gets up to two **supporting plays**: the watermelon check first if it applies, then the plays for its other alerts, including low-severity ones such as a first renewal. They show as "Also run" in the app and in `supporting_plays` in the CSV.
+Each account also gets up to two **supporting plays**: the watermelon check first if it applies, then the downsell play if the account was lifted for a likely downsell, then the plays for its other alerts, including low-severity ones such as a first renewal. They show as "Also run" in the app and in `supporting_plays` in the CSV.
 
 ## Where plays show up
 
-- **App, Account detail:** the play with its motion, owner and timing, the steps, the cadence and escalation, the talk track, the exit criteria and any supporting plays.
+- **App, Account detail:** a note when the account is on the watch list for a likely downsell, then the play with its motion, owner and timing, the steps, the cadence and escalation, the talk track, the exit criteria and any supporting plays.
 - **App, Portfolio:** "Plays to run" lists each primary play across accounts above the low tier, with the accounts by tier, ARR and expected loss, so a CS leader can see where the team's time needs to go.
 - **`report.md`:** the same "Plays to run" table, plus what each tier's motion means.
-- **`scored_accounts.csv`:** `save_play`, `play_id`, `play_owner`, `play_timing`, `play_motion`, `play_cadence`, `play_escalation`, `play_actions`, `play_talk_track`, `play_exit_criteria` and `supporting_plays`.
+- **`scored_accounts.csv`:** `tier_reason` and `expected_downsell` beside the tier, then `save_play`, `play_id`, `play_owner`, `play_timing`, `play_motion`, `play_cadence`, `play_escalation`, `play_actions`, `play_talk_track`, `play_exit_criteria` and `supporting_plays`.
 - **`summary.json`:** `plays` (the table above) and `play_tiers`.
 - **Account briefs:** the rules-based brief uses the play's talk track and adds "Done when" from its exit criteria. The Claude-written brief is told to build on the play, and its "Done when" is the playbook's exit criteria, word for word.
 
@@ -73,7 +74,7 @@ The sections are:
 
 - `alerts`: plays keyed by alert id (see the `alerts` list in each profile under `src/renewal_risk/profiles/`).
 - `groups`: plays keyed by scorecard group, used when no alert names the cause.
-- `special`: the three fixed plays, `watermelon`, `healthy` and `default`.
+- `special`: the four fixed plays, `watermelon`, `downsell`, `healthy` and `default`.
 - `tiers`: `motion`, `cadence` and `escalation` for each tier name.
 
 Every play needs `name`, `owner`, `actions` (a list), `talk_track` and `exit_criteria`. A missing field, an unknown field or an unknown section stops with a message that says which entry to fix.

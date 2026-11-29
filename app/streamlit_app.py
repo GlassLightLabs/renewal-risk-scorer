@@ -215,6 +215,7 @@ def priority_tab(r: ScoreResult) -> None:
         "arr",
         "days_to_renewal",
         "risk_tier",
+        "tier_reason",
         "churn_probability",
         "contraction_probability",
         "expected_arr_loss",
@@ -340,6 +341,11 @@ def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
     c[3].metric("Days to renewal", f"{row['days_to_renewal']:.0f}", row["risk_tier"], delta_color="off")
     if row["watermelon"]:
         st.warning("Watermelon: the scorecard is green, but the model sees risk it is missing.")
+    if row.get("tier_reason") == "likely downsell":
+        st.info(
+            f"In the {row['risk_tier']} tier for a likely downsell: about ${row['expected_downsell']:,.0f} "
+            "of this renewal is at risk of shrinking, even though losing the account is unlikely."
+        )
     left, right = st.columns(2)
     with left:
         st.subheader("Why")

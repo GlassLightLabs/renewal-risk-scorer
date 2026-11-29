@@ -8,12 +8,14 @@
 # How the primary play is chosen, in order:
 #   1. A high or medium alert with a play below. Alerts name the cause outright, so they come first.
 #   2. A watermelon (green score, model sees risk) with no such alert gets the watermelon check.
-#   3. A low-tier account with no such alert gets the healthy renewal play. Its model drivers are mild
+#   3. An account lifted to its tier by a likely downsell, with no such alert, gets the downsell play.
+#   4. A low-tier account with no such alert gets the healthy renewal play. Its model drivers are mild
 #      pushes on a low probability, not a reason to run a save play.
-#   4. Otherwise the play for the group of the account's top actionable risk driver. Contract size and
+#   5. Otherwise the play for the group of the account's top actionable risk driver. Contract size and
 #      segment are not actionable, so they never pick a play.
-#   5. Otherwise the default renewal motion.
-# Other alerts that fired (low severity included) and the watermelon check become supporting plays.
+#   6. Otherwise the default renewal motion.
+# The watermelon check, the downsell play and the plays for other alerts that fired (low severity
+# included) become supporting plays.
 #
 # To tune it, copy this file, change any play or tier, and pass it with --playbook. Your file only
 # needs the entries you change: anything you leave out comes from this one. A play you define fully
@@ -51,6 +53,17 @@ special:
       Before we get to renewal paperwork, I want to make sure we are seeing what you are seeing. How is
       the rollout going from your side, and is anything getting in the way that we should know about?
     exit_criteria: The customer confirms renewal intent, or the hidden risk is named and has its own play
+  downsell:
+    name: Protect the renewal size
+    owner: CSM + Account Executive
+    actions:
+      - Find where the customer is likely to cut, such as unused seats, idle capacity or a team that stopped using the product
+      - Bring a right-sized proposal before they ask, paired with growth in a team or use case that is working
+      - Offer price protection or a longer term in exchange for holding the commitment
+    talk_track: >-
+      Ahead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we
+      look at usage together and shape a plan that fits, including where it's growing?
+    exit_criteria: Renewal ARR agreed at or near today's level, or a planned right-size offset by growth elsewhere
   healthy:
     name: Healthy renewal
     owner: CSM
@@ -200,6 +213,28 @@ alerts:
       Some of your recent tickets have taken longer than they should, and a few came back. I've asked our
       support lead to look at the pattern, and I'd like to share what we're changing.
     exit_criteria: Reopen rate and median fix time are back within normal range for a full month
+  engineering_escalations:
+    name: Engineering escalation review
+    owner: Support manager + Engineering lead
+    actions:
+      - Name one engineering owner for the account's escalated issues and agree target fix dates
+      - Send the customer a single written status with every open escalation and its date
+      - Hold a short review with the customer's technical lead once the fixes ship
+    talk_track: >-
+      A few of your issues have needed our engineering team, and I want you to have one clear picture of
+      where each stands. Here's who owns them and when you can expect fixes.
+    exit_criteria: Every escalated issue is fixed or has a date the customer has accepted
+  aging_bugs:
+    name: Bug backlog cleanup
+    owner: Support manager + Product manager
+    actions:
+      - List the customer's open bugs by age and business impact with their admin
+      - Get a fix date or a workaround for the top three from the product team
+      - Share the plan before the renewal conversation so it isn't the first thing raised
+    talk_track: >-
+      Some of the bugs you've reported have been open too long. I've gone through them with our product
+      team and want to share fix dates and workarounds for the ones that matter most to you.
+    exit_criteria: No open bug older than 60 days without a fix date or an agreed workaround
   support_gone_quiet:
     name: Re-engagement check
     owner: CSM

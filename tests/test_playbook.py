@@ -160,3 +160,8 @@ def test_cli_playbook_check_and_custom_playbook(tmp_path, capsys):
     assert "Renewal on autopilot" in (out / "scored_accounts.csv").read_text()
     assert "## Plays to run" in (out / "report.md").read_text()
     assert main([*argv, "--playbook", str(tmp_path / "missing.yaml")]) == 2
+
+
+def test_alerts_from_the_ticketing_add_ons_have_plays():
+    # The Jira add-on raises these; their plays ship here so the alerts never fire without one.
+    assert missing_alert_plays(["engineering_escalations", "aging_bugs"]) == []
