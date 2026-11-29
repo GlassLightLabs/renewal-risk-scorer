@@ -77,6 +77,8 @@ Data stays on the machine running the app. The outbound calls are the ones you t
 renewal-risk inspect my_renewals.csv --profile saas            # how columns map, what's missing
 renewal-risk train past_renewals.csv --profile saas --out model.json   # train and evaluate
 renewal-risk score my_renewals.csv --model model.json --out out/ --narrate 10
+# next week: what moved since this run (tier changes, new alerts, renewals that joined or left)
+renewal-risk score next_week.csv --model model.json --out out_next/ --previous out/scored_accounts.csv
 ```
 
 `score` writes `scored_accounts.csv`, `summary.json`, `report.md` and `worklists.md` (one list per CSM for weekly one-on-ones: their accounts to act on in the next 30 days, each with its play, next step and definition of done). Without a model it scores from the scorecard alone and says so. `examples/` has Salesforce- and Gainsight-shaped exports and a column mapping file:

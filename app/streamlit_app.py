@@ -20,6 +20,7 @@ try:
 except ImportError:  # hosted demo: run from a clone without installing the package
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from renewal_risk.changes import headline as changes_headline
 from renewal_risk.config import list_profiles, load_config
 from renewal_risk.ingest import ingest
 from renewal_risk.model import RiskModel, train
@@ -395,7 +396,33 @@ def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
             st.caption(f"Source: {brief.get('source')}" + (f" ({brief['note']})" if brief.get("note") else ""))
 
 
+def changes_panel(ch: dict) -> None:
+    st.subheader("What changed since the last run")
+    st.markdown(changes_headline(ch, money))
+    rows = [
+        {
+            "Account": m["account"],
+            "Rank": m["rank"],
+            "Was": m["from"],
+            "Now": m["to"],
+            "Exp. loss": m["expected_arr_loss"],
+        }
+        for m in ch["tier_moves_up"] + ch["tier_moves_down"]
+    ]
+    if rows:
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            width="stretch",
+            column_config={"Exp. loss": st.column_config.NumberColumn(format="$%d")},
+        )
+    for x in ch["new_alerts"]:
+        st.markdown(f"- **{x['account']}** (#{x['rank']}): new alert: {'; '.join(x['alerts'])}")
+
+
 def portfolio_tab(r: ScoreResult) -> None:
+    if r.summary.get("changes"):
+        changes_panel(r.summary["changes"])
     st.subheader("What is driving risk across the book")
     d = r.drivers.head(12)
     st.bar_chart(d.set_index("driver")["share_of_risk"], horizontal=True)
@@ -474,7 +501,30 @@ def main() -> None:
         book, run = run_addons(book, chosen, as_of)
         for name, err in run.errors.items():
             st.sidebar.error(f"{name}: {err}")
-    result = score(book, load_config(profile), model, as_of=as_of, horizon_days=horizon, quality=report)  # type: ignore[arg-type]
+    prev_file = st.sidebar.file_uploader(
+        "Last run's scored_accounts.csv (optional)",
+        type="csv",
+        key="previous_run",
+        help="Shows what changed since that run: tier moves, new alerts, accounts that joined or left",
+    )
+    previous = None
+    if prev_file is not None:
+        try:
+            previous = pd.read_csv(prev_file, dtype={"account_id": str})
+            if not {"account_id", "risk_tier"} <= set(previous.columns):
+                raise ValueError("it has no account_id and risk_tier columns")
+        except Exception as exc:  # a bad upload should never stop the app
+            st.sidebar.error(f"Couldn't use that file: {exc}")
+            previous = None
+    result = score(
+        book,
+        load_config(profile),
+        model,  # type: ignore[arg-type]
+        as_of=as_of,
+        horizon_days=horizon,
+        quality=report,  # type: ignore[arg-type]
+        previous=previous,
+    )
     st.title(f"Renewal risk: {result.config.label}")
     used = [r.source + (" (simulated)" if r.simulated else "") for r in run.results]
     st.caption(
@@ -482,7 +532,10 @@ def main() -> None:
     )
     week = result.summary.get("this_week")
     if week:
-        st.info("**This week**\n\n" + "\n".join(f"- {line}" for line in week["lines"]))
+        lines = list(week["lines"])
+        if result.summary.get("changes"):
+            lines.append(changes_headline(result.summary["changes"], money))
+        st.info("**This week**\n\n" + "\n".join(f"- {line}" for line in lines))
     kpis(result)
     tabs = st.tabs(["Priority list", "Account detail", "Portfolio", "Model quality", "Data quality"])
     with tabs[0]:

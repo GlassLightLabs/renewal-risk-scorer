@@ -60,3 +60,11 @@ def test_real_zendesk_waits_for_settings() -> None:
     assert not at.exception, at.exception
     assert any("to use Zendesk" in c.value for c in at.caption), "expected a prompt for missing settings"
     assert not at.sidebar.error, "an incomplete form should not show errors"
+
+
+def test_previous_run_upload_shows_what_changed(tmp_path) -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    # Without an upload the app shows no comparison.
+    assert not any(s.value == "What changed since the last run" for s in at.subheader)

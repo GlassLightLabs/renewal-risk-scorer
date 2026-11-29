@@ -8,6 +8,7 @@ from typing import Any
 
 import pandas as pd
 
+from .changes import headline as changes_headline
 from .pipeline import ScoreResult, act_by_label, fmt_money
 from .provenance import with_source
 from .worklists import build_worklists, worklists_markdown, worklists_summary
@@ -39,6 +40,7 @@ CSV_COLUMNS = [
     "protective_factors",
     "scorecard_gaps",
     "alerts",
+    "alert_ids",
     "save_play",
     "play_id",
     "play_owner",
@@ -76,6 +78,7 @@ def accounts_table(result: ScoreResult) -> pd.DataFrame:
     df["risk_drivers"] = df["risk_drivers"].map(_fmt_items)
     df["protective_factors"] = df["protective_factors"].map(_fmt_items)
     df["scorecard_gaps"] = df["scorecard_gaps"].map(_fmt_items)
+    df["alert_ids"] = df["alerts"].map(lambda xs: ",".join(a["id"] for a in xs))
     df["alerts"] = df["alerts"].map(lambda xs: "; ".join(with_source(a["message"], a) for a in xs))
     df["play_actions"] = df["play_actions"].map(lambda xs: " | ".join(xs))
     if "supporting_plays" in df.columns:
@@ -111,6 +114,47 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
     ]
     if s.get("this_week"):
         lines += ["## This week", "", *(f"- {line}" for line in s["this_week"]["lines"]), ""]
+    ch = s.get("changes")
+    if ch:
+        lines += ["## What changed since the last run", "", changes_headline(ch, _money)]
+        if ch["tier_moves_up"]:
+            lines += [
+                "",
+                "**Moved up a tier** (largest expected loss first):",
+                "",
+                *(
+                    f"- {m['account']} (#{m['rank']}): {m['from']} to {m['to']}, "
+                    f"{_money(m['expected_arr_loss'])} at risk"
+                    for m in ch["tier_moves_up"]
+                ),
+            ]
+        if ch["new_alerts"]:
+            lines += [
+                "",
+                "**New alerts:**",
+                "",
+                *(
+                    f"- {x['account']} (#{x['rank']}, {x['risk_tier']}): {'; '.join(x['alerts'])}"
+                    for x in ch["new_alerts"]
+                ),
+            ]
+        if ch["tier_moves_down"]:
+            lines += [
+                "",
+                "**Moved down a tier:** "
+                + ", ".join(f"{m['account']} ({m['from']} to {m['to']})" for m in ch["tier_moves_down"])
+                + (
+                    "."
+                    if ch["moved_down"] <= len(ch["tier_moves_down"])
+                    else f", and {ch['moved_down'] - len(ch['tier_moves_down'])} more."
+                ),
+            ]
+        if not ch["alerts_compared"]:
+            lines += [
+                "",
+                "_The previous file has no alert_ids column (it predates them), so new alerts were not compared._",
+            ]
+        lines.append("")
     lines += [
         "## Summary",
         "",
