@@ -325,6 +325,42 @@ def _and(items: list[str]) -> str:
 PLAN_NOW_DAYS = 90
 
 
+# Renewal windows split each tier (watch above all, which can hold half the book) into lists someone can work:
+# inside 90 days is negotiation time, 91 to 180 days is engagement time, and anything later is planning.
+RENEWAL_WINDOWS: tuple[tuple[str, float], ...] = (
+    ("inside 90 days", PLAN_NOW_DAYS),
+    ("91 to 180 days", 180),
+    ("after 180 days", float("inf")),
+)
+
+
+def renewal_window(days_to_renewal: pd.Series) -> pd.Series:
+    """Which renewal window each account falls in; overdue renewals count as inside 90 days."""
+    out = pd.Series(RENEWAL_WINDOWS[-1][0], index=days_to_renewal.index, dtype=object)
+    for label, upper in reversed(RENEWAL_WINDOWS):
+        out[days_to_renewal.astype(float) <= upper] = label
+    return out
+
+
+def tiers_by_window(accounts: pd.DataFrame, tier_order: list[str]) -> list[dict[str, Any]]:
+    """Accounts, ARR and expected loss for each tier in each renewal window."""
+    rows = []
+    for t in tier_order:
+        part = accounts[accounts["risk_tier"] == t]
+        for label, _ in RENEWAL_WINDOWS:
+            w = part[part["renewal_window"] == label]
+            rows.append(
+                {
+                    "tier": t,
+                    "window": label,
+                    "accounts": int(len(w)),
+                    "arr": round(float(w["arr"].sum()), 2),
+                    "expected_arr_loss": round(float(w["expected_arr_loss"].sum()), 2),
+                }
+            )
+    return rows
+
+
 def this_week(accounts: pd.DataFrame, fc: dict[str, Any], *, top_n: int = 3) -> dict[str, Any]:
     """Three lines a leader can read before the forecast call: the forecast, the biggest risks, what needs a plan.
 
@@ -472,6 +508,7 @@ def score(
         sc.alerts,
         likely_downsell(pc, out["expected_downsell"], config),
     )
+    out["renewal_window"] = renewal_window(book["days_to_renewal"])
     lead = out["risk_tier"].map(lambda t: config.act_by_days.get(str(t), DEFAULT_ACT_BY_DAYS)).astype(int)
     out["act_by"] = act_by_dates(book, as_of, lead)
     # Watermelon: green on the scorecard, red underneath. Judged on the model's own view (before stacking with
@@ -547,6 +584,7 @@ def score(
             t: round(float(out.loc[out["risk_tier"] == t, "arr"].sum()), 2)
             for t in [*(x.name for x in config.tiers), "low"]
         },
+        "tiers_by_window": tiers_by_window(out, [*(x.name for x in config.tiers), "low"]),
         "watermelons": int(out["watermelon"].sum()),
         "lifted_for_downsell": int((out["tier_reason"] == TIER_REASON_DOWNSELL).sum()),
         "overdue_renewals": int((out["days_to_renewal"] < 0).sum()),

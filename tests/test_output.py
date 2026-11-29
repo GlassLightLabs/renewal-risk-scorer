@@ -59,3 +59,17 @@ def test_act_by_date_gives_riskier_renewals_a_longer_runway(ai_result, as_of):
 def test_bad_act_by_settings_are_explained(raw, message):
     with pytest.raises(ConfigError, match=message):
         _act_by_days(raw, ["critical", "high", "watch", "low"])
+
+
+def test_renewal_windows_split_every_tier(ai_result):
+    a = ai_result.accounts
+    days = a["days_to_renewal"]
+    expect = days.map(lambda d: "inside 90 days" if d <= 90 else "91 to 180 days" if d <= 180 else "after 180 days")
+    assert (a["renewal_window"] == expect).all()
+    rows = ai_result.summary["tiers_by_window"]
+    for tier, n in ai_result.summary["accounts_by_tier"].items():
+        assert sum(r["accounts"] for r in rows if r["tier"] == tier) == n
+    watch_now = [r for r in rows if r["tier"] == "watch" and r["window"] == "inside 90 days"][0]
+    assert watch_now["accounts"] == int(((a["risk_tier"] == "watch") & (days <= 90)).sum())
+    assert "## Tiers by renewal window" in markdown_report(ai_result)
+    assert "renewal_window" in accounts_table(ai_result).columns

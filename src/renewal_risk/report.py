@@ -22,6 +22,7 @@ CSV_COLUMNS = [
     "days_to_renewal",
     "act_by",
     "risk_tier",
+    "renewal_window",
     "tier_reason",
     "churn_probability",
     "contraction_probability",
@@ -120,6 +121,23 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
         f"- **Overdue renewals:** {s['overdue_renewals']}",
         f"- **Low-confidence scores (thin data):** {s['low_confidence_scores']}",
     ]
+    by_window = s.get("tiers_by_window") or []
+    if by_window:
+        windows = list(dict.fromkeys(r["window"] for r in by_window))
+        cells: dict[str, dict[str, str]] = {}
+        for r in by_window:
+            cells.setdefault(r["tier"], {"Tier": r["tier"]})[r["window"].capitalize()] = (
+                f"{r['accounts']} ({_money(r['arr'])})" if r["accounts"] else "0"
+            )
+        lines += [
+            "",
+            "## Tiers by renewal window",
+            "",
+            "Accounts (ARR) in each tier by when they renew. Work a tier from the left: inside 90 days is "
+            "negotiation time, 91 to 180 days is engagement time, later is planning.",
+            "",
+            _md_table(pd.DataFrame([cells[t] for t in cells], columns=["Tier", *(w.capitalize() for w in windows)])),
+        ]
     if fc.get("accounts"):
         horizon = f"next {fc['horizon_days']} days" if fc.get("horizon_days") is not None else "all open renewals"
         lines += [
