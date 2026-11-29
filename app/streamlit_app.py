@@ -418,7 +418,7 @@ def changes_panel(ch: dict) -> None:
             column_config={"Exp. loss": st.column_config.NumberColumn(format="$%d")},
         )
     for x in ch["new_alerts"]:
-        st.markdown(f"- **{x['account']}** (#{x['rank']}): new alert: {'; '.join(x['alerts'])}")
+        st.markdown(f"- **{x['account']}** (#{x['rank']}): new alerts\n" + "".join(f"  - {m}\n" for m in x["alerts"]))
 
 
 def portfolio_tab(r: ScoreResult) -> None:
