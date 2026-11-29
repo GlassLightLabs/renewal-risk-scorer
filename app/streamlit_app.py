@@ -350,9 +350,11 @@ def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
     with left:
         st.subheader("Why")
         for d in row["risk_drivers"]:
-            st.markdown(f"- **{d['label']}**: {d['value']}  (+{d['effect']:.2f} log-odds)")
+            src = f", from {d['source']}" if d.get("source") else ""
+            st.markdown(f"- **{d['label']}**: {d['value']}  (+{d['effect']:.2f} log-odds{src})")
         for al in row["alerts"]:
-            st.markdown(f"- :red[{al['severity']}] {al['message']}")
+            src = f" _(from {al['source']})_" if al.get("source") else ""
+            st.markdown(f"- :red[{al['severity']}] {al['message']}{src}")
         if row["protective_factors"]:
             st.caption(
                 "Working in their favor: " + "; ".join(f"{d['label']}: {d['value']}" for d in row["protective_factors"])

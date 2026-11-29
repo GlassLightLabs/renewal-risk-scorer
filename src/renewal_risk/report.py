@@ -9,6 +9,7 @@ from typing import Any
 import pandas as pd
 
 from .pipeline import ScoreResult
+from .provenance import with_source
 
 CSV_COLUMNS = [
     "rank",
@@ -56,11 +57,11 @@ def _fmt_items(items: list[dict[str, Any]], key: str = "label") -> str:
     parts = []
     for it in items:
         if "value" in it:
-            parts.append(f"{it[key]}: {it['value']}")
+            parts.append(with_source(f"{it[key]}: {it['value']}", it))
         elif "points" in it:
-            parts.append(f"{it[key]} (-{it['points']} pts)")
+            parts.append(with_source(f"{it[key]} (-{it['points']} pts)", it))
         else:
-            parts.append(str(it.get("message", it)))
+            parts.append(with_source(str(it.get("message", it)), it))
     return "; ".join(parts)
 
 
@@ -70,7 +71,7 @@ def accounts_table(result: ScoreResult) -> pd.DataFrame:
     df["risk_drivers"] = df["risk_drivers"].map(_fmt_items)
     df["protective_factors"] = df["protective_factors"].map(_fmt_items)
     df["scorecard_gaps"] = df["scorecard_gaps"].map(_fmt_items)
-    df["alerts"] = df["alerts"].map(lambda xs: "; ".join(a["message"] for a in xs))
+    df["alerts"] = df["alerts"].map(lambda xs: "; ".join(with_source(a["message"], a) for a in xs))
     df["play_actions"] = df["play_actions"].map(lambda xs: " | ".join(xs))
     if "supporting_plays" in df.columns:
         df["supporting_plays"] = df["supporting_plays"].map(lambda xs: "; ".join(xs))
