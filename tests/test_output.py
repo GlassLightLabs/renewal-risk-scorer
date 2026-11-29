@@ -164,3 +164,27 @@ def test_a_file_that_is_not_a_scored_book_is_refused(tmp_path):
     p.write_text("a,b\n1,2\n")
     with pytest.raises(ValueError, match="not a scored_accounts.csv"):
         load_previous(p)
+
+
+def test_flat_downsell_is_hidden_without_a_contraction_model(books, as_of, capsys):
+    from renewal_risk.cli import _print_top
+
+    r = score(books["saas"], load_config("saas"), None, as_of=as_of, simulations=200)
+    assert r.summary["downsell_modeled"] is False
+    assert r.accounts["contraction_probability"].nunique() == 1
+    assert "contraction_probability" in r.accounts.columns  # the CSV keeps it
+    md = markdown_report(r)
+    header = next(line for line in md.splitlines() if line.startswith("| # |"))
+    assert "Downsell" not in header
+    assert "No downsell column" in md
+    _print_top(r, 3)
+    lines = capsys.readouterr().out.splitlines()
+    header = next(line for line in lines if "Act by" in line)
+    assert "Churn" in header and "Downsell" not in header
+
+
+def test_modeled_downsell_keeps_its_column(ai_result):
+    assert ai_result.summary["downsell_modeled"] is True
+    md = markdown_report(ai_result)
+    assert "Downsell" in next(line for line in md.splitlines() if line.startswith("| # |"))
+    assert "No downsell column" not in md
