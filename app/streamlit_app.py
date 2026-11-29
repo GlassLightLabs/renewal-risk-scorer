@@ -211,6 +211,7 @@ def priority_tab(r: ScoreResult) -> None:
         view = view[view["csm_owner"] == owner]
     cols = [
         "rank",
+        "act_by",
         "account_name",
         "arr",
         "days_to_renewal",
@@ -234,6 +235,9 @@ def priority_tab(r: ScoreResult) -> None:
             "contraction_probability": st.column_config.NumberColumn("Downsell", format="%.2f"),
             "arr": st.column_config.NumberColumn("ARR", format="$%d"),
             "expected_arr_loss": st.column_config.NumberColumn("Exp. loss", format="$%d"),
+            "act_by": st.column_config.TextColumn(
+                "Act by", help="When work on this renewal should start; today's date means start now"
+            ),
         },
     )
     st.download_button("Download scored accounts (CSV)", table.to_csv(index=False), "scored_accounts.csv")

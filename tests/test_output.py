@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import pandas as pd
 import pytest
 
-from renewal_risk.config import load_config
-from renewal_risk.pipeline import PLAN_NOW_DAYS, ScoreResult, score
-from renewal_risk.report import markdown_report
+from renewal_risk.config import ConfigError, _act_by_days, load_config
+from renewal_risk.pipeline import PLAN_NOW_DAYS, ScoreResult, act_by_label, score
+from renewal_risk.report import accounts_table, markdown_report
 
 
 @pytest.fixture(scope="module")
@@ -28,3 +29,33 @@ def test_this_week_headline_has_three_lines_that_match_the_book(ai_result):
     assert plan.startswith(f"Needs a plan now: {len(soon)} renewal")
     report = markdown_report(ai_result)
     assert report.index("## This week") < report.index("## Summary")
+
+
+def test_act_by_date_gives_riskier_renewals_a_longer_runway(ai_result, as_of):
+    a = ai_result.accounts
+    leads = load_config("ai_usage").act_by_days
+    assert leads == {"critical": 180, "high": 150, "watch": 120, "low": 90}
+    today = pd.Timestamp(as_of)
+    assert (pd.to_datetime(a["act_by"]) >= today).all()
+    for _, r in a.iterrows():
+        start = pd.Timestamp(r["renewal_date"]) - pd.Timedelta(days=leads[r["risk_tier"]])
+        assert pd.Timestamp(r["act_by"]) == max(start.normalize(), today)
+    # Every critical account renews inside 180 days, so it starts now.
+    crit = a[a["risk_tier"] == "critical"]
+    assert (pd.to_datetime(crit["act_by"]) == today).all()
+    assert act_by_label(today, -3, as_of) == "overdue"
+    assert act_by_label(today, 40, as_of) == "now"
+    assert act_by_label(today + pd.Timedelta(days=30), 200, as_of) == (today + pd.Timedelta(days=30)).strftime(
+        "%Y-%m-%d"
+    )
+    assert "| # | Act by | Account |" in markdown_report(ai_result)
+    assert accounts_table(ai_result)["act_by"].str.match(r"\d{4}-\d{2}-\d{2}$").all()
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [({"urgent": 30}, "unknown tier urgent"), ({"watch": "soon"}, "whole number"), ({"low": 900}, "between 0")],
+)
+def test_bad_act_by_settings_are_explained(raw, message):
+    with pytest.raises(ConfigError, match=message):
+        _act_by_days(raw, ["critical", "high", "watch", "low"])

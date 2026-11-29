@@ -166,6 +166,29 @@ def assign_tiers(
     return tier, reason
 
 
+DEFAULT_ACT_BY_DAYS = 120
+
+
+def act_by_dates(book: pd.DataFrame, as_of: date, lead_days: pd.Series | int) -> pd.Series:
+    """The date work on each renewal should start: ``lead_days`` before it renews, or today if that has passed."""
+    today = pd.Timestamp(as_of)
+    if "renewal_date" in book.columns:
+        renewal = pd.to_datetime(book["renewal_date"])
+    else:
+        renewal = today + pd.to_timedelta(book["days_to_renewal"].astype(float), unit="D")
+    lead = lead_days if isinstance(lead_days, pd.Series) else pd.Series(lead_days, index=book.index)
+    start = renewal - pd.to_timedelta(lead.astype(float), unit="D")
+    return start.where(start > today, today).dt.normalize()
+
+
+def act_by_label(act_by: Any, days_to_renewal: float, as_of: date | str) -> str:
+    """How the act-by date reads in a report: overdue, now, or the date."""
+    if days_to_renewal < 0:
+        return "overdue"
+    when = pd.Timestamp(act_by)
+    return "now" if pd.isna(when) or when <= pd.Timestamp(as_of) else when.strftime("%Y-%m-%d")
+
+
 def expected_downsell(arr: pd.Series, p: pd.Series, pc: pd.Series, depth: float) -> pd.Series:
     """Expected ARR lost to contraction alone: the account renews (1 - p), smaller (pc), by the typical depth."""
     return arr.astype(float) * (1 - p.astype(float)) * pc.astype(float) * depth
@@ -440,6 +463,7 @@ def score(
     out["expected_arr_loss"] = (arr * (p + (1 - p) * pc * depth)).round(0)
     out["renewal_urgency"] = urgency(book["days_to_renewal"], config)
     out["priority_arr"] = (out["expected_arr_loss"] * out["renewal_urgency"]).round(0)
+
     out["expected_downsell"] = expected_downsell(arr, p, pc, depth).round(0)
     out["risk_tier"], out["tier_reason"] = assign_tiers(
         p,
@@ -448,6 +472,8 @@ def score(
         sc.alerts,
         likely_downsell(pc, out["expected_downsell"], config),
     )
+    lead = out["risk_tier"].map(lambda t: config.act_by_days.get(str(t), DEFAULT_ACT_BY_DAYS)).astype(int)
+    out["act_by"] = act_by_dates(book, as_of, lead)
     # Watermelon: green on the scorecard, red underneath. Judged on the model's own view (before stacking with
     # the scorecard), because the point is to catch accounts where the two disagree.
     # The bar is the higher of the profile's floor and a multiple of how often green accounts churned in the

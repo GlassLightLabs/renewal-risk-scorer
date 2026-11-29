@@ -26,7 +26,7 @@ from .config import ConfigError, ScorecardConfig, list_profiles, load_config
 from .ingest import IngestError, ingest, load_mapping
 from .model import RiskModel, train
 from .narrate import narrate, to_markdown
-from .pipeline import ScoreResult, score
+from .pipeline import ScoreResult, act_by_label, score
 from .playbook import load_playbook, missing_alert_plays
 from .report import write_outputs
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
@@ -89,12 +89,15 @@ def _print_top(result: ScoreResult, n: int) -> None:
             f"P10 {fc['grr_p10']:.1%} to P90 {fc['grr_p90']:.1%}"
         )
     print(
-        f"\n{'#':>3}  {'Account':28}{'ARR':>12}{'Days':>6}{'Churn':>7}{'Downsell':>9}{'Exp. loss':>12}  {'Tier':9}Why"
+        f"\n{'#':>3}  {'Act by':11}{'Account':28}{'ARR':>12}{'Days':>6}{'Churn':>7}{'Downsell':>9}{'Exp. loss':>12}"
+        f"  {'Tier':9}Why"
     )
     for _, r in result.accounts.head(n).iterrows():
         name = str(r.get("account_name") or r["account_id"])[:27] + ("*" if r["watermelon"] else "")
+        act = act_by_label(r["act_by"], r["days_to_renewal"], s["as_of"])
         print(
-            f"{r['rank']:>3}  {name:28}{r['arr']:>12,.0f}{r['days_to_renewal']:>6.0f}{r['churn_probability']:>7.0%}"
+            f"{r['rank']:>3}  {act:11}{name:28}{r['arr']:>12,.0f}{r['days_to_renewal']:>6.0f}"
+            f"{r['churn_probability']:>7.0%}"
             f"{r['contraction_probability']:>9.0%}{r['expected_arr_loss']:>12,.0f}  "
             f"{r['risk_tier']:9}{str(r['top_reason'])[:70]}"
         )
