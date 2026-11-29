@@ -23,6 +23,7 @@ from .config import FeatureSpec, ScorecardConfig
 from .ingest import DataQualityReport
 from .model import RiskModel, reason_codes
 from .playbook import Playbook, default_playbook, plays_summary, recommend
+from .provenance import SOURCES_COLUMN, annotate, source_label, with_source
 from .scorecard import ScorecardResult, compute_health, scorecard_prior_probability, urgency
 
 # Used only when there is no trained model: industry-typical contraction odds and depth for a renewal.
@@ -383,10 +384,25 @@ def score(
     p_view = out["model_churn_probability"].astype(float) if "model_churn_probability" in out.columns else p
     bar = watermelon_bar(config, model)
     out["watermelon"] = (out["health_band"] == "green") & (p_view >= bar)
+    alerts = sc.alerts
+    if SOURCES_COLUMN in book.columns:
+        # An add-on fed this book, so every reason says where its data came from.
+        srcs = book[SOURCES_COLUMN].map(lambda d: d if isinstance(d, dict) else {})
+        drivers = pd.Series([annotate(d, m) for d, m in zip(drivers, srcs, strict=True)], index=book.index)
+        protective = pd.Series([annotate(d, m) for d, m in zip(protective, srcs, strict=True)], index=book.index)
+        gaps = pd.Series([annotate(d, m) for d, m in zip(gaps, srcs, strict=True)], index=book.index)
+        fields = alert_fields(config)
+        alerts = pd.Series(
+            [
+                [{**al, "source": source_label(fields.get(al["id"], ()), m)} for al in items]
+                for items, m in zip(sc.alerts, srcs, strict=True)
+            ],
+            index=book.index,
+        )
     out["risk_drivers"] = drivers
     out["protective_factors"] = protective
     out["scorecard_gaps"] = gaps
-    out["alerts"] = sc.alerts
+    out["alerts"] = alerts
     out["alert_count"] = sc.alerts.map(len)
     out["top_reason"] = [_headline(d, a) for d, a in zip(out["risk_drivers"], out["alerts"], strict=True)]
 
@@ -456,11 +472,16 @@ def score(
     )
 
 
+def alert_fields(config: ScorecardConfig) -> dict[str, tuple[str, ...]]:
+    """The signals each alert reads, without the renewal date (which only says when an alert matters)."""
+    return {a.id: tuple(f for f, _, _ in a.when if f != "days_to_renewal") for a in config.alerts}
+
+
 def _headline(drivers: list[dict[str, Any]], alerts: list[dict[str, str]]) -> str:
     high = [a for a in alerts if a["severity"] == "high"]
     if high:
-        return high[0]["message"]
+        return with_source(high[0]["message"], high[0])
     if drivers:
         d = drivers[0]
-        return f"{d['label']}: {d['value']}"
+        return with_source(f"{d['label']}: {d['value']}", d)
     return "No material risk drivers"

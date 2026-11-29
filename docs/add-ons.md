@@ -101,6 +101,12 @@ Rates need at least three tickets behind them. Below that they are left blank ra
 
 **Limits it handles for you.** Zendesk allows 10 incremental export requests a minute. When it says slow down, the add-on waits as long as Zendesk asks (up to 90 seconds) and retries, up to four times, and backs off on server errors. Bad credentials, a wrong subdomain and timeouts come back as one-line messages. Credentials are never printed, logged or put in a URL.
 
+## Where each reason came from
+
+Once any add-on has fed the book, every risk reason, alert, scorecard gap and protective factor says which system its data came from: "Latest NPS response is a detractor (0-6) (from ChurnZero)", "Invoice 60+ days past due (from CRM export)". That shows in the report, `scored_accounts.csv`, the account briefs (Claude is told to name the source the first time it uses a fact) and the app's account view.
+
+The merge records, for each account, which add-on wrote each field. A value no add-on wrote came from the CRM export. A derived signal takes the sources of its inputs, so seat utilization built from ChurnZero's active users and the CRM's seat count reads "from ChurnZero"; a reason built on two add-ons reads "from Zendesk and Pendo". An account an add-on could not match keeps the CRM's value, and its reasons say so. A book with no add-ons shows no sources, since every reason would only say "CRM export".
+
 ## Working from CSV exports
 
 Jira, HubSpot, ChurnZero and Pendo can each read the CSV their tool exports, which is often quicker than getting an API token approved. What they have in common:
@@ -256,6 +262,7 @@ What you get for free:
 - **A careful HTTP client.** `JsonClient` handles timeouts, `Retry-After` on 429, backoff on 5xx, clear errors for 401, 403 and 404, and refuses to follow links to another host.
 - **Errors people can act on.** Raise `SourceError(kind, message)` with `kind` one of `auth`, `rate_limit`, `network`, `config`, `not_found` or `bad_response`. The app and CLI show the message with a hint, and other add-ons keep running.
 - **Safe merging.** Matched accounts get your values, blanks never overwrite existing data, and derived signals are recomputed.
+- **Reasons that cite you.** Every value you return is recorded against the account, so reasons built on it say "from Statuspage". If you add a derived signal in `ingest.py`, list its inputs in `DERIVED_FROM` next to it.
 
 A new signal needs a canonical field in `schema.py`, and a measure or alert in a profile if it should affect the score. Until then it is carried in the output but not scored.
 

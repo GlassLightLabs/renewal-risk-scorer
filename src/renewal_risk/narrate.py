@@ -27,6 +27,7 @@ Rules:
 - Use only the facts in the account JSON. Never invent numbers, names, dates, products or events.
 - Lead with what matters most for the renewal and what to do about it.
 - Tie every risk to a fact from the data (a driver, an alert or a score) and every action to a risk.
+- When a fact has a source, name it the first time you use that fact, for example "NPS of 6, from ChurnZero".
 - Owners are roles (CSM, Account Executive, Solutions Engineer, Support manager, CS leader), not people.
 - Dates are relative to the renewal ("this week", "within 30 days", "before the renewal").
 - The talk track is what the rep would actually say on the next call: plain, warm and specific, two or
@@ -81,10 +82,14 @@ def account_facts(row: pd.Series) -> dict[str, Any]:
         "expected_arr_loss": num("expected_arr_loss", 0),
         "risk_tier": row.get("risk_tier"),
         "watermelon": bool(row.get("watermelon", False)),
-        "risk_drivers": [{"signal": d["label"], "value": d["value"]} for d in row.get("risk_drivers", [])],
-        "protective_factors": [{"signal": d["label"], "value": d["value"]} for d in row.get("protective_factors", [])],
-        "scorecard_gaps": [{"measure": g["label"], "points_lost": g["points"]} for g in row.get("scorecard_gaps", [])],
-        "alerts": [a["message"] for a in row.get("alerts", [])],
+        "risk_drivers": [_src({"signal": d["label"], "value": d["value"]}, d) for d in row.get("risk_drivers", [])],
+        "protective_factors": [
+            _src({"signal": d["label"], "value": d["value"]}, d) for d in row.get("protective_factors", [])
+        ],
+        "scorecard_gaps": [
+            _src({"measure": g["label"], "points_lost": g["points"]}, g) for g in row.get("scorecard_gaps", [])
+        ],
+        "alerts": [_src({"alert": a["message"]}, a) for a in row.get("alerts", [])],
         "recommended_play": {
             "name": row.get("save_play"),
             "owner": row.get("play_owner"),
@@ -99,6 +104,15 @@ def account_facts(row: pd.Series) -> dict[str, Any]:
     }
 
 
+def _src(fact: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+    """A fact with the system it came from, when the scorer knows it (see renewal_risk.provenance)."""
+    return {**fact, "source": item["source"]} if item.get("source") else fact
+
+
+def _cite(text: str, fact: dict[str, Any]) -> str:
+    return f"{text} (from {fact['source']})" if fact.get("source") else text
+
+
 def fallback_narrative(row: pd.Series) -> dict[str, Any]:
     """A deterministic brief from the same facts, used without an API key or when a call fails."""
     f = account_facts(row)
@@ -107,7 +121,9 @@ def fallback_narrative(row: pd.Series) -> dict[str, Any]:
     days = f["days_to_renewal"]
     when_txt = "overdue" if days is not None and days < 0 else f"renews in {days:.0f} days" if days is not None else ""
     headline = f"{f['account']}: {p:.0%} churn risk, ${loss:,.0f} expected ARR at risk, {when_txt}".rstrip(", ")
-    why = [a for a in f["alerts"]][:2] + [f"{d['signal']}: {d['value']}" for d in f["risk_drivers"]]
+    why = [_cite(a["alert"], a) for a in f["alerts"]][:2] + [
+        _cite(f"{d['signal']}: {d['value']}", d) for d in f["risk_drivers"]
+    ]
     if f["watermelon"]:
         why.insert(0, "Scorecard is green, but the model sees risk the scorecard is missing")
     if not why:
