@@ -8,7 +8,7 @@ from typing import Any
 
 import pandas as pd
 
-from .pipeline import ScoreResult, fmt_money
+from .pipeline import ScoreResult, act_by_label, fmt_money
 from .provenance import with_source
 
 CSV_COLUMNS = [
@@ -20,6 +20,7 @@ CSV_COLUMNS = [
     "arr",
     "renewal_date",
     "days_to_renewal",
+    "act_by",
     "risk_tier",
     "tier_reason",
     "churn_probability",
@@ -68,6 +69,8 @@ def _fmt_items(items: list[dict[str, Any]], key: str = "label") -> str:
 def accounts_table(result: ScoreResult) -> pd.DataFrame:
     """Flat, spreadsheet-friendly version of the ranked accounts."""
     df = result.accounts.copy()
+    if "act_by" in df.columns:
+        df["act_by"] = pd.to_datetime(df["act_by"]).dt.strftime("%Y-%m-%d")
     df["risk_drivers"] = df["risk_drivers"].map(_fmt_items)
     df["protective_factors"] = df["protective_factors"].map(_fmt_items)
     df["scorecard_gaps"] = df["scorecard_gaps"].map(_fmt_items)
@@ -162,6 +165,9 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
     view["Churn"] = view["churn_probability"].map(lambda p: f"{p:.0%}")
     view["Downsell"] = view["contraction_probability"].map(lambda p: f"{p:.0%}")
     view["Days"] = view["days_to_renewal"].map(lambda d: f"{d:.0f}")
+    view["Act by"] = [
+        act_by_label(w, d, s["as_of"]) for w, d in zip(view["act_by"], view["days_to_renewal"], strict=True)
+    ]
     view["Health"] = view.apply(lambda r: f"{r['health_score']:.0f} {r['health_band']}", axis=1)
     view["Why"] = view["top_reason"]
     view["Play"] = view["save_play"]
@@ -176,6 +182,7 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
             view[
                 [
                     "rank",
+                    "Act by",
                     "Account",
                     "ARR",
                     "Days",

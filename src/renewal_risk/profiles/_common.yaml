@@ -15,6 +15,16 @@ confidence:
 urgency:
   points: [[0, 1.0], [30, 1.0], [90, 0.9], [120, 0.8], [180, 0.55], [270, 0.35], [365, 0.2], [540, 0.1]]
 
+# Act-by date: when work on a renewal should start, this many days before it renews, by tier. A riskier
+# renewal needs a longer runway: a save takes months, a routine renewal a few weeks of the "negotiate"
+# window. Shown beside each rank so the order reads clearly: a big watch account renewing next autumn ranks
+# below a smaller critical one because there is still time to act on it. A tier left out uses 120 days.
+act_by_days:
+  critical: 180
+  high: 150
+  watch: 120
+  low: 90
+
 # Priority tiers use the churn probability and the time left to act.
 tiers:
   critical: {min_churn_probability: 0.45, max_days_to_renewal: 180}

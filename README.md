@@ -64,7 +64,7 @@ GRR forecast (316 renewals): expected 87.6%, P10 84.7% to P90 90.4%
 
 1. **Load the book.** Export open renewals from Salesforce or Gainsight as a CSV and upload it. Columns are matched automatically. Optionally upload past renewals with outcomes so the model learns your customers, or load a `model.json` RevOps trained.
 2. **Read the top line.** Three "this week" lines open the report, the app and the command output: the GRR forecast, the accounts with the most money at risk, and the renewals inside 90 days above the low tier that need a plan now. Below them: ARR, expected ARR loss, GRR forecast range, critical and high counts, watermelons.
-3. **Work the priority list.** Ranked by expected loss × renewal urgency. Filter by tier and by CSM.
+3. **Work the priority list.** Ranked by expected loss × renewal urgency, with an **act by** date beside each rank (when work should start: now for every critical renewal, later for a watch account renewing next autumn). Filter by tier and by CSM.
 4. **Open an account.** Top risk drivers in plain English, alerts, group scores, the play from the playbook (steps, cadence, talk track, and what done looks like), and a one-click brief for call prep.
 5. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
 
