@@ -65,7 +65,7 @@ renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.y
 renewal-risk demo --profile saas --sources examples/sources.demo.yaml   # all five simulated
 ```
 
-`score`, `inspect` and `demo` print one line per add-on (accounts matched, records read) and any notes. An add-on that fails is reported and skipped: scoring always finishes.
+`score`, `inspect` and `demo` print one line per add-on (accounts matched, records read) and any notes, and `score` and `demo` repeat them under Data quality in `report.md`, with field coverage measured after the add-ons ran. An add-on that fails is reported and skipped: scoring always finishes.
 
 ## Zendesk
 

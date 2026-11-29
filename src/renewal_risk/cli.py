@@ -31,7 +31,7 @@ from .report import write_outputs
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
 
 
-def _with_sources(args: argparse.Namespace, df: Any, as_of: date | None) -> Any:
+def _with_sources(args: argparse.Namespace, df: Any, as_of: date | None, quality: Any = None) -> Any:
     """Run the add-ons named in --sources and merge their signals; report what matched and what failed."""
     path = getattr(args, "sources", None)
     if not path:
@@ -39,6 +39,8 @@ def _with_sources(args: argparse.Namespace, df: Any, as_of: date | None) -> Any:
     out, run = apply_sources(df, load_sources_config(path), as_of=as_of or date.today())
     for line in run.lines():
         print(line)
+    if quality is not None:
+        run.record(quality, out)
     return out
 
 
@@ -156,7 +158,7 @@ def cmd_train(args: argparse.Namespace) -> int:
 
 def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | None) -> ScoreResult:
     df, report = ingest(args.book, as_of=_as_of(args), mapping=load_mapping(args.mapping))
-    df = _with_sources(args, df, _as_of(args))
+    df = _with_sources(args, df, _as_of(args), report)
     return score(df, cfg, model, as_of=_as_of(args), horizon_days=args.horizon_days, quality=report)
 
 
@@ -203,7 +205,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
     m = model.churn.metrics
     print(_metrics_table(m, model.blend.metrics if model.blend else None))
     book, report = ingest(generate_book(args.book, profile=args.profile, as_of=as_of), as_of=as_of)
-    book = _with_sources(args, book, as_of)
+    book = _with_sources(args, book, as_of, report)
     result = score(book, cfg, model, as_of=as_of, horizon_days=args.horizon_days, quality=report)
     _write(result, args)
     return 0
