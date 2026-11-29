@@ -69,6 +69,10 @@ def _metrics_table(m: dict[str, Any], blend: dict[str, Any] | None) -> str:
 
 def _print_top(result: ScoreResult, n: int) -> None:
     s = result.summary
+    if s.get("this_week"):
+        print("\nThis week")
+        for line in s["this_week"]["lines"]:
+            print(f"  {line}")
     print(
         f"\n{s['profile_label']}: {s['accounts']} accounts, ${s['total_arr']:,.0f} ARR, "
         f"expected ARR loss ${s['expected_arr_loss']:,.0f}"
