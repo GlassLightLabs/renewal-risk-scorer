@@ -82,6 +82,9 @@ def _print_top(result: ScoreResult, n: int) -> None:
         + ", ".join(f"{k} {v}" for k, v in s["accounts_by_tier"].items())
         + f" | watermelons {s['watermelons']} | overdue {s['overdue_renewals']}"
     )
+    watch = [r for r in s.get("tiers_by_window", []) if r["tier"] == "watch"]
+    if watch and sum(r["accounts"] for r in watch):
+        print("Watch by renewal window: " + ", ".join(f"{r['window']} {r['accounts']}" for r in watch))
     fc = result.forecast
     if fc.get("accounts"):
         print(

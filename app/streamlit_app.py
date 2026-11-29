@@ -24,7 +24,7 @@ from renewal_risk.config import list_profiles, load_config
 from renewal_risk.ingest import ingest
 from renewal_risk.model import RiskModel, train
 from renewal_risk.narrate import narrate_one
-from renewal_risk.pipeline import ScoreResult, score
+from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, score
 from renewal_risk.report import accounts_table, markdown_report
 from renewal_risk.sources import DataSource, SourceError, SourceRun, apply_sources, discover
 from renewal_risk.synth import generate_book, generate_history
@@ -206,7 +206,15 @@ def priority_tab(r: ScoreResult) -> None:
     tiers = st.multiselect("Tier", ["critical", "high", "watch", "low"], default=["critical", "high", "watch"])
     owners = sorted(table["csm_owner"].dropna().unique()) if "csm_owner" in table else []
     owner = st.selectbox("CSM", ["All", *owners])
+    windows = st.multiselect(
+        "Renews",
+        [w for w, _ in RENEWAL_WINDOWS],
+        default=[w for w, _ in RENEWAL_WINDOWS],
+        help="Split a long tier into lists you can work: inside 90 days first",
+    )
     view = table[table["risk_tier"].isin(tiers)]
+    if "renewal_window" in view:
+        view = view[view["renewal_window"].isin(windows)]
     if owner != "All":
         view = view[view["csm_owner"] == owner]
     cols = [
@@ -216,6 +224,7 @@ def priority_tab(r: ScoreResult) -> None:
         "arr",
         "days_to_renewal",
         "risk_tier",
+        "renewal_window",
         "tier_reason",
         "churn_probability",
         "contraction_probability",
