@@ -61,6 +61,7 @@ def compare(
     now["account_id"] = now["account_id"].astype(str)
     before = previous.drop_duplicates("account_id").set_index(previous["account_id"].astype(str).str.strip())
     name = now["account_name"].fillna(now["account_id"]) if "account_name" in now else now["account_id"]
+    names = dict(zip(now.index, name.astype(str), strict=True))
 
     moves: list[dict[str, Any]] = []
     new_alerts: list[dict[str, Any]] = []
@@ -75,7 +76,7 @@ def compare(
             moves.append(
                 {
                     "account_id": aid,
-                    "account": name[i],
+                    "account": names[i],
                     "rank": int(r["rank"]),
                     "from": was,
                     "to": is_,
@@ -90,7 +91,7 @@ def compare(
                 new_alerts.append(
                     {
                         "account_id": aid,
-                        "account": name[i],
+                        "account": names[i],
                         "rank": int(r["rank"]),
                         "risk_tier": is_,
                         "alerts": [a["message"] for a in fresh],
@@ -100,7 +101,8 @@ def compare(
                 )
     joined = now[~now["account_id"].isin(before.index)]
     left = before[~before.index.isin(set(now["account_id"]))]
-    loss_before = float(pd.to_numeric(before.get("expected_arr_loss"), errors="coerce").sum())
+    old_loss = before["expected_arr_loss"] if "expected_arr_loss" in before.columns else pd.Series(dtype=float)
+    loss_before = float(pd.to_numeric(old_loss, errors="coerce").sum())
     loss_now = float(accounts["expected_arr_loss"].sum())
 
     def by_loss(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
