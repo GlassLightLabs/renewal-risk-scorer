@@ -521,18 +521,19 @@ def score(
     p_view = out["model_churn_probability"].astype(float) if "model_churn_probability" in out.columns else p
     bar = watermelon_bar(config, model)
     out["watermelon"] = (out["health_band"] == "green") & (p_view >= bar)
-    alerts = sc.alerts
+    # Each alert names the signals it reads, so a brief can skip a driver that only repeats an alert.
+    fields = alert_fields(config)
+    alerts = sc.alerts.map(lambda items: [{**al, "signals": list(fields.get(al["id"], ()))} for al in items])
     if SOURCES_COLUMN in book.columns:
         # An add-on fed this book, so every reason says where its data came from.
         srcs = book[SOURCES_COLUMN].map(lambda d: d if isinstance(d, dict) else {})
         drivers = pd.Series([annotate(d, m) for d, m in zip(drivers, srcs, strict=True)], index=book.index)
         protective = pd.Series([annotate(d, m) for d, m in zip(protective, srcs, strict=True)], index=book.index)
         gaps = pd.Series([annotate(d, m) for d, m in zip(gaps, srcs, strict=True)], index=book.index)
-        fields = alert_fields(config)
         alerts = pd.Series(
             [
-                [{**al, "source": source_label(fields.get(al["id"], ()), m)} for al in items]
-                for items, m in zip(sc.alerts, srcs, strict=True)
+                [{**al, "source": source_label(al["signals"], m)} for al in items]
+                for items, m in zip(alerts, srcs, strict=True)
             ],
             index=book.index,
         )

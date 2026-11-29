@@ -94,7 +94,7 @@ For renewals inside the forecast window, a Monte Carlo simulation draws churn an
 
 ## 7. Claude account briefs
 
-With an `ANTHROPIC_API_KEY` set, the scorer asks Claude (`claude-opus-5-5`) to turn an account's computed facts into a short brief: headline, why it is at risk, a save plan with owners and timing, and a talk track. The prompt is grounded in the facts the pipeline computed and the response is constrained to a JSON schema. Without a key, or on any API error or refusal, the same brief is written from the playbook rules, so nothing depends on the API being available. Only the selected account's facts are sent.
+With an `ANTHROPIC_API_KEY` set, the scorer asks Claude (`claude-opus-5-5`) to turn an account's computed facts into a short brief: headline, why it is at risk, a save plan with owners and timing, and a talk track. The prompt is grounded in the facts the pipeline computed and the response is constrained to a JSON schema. Without a key, or on any API error or refusal, the same brief is written from the playbook rules, so nothing depends on the API being available. Only the selected account's facts are sent. Either way a brief says each fact once: when an alert and a model driver read the same signal (a past-due alert and days past due, a detractor alert and the NPS score), the brief keeps the alert, adds the driver's number to it ("Invoice 60+ days past due (days past due: 88 days)"), and drops the driver's own line. Claude is told to do the same.
 
 ## 8. Synthetic data
 
