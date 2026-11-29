@@ -45,6 +45,16 @@ class SourceRun:
         out += [f"{name}: not used. {err}" for name, err in self.errors.items()]
         return out
 
+    def record(self, quality: Any, book: pd.DataFrame) -> None:
+        """Note this run in a data quality report, so the written report says which add-ons fed the scores.
+
+        Coverage is measured again on the merged book, because ingest measured it before the add-ons ran.
+        """
+        quality.warnings.extend(line.strip().removeprefix("note: ") for line in self.lines())
+        for key in quality.coverage:
+            if key in book.columns and len(book):
+                quality.coverage[key] = float(book[key].notna().mean())
+
 
 def interpolate(value: Any, env: dict[str, str] | None = None) -> Any:
     """Replace ${VAR} with the environment variable's value. A missing variable is a config error."""

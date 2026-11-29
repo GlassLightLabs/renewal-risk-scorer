@@ -587,3 +587,20 @@ def test_the_bundled_sample_exports_load(monkeypatch: pytest.MonkeyPatch) -> Non
     assert {r.source for r in run.results} == {"Jira", "HubSpot", "ChurnZero", "Pendo"}
     assert all(r.matched_accounts >= 100 for r in run.results)
     assert out["nps"].notna().sum() > 50 and out["open_bugs"].notna().sum() > 50
+
+
+def test_the_written_report_names_the_add_ons_and_their_coverage(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from renewal_risk.cli import main
+
+    monkeypatch.chdir(ROOT)
+    out = tmp_path / "out"
+    args = ["score", "examples/salesforce_report.csv", "--mapping", "examples/mapping.yaml", "--profile", "saas"]
+    args += ["--as-of", "2026-12-01", "--sources", "examples/sources.exports.yaml", "--out", str(out), "--top", "3"]
+    assert main(args) == 0
+    report = (out / "report.md").read_text()
+    for name in ("Jira", "HubSpot", "ChurnZero", "Pendo"):
+        assert f"- {name}: matched" in report
+    coverage = json.loads((out / "summary.json").read_text())["data_quality"]["coverage"]
+    assert coverage["open_bugs"] > 0.5 and coverage["nps"] > 0.5  # measured after the add-ons ran
