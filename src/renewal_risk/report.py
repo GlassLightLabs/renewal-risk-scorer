@@ -8,7 +8,7 @@ from typing import Any
 
 import pandas as pd
 
-from .pipeline import ScoreResult
+from .pipeline import ScoreResult, fmt_money
 from .provenance import with_source
 
 CSV_COLUMNS = [
@@ -80,13 +80,7 @@ def accounts_table(result: ScoreResult) -> pd.DataFrame:
     return df[cols]
 
 
-def _money(x: float) -> str:
-    x = float(x)
-    if abs(x) >= 1e6:
-        return f"${x / 1e6:,.2f}M"
-    if abs(x) >= 1e3:
-        return f"${x / 1e3:,.0f}k"
-    return f"${x:,.0f}"
+_money = fmt_money
 
 
 def _md_table(df: pd.DataFrame) -> str:
@@ -109,6 +103,10 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
         "",
         f"As of {s['as_of']}. {s['accounts']} accounts, {_money(s['total_arr'])} ARR. Risk source: {s['risk_source']}.",
         "",
+    ]
+    if s.get("this_week"):
+        lines += ["## This week", "", *(f"- {line}" for line in s["this_week"]["lines"]), ""]
+    lines += [
         "## Summary",
         "",
         f"- **Expected ARR loss (whole book):** {_money(s['expected_arr_loss'])}",

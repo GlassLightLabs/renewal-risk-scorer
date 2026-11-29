@@ -460,6 +460,9 @@ def main() -> None:
     st.caption(
         f"Risk source: {result.summary['risk_source']}" + (f" · Data add-ons: {', '.join(used)}" if used else "")
     )
+    week = result.summary.get("this_week")
+    if week:
+        st.info("**This week**\n\n" + "\n".join(f"- {line}" for line in week["lines"]))
     kpis(result)
     tabs = st.tabs(["Priority list", "Account detail", "Portfolio", "Model quality", "Data quality"])
     with tabs[0]:

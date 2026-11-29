@@ -284,6 +284,77 @@ def forecast_grr(
     }
 
 
+def fmt_money(x: float) -> str:
+    """Short dollar amounts for headlines and reports: $1.03M, $289k, $950."""
+    x = float(x)
+    if abs(x) >= 1e6:
+        return f"${x / 1e6:,.2f}M"
+    if abs(x) >= 1e3:
+        return f"${x / 1e3:,.0f}k"
+    return f"${x:,.0f}"
+
+
+def _and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+# Renewals this close need a plan in motion now: the end of the "negotiate" window in the 180/120/90 cadence.
+PLAN_NOW_DAYS = 90
+
+
+def this_week(accounts: pd.DataFrame, fc: dict[str, Any], *, top_n: int = 3) -> dict[str, Any]:
+    """Three lines a leader can read before the forecast call: the forecast, the biggest risks, what needs a plan.
+
+    The scorer can't see which renewals already have a plan, so "needs a plan now" lists every renewal inside
+    90 days (overdue included) that sits above the low tier, which is where an unplanned renewal hurts.
+    """
+    lines: list[str] = []
+    if fc.get("accounts"):
+        window = f"the next {fc['horizon_days']} days" if fc.get("horizon_days") is not None else "all open renewals"
+        n = fc["accounts"]
+        lines.append(
+            f"Forecast: expected GRR {fc['expected_grr']:.1%} on {n} renewal{'s' if n != 1 else ''} in {window} "
+            f"({fc['grr_p10']:.1%} in a bad quarter), about {fmt_money(fc['expected_arr_loss'])} lost."
+        )
+    else:
+        lines.append("Forecast: no renewals inside the forecast window.")
+    top = accounts.head(top_n)
+    names = [
+        f"{r.get('account_name') or r['account_id']} ({fmt_money(r['expected_arr_loss'])}"
+        + (" expected loss)" if i == 0 else ")")
+        for i, (_, r) in enumerate(top.iterrows())
+    ]
+    lines.append(f"Most at risk: {_and(names)}." if names else "Most at risk: no accounts in the book.")
+    soon = accounts[(accounts["days_to_renewal"] <= PLAN_NOW_DAYS) & (accounts["risk_tier"] != "low")]
+    overdue = int((soon["days_to_renewal"] < 0).sum())
+    if len(soon):
+        lines.append(
+            f"Needs a plan now: {len(soon)} renewal{'s' if len(soon) != 1 else ''} inside {PLAN_NOW_DAYS} days "
+            f"sit{'s' if len(soon) == 1 else ''} above the low tier, {fmt_money(soon['arr'].sum())} ARR with "
+            f"{fmt_money(soon['expected_arr_loss'].sum())} expected loss"
+            + (f", {overdue} already overdue." if overdue else ".")
+        )
+    else:
+        lines.append(f"Needs a plan now: no renewals inside {PLAN_NOW_DAYS} days sit above the low tier.")
+    return {
+        "lines": lines,
+        "top_accounts": [
+            {
+                "rank": int(r["rank"]),
+                "account": r.get("account_name") or r["account_id"],
+                "expected_arr_loss": float(r["expected_arr_loss"]),
+            }
+            for _, r in top.iterrows()
+        ],
+        "plan_now": {
+            "accounts": int(len(soon)),
+            "arr": round(float(soon["arr"].sum()), 2),
+            "expected_arr_loss": round(float(soon["expected_arr_loss"].sum()), 2),
+            "overdue": overdue,
+        },
+    }
+
+
 def portfolio_drivers(reasons: pd.Series, arr: pd.Series, config: ScorecardConfig) -> pd.DataFrame:
     """Which signal groups drive risk across the book, weighted by ARR, from each account's reason codes."""
     labels = config.group_labels | {"money": "Account size", "segment": "Segment"}
@@ -459,6 +530,7 @@ def score(
         "by_plan_size": by_plan_size(out, config.profile),
         "plays": plays_summary(out, tier_order=[t.name for t in config.tiers]),
         "play_tiers": {t.name: pb.tiers[t.name] for t in config.tiers if t.name in pb.tiers},
+        "this_week": this_week(out, fc),
     }
     return ScoreResult(
         accounts=out,
