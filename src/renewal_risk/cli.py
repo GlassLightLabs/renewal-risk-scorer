@@ -96,9 +96,11 @@ def _print_top(result: ScoreResult, n: int) -> None:
             f"GRR forecast ({fc['accounts']} renewals): expected {fc['expected_grr']:.1%}, "
             f"P10 {fc['grr_p10']:.1%} to P90 {fc['grr_p90']:.1%}"
         )
+    downsell = bool(s.get("downsell_modeled", True))
     print(
-        f"\n{'#':>3}  {'Act by':11}{'Account':28}{'ARR':>12}{'Days':>6}{'Churn':>7}{'Downsell':>9}{'Exp. loss':>12}"
-        f"  {'Tier':9}Why"
+        f"\n{'#':>3}  {'Act by':11}{'Account':28}{'ARR':>12}{'Days':>6}{'Churn':>7}"
+        + (f"{'Downsell':>9}" if downsell else "")
+        + f"{'Exp. loss':>12}  {'Tier':9}Why"
     )
     for _, r in result.accounts.head(n).iterrows():
         name = str(r.get("account_name") or r["account_id"])[:27] + ("*" if r["watermelon"] else "")
@@ -106,11 +108,14 @@ def _print_top(result: ScoreResult, n: int) -> None:
         print(
             f"{r['rank']:>3}  {act:11}{name:28}{r['arr']:>12,.0f}{r['days_to_renewal']:>6.0f}"
             f"{r['churn_probability']:>7.0%}"
-            f"{r['contraction_probability']:>9.0%}{r['expected_arr_loss']:>12,.0f}  "
+            + (f"{r['contraction_probability']:>9.0%}" if downsell else "")
+            + f"{r['expected_arr_loss']:>12,.0f}  "
             f"{r['risk_tier']:9}{str(r['top_reason'])[:70]}"
         )
     if result.summary["watermelons"]:
         print("* watermelon: green on the scorecard, high risk in the model")
+    if not downsell:
+        print("No downsell column: every account has the same default until a contraction model is trained.")
 
 
 def cmd_profiles(args: argparse.Namespace) -> int:

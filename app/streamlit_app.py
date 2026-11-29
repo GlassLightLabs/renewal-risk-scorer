@@ -350,7 +350,8 @@ def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
     c[1].metric(
         "Churn risk",
         f"{row['churn_probability']:.0%}",
-        f"downsell {row['contraction_probability']:.0%}",
+        # The downsell odds are a flat default until a contraction model is trained; hide them then.
+        f"downsell {row['contraction_probability']:.0%}" if r.summary.get("downsell_modeled", True) else None,
         delta_color="off",
     )
     c[2].metric(

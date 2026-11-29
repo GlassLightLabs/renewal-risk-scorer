@@ -194,6 +194,16 @@ def expected_downsell(arr: pd.Series, p: pd.Series, pc: pd.Series, depth: float)
     return arr.astype(float) * (1 - p.astype(float)) * pc.astype(float) * depth
 
 
+def downsell_modeled(model: RiskModel | None, contraction: pd.Series) -> bool:
+    """Whether the downsell odds come from a trained contraction model and differ by account.
+
+    Without one, every account carries the same default rate (15% with no model, the history's base rate with a
+    churn model but too few contractions to train on). A column of identical numbers says nothing about any
+    account, so the report, command output and app hide it; the CSV keeps it for anyone who joins on it.
+    """
+    return bool(model is not None and model.contraction is not None and contraction.nunique() > 1)
+
+
 def likely_downsell(pc: pd.Series, downsell_dollars: pd.Series, config: ScorecardConfig) -> pd.Series:
     """Accounts the profile's ``downsell_lift`` rule flags: contraction is likely, or costly for the book."""
     rule = config.downsell_lift
@@ -591,6 +601,7 @@ def score(
         "tiers_by_window": tiers_by_window(out, [*(x.name for x in config.tiers), "low"]),
         "watermelons": int(out["watermelon"].sum()),
         "lifted_for_downsell": int((out["tier_reason"] == TIER_REASON_DOWNSELL).sum()),
+        "downsell_modeled": downsell_modeled(model, out["contraction_probability"]),
         "overdue_renewals": int((out["days_to_renewal"] < 0).sum()),
         "low_confidence_scores": int((out["confidence"] == "low").sum()),
         "health_bands": {k: int(v) for k, v in out["health_band"].value_counts().items()},

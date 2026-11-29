@@ -226,6 +226,7 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
     view["ARR"] = view["arr"].map(_money)
     view["Exp. loss"] = view["expected_arr_loss"].map(_money)
     view["Churn"] = view["churn_probability"].map(lambda p: f"{p:.0%}")
+    show_downsell = s.get("downsell_modeled", True)
     view["Downsell"] = view["contraction_probability"].map(lambda p: f"{p:.0%}")
     view["Days"] = view["days_to_renewal"].map(lambda d: f"{d:.0f}")
     view["Act by"] = [
@@ -251,7 +252,7 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
                     "Days",
                     "Health",
                     "Churn",
-                    "Downsell",
+                    *(["Downsell"] if show_downsell else []),
                     "Exp. loss",
                     "risk_tier",
                     "Why",
@@ -260,6 +261,14 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
             ].rename(columns={"rank": "#", "risk_tier": "Tier"})
         ),
     ]
+    if not show_downsell:
+        lines += [
+            "",
+            f"_No downsell column: without a trained contraction model every account carries the same "
+            f"{float(a['contraction_probability'].iloc[0]):.0%} default, which says nothing about any one account. "
+            "Train on renewal history that includes renewed ARR to turn it on. Expected loss still counts the "
+            "default._",
+        ]
     plays = s.get("plays") or []
     if plays:
         lines += [
