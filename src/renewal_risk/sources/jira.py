@@ -233,7 +233,7 @@ class JiraSource(DataSource):
         named["account_ref"] = named["customer"].astype(str).str.strip()
         named["name"] = named["account_ref"]
         acct, unmatched_customers, match_warnings = match_records(
-            named, accounts, mode=cfg["match_on"], service="Jira customer", one_per_account=False
+            named, accounts, mode=cfg["match_on"], service="Jira", one_per_account=False
         )
         warnings += match_warnings
         named["account_id"] = acct
@@ -325,7 +325,9 @@ def _flatten(issue: dict[str, Any], customer_field: str) -> dict[str, Any]:
 
 
 # -- metrics --------------------------------------------------------------------------------------------------
-def _is_done(issues: pd.DataFrame) -> pd.Series:
+def _is_done(issues: pd.DataFrame, end: pd.Timestamp | None = None) -> pd.Series:
+    """Whether each issue was done by ``end``. An issue resolved after the as-of date still counts as open then,
+    so a backtest on an old date doesn't see fixes that came later."""
     done = pd.Series(False, index=issues.index)
     if "status_category" in issues.columns:
         cat = issues["status_category"].astype(str).str.strip().str.lower()
@@ -339,7 +341,10 @@ def _is_done(issues: pd.DataFrame) -> pd.Series:
         fallback |= timestamps(issues["resolved"]).notna()
     if "status" in issues.columns:
         fallback |= issues["status"].astype(str).str.strip().str.lower().isin(DONE_STATUSES)
-    return done | (unknown & fallback)
+    done = done | (unknown & fallback)
+    if end is not None and "resolved" in issues.columns:
+        done &= ~(timestamps(issues["resolved"]) >= end).fillna(False)
+    return done
 
 
 def compute_signals(issues: pd.DataFrame, as_of: date, cfg: dict[str, Any]) -> pd.DataFrame:
@@ -354,7 +359,7 @@ def compute_signals(issues: pd.DataFrame, as_of: date, cfg: dict[str, Any]) -> p
     df["created_ts"] = timestamps(df["created"])
     end = end_of(as_of)
     df = df[df["created_ts"].isna() | (df["created_ts"] < end)]
-    df["done"] = _is_done(df)
+    df["done"] = _is_done(df, end)
     df["type"] = df.get("issue_type", pd.Series("", index=df.index)).astype(str).str.strip().str.lower()
     df["prio"] = df.get("priority", pd.Series("", index=df.index)).astype(str).str.strip().str.lower()
     labels = df.get("labels", pd.Series("", index=df.index)).fillna("").astype(str).str.lower()

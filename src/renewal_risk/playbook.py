@@ -78,6 +78,24 @@ ALERT_PLAYS: dict[str, Play] = {
             "Share the fix plan with the customer's admin before the renewal conversation",
         ],
     },
+    "engineering_escalations": {
+        "play": "Engineering escalation review",
+        "owner": "CSM + Engineering manager",
+        "actions": [
+            "List the account's open escalations with a named engineering owner and a target date for each",
+            "Send the customer one written status of every open escalation, then update it weekly",
+            "Close or schedule each escalation before the renewal conversation starts",
+        ],
+    },
+    "aging_bugs": {
+        "play": "Bug backlog review",
+        "owner": "CSM + Product manager",
+        "actions": [
+            "Review the account's open bugs with product and agree which get fixed and by when",
+            "Tell the customer which bugs are scheduled, which have a workaround, and which won't be fixed",
+            "Recheck the backlog a month before renewal and bring the shipped fixes to that conversation",
+        ],
+    },
     "support_gone_quiet": {
         "play": "Re-engagement check",
         "owner": "CSM",

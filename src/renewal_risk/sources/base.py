@@ -84,7 +84,7 @@ class SourceResult:
         if self.records_read:
             parts.append(f"{self.records_read:,} {self.records_label} read")
         if self.unmatched_records:
-            parts.append(f"{self.unmatched_records} {self.unmatched_label} matched no account")
+            parts.append(f"{self.unmatched_label} with no matching account: {self.unmatched_records}")
         line = ", ".join(parts)
         if self.simulated:
             line += " (simulated demo data)"

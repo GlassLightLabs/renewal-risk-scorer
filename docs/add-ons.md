@@ -135,9 +135,9 @@ sources:
 | `open_bug_age_days` | Median age in days of those open bugs; blank when none are open |
 | `escalations_90d` | Issues of any type created in the last 90 days with an escalation label or top priority |
 
-An issue counts as done when its status category is Done, or, in an export without that column, when it has a resolved date or a status such as Done, Closed or Resolved. Accounts with no linked issue are left blank rather than assumed clean, because a missing customer field and a bug-free customer look the same.
+An issue counts as done when its status category is Done, or, in an export without that column, when it has a resolved date or a status such as Done, Closed or Resolved. A bug resolved after the as-of date still counts as open on that date, so a backtest on an old date doesn't see fixes that came later. Accounts with no linked issue are left blank rather than assumed clean, because a missing customer field and a bug-free customer look the same.
 
-**New alerts.** `engineering_escalations` (high): two or more escalations in 90 days. `aging_bugs` (medium): three or more open bugs with a median age of 60 days or more. The three signals are also accepted as columns in your own export.
+**New alerts.** `engineering_escalations` (high): two or more escalations in 90 days, which recommends an engineering escalation review. `aging_bugs` (medium): three or more open bugs with a median age of 60 days or more, which recommends a bug backlog review with product. The three signals are also accepted as columns in your own export.
 
 ## HubSpot
 

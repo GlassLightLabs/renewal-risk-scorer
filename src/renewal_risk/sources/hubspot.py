@@ -215,7 +215,7 @@ class HubSpotSource(DataSource):
             warnings=warnings,
             simulated=cfg["mode"] == "simulate",
             records_label="companies and deals",
-            unmatched_label="companies",
+            unmatched_label="HubSpot companies",
         )
 
     def _aliases(self, cfg: dict[str, Any], *, deal: bool) -> dict[str, str]:
@@ -331,7 +331,8 @@ def link_deals(
         out.loc[pending, "account_id"] = by_name
     unlinked = int(out["account_id"].isna().sum())
     if unlinked:
-        warnings.append(f"{unlinked:,} deals are on companies that matched no account and were not used.")
+        what = "1 deal is" if unlinked == 1 else f"{unlinked:,} deals are"
+        warnings.append(f"{what} on companies that matched no account and were not used.")
     return out
 
 
