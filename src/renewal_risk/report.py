@@ -137,9 +137,14 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
                 "",
                 "**New alerts:**",
                 "",
+                # Alert messages can contain semicolons, so each new alert gets its own line.
                 *(
-                    f"- {x['account']} (#{x['rank']}, {x['risk_tier']}): {'; '.join(x['alerts'])}"
+                    line
                     for x in ch["new_alerts"]
+                    for line in [
+                        f"- {x['account']} (#{x['rank']}, {x['risk_tier']})",
+                        *(f"  - {msg}" for msg in x["alerts"]),
+                    ]
                 ),
             ]
         if ch["tier_moves_down"]:
