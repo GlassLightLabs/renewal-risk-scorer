@@ -16,6 +16,7 @@ import pytest
 
 from renewal_risk.config import load_config
 from renewal_risk.ingest import ingest, load_mapping
+from renewal_risk.playbook import ALERT_PLAYS
 from renewal_risk.scorecard import evaluate_alerts
 from renewal_risk.sources import SourceError, apply_sources, discover, load_sources_config
 from renewal_risk.sources.churnzero import ChurnZeroSource
@@ -184,6 +185,14 @@ def test_jira_file_mode_computes_bugs_age_and_escalations(tmp_path: Path) -> Non
     assert res.unmatched_records == 1 and res.records_read == 10
     assert any("name no customer" in w for w in res.warnings)
     assert src.test_connection({"file": path}).startswith("Jira export read: 10 issues")
+
+
+def test_a_bug_fixed_after_the_as_of_date_was_still_open_then(tmp_path: Path) -> None:
+    rows = jira_rows()
+    rows[3]["Resolved"] = ago(-5, "%d/%b/%y %I:%M %p")  # E-4, marked Done, but fixed five days after AS_OF
+    src = JiraSource()
+    s = src.fetch(src.validate({"file": write(tmp_path, "jira.csv", rows)}), book(), AS_OF).signals
+    assert s.loc["A1", "open_bugs"] == 4
 
 
 def test_jira_custom_column_and_settings(tmp_path: Path) -> None:
@@ -382,7 +391,7 @@ def test_hubspot_file_mode_signals(tmp_path: Path) -> None:
     assert s.loc["A3", "competitor_eval"] == 1 and s.loc["A1", "competitor_eval"] == 0
     assert np.isnan(s.loc["A3", "days_since_last_meeting"])
     assert res.matched_accounts == 3 and res.unmatched_records == 1
-    assert any("1 deals are on companies" in w for w in res.warnings)
+    assert any("1 deal is on companies" in w for w in res.warnings)
     assert "4 companies and 6 deals" in src.test_connection(cfg)
 
 
@@ -564,6 +573,8 @@ def test_jira_alerts_fire() -> None:
     assert ids[0] >= {"engineering_escalations", "aging_bugs"}
     assert not ids[1] & {"engineering_escalations", "aging_bugs"}
     assert not ids[2] & {"engineering_escalations", "aging_bugs"}
+    for alert in ("engineering_escalations", "aging_bugs"):
+        assert ALERT_PLAYS[alert]["actions"], f"{alert} needs a play"
 
 
 def test_the_bundled_sample_exports_load(monkeypatch: pytest.MonkeyPatch) -> None:

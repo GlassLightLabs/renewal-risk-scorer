@@ -230,7 +230,9 @@ def match_records(
         ambiguous = names.isin(dup_records | dup_accounts) & (names != "")
         if ambiguous.any():
             n_amb = int(names[ambiguous].nunique())
-            warnings.append(f"{service}: {n_amb} name(s) match more than one record or account, so were not matched.")
+            what = "1 name matches" if n_amb == 1 else f"{n_amb:,} names match"
+            them = "it was" if n_amb == 1 else "they were"
+            warnings.append(f"{service}: {what} more than one record or account, so {them} not matched.")
         mapped = names[~ambiguous].map(by_name)
         result[mapped.dropna().index] = mapped.dropna()
 
