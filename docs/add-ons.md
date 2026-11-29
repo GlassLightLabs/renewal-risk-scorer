@@ -107,6 +107,8 @@ Once any add-on has fed the book, every risk reason, alert, scorecard gap and pr
 
 The merge records, for each account, which add-on wrote each field. A value no add-on wrote came from the CRM export. A derived signal takes the sources of its inputs, so seat utilization built from ChurnZero's active users and the CRM's seat count reads "from ChurnZero"; a reason built on two add-ons reads "from Zendesk and Pendo". An account an add-on could not match keeps the CRM's value, and its reasons say so. A book with no add-ons shows no sources, since every reason would only say "CRM export".
 
+`scored_accounts.csv` also keeps the numbers themselves. Every field an add-on wrote for at least one account (`open_bugs`, `days_since_last_meeting`, `nps`, `tickets_90d`...) gets its own column after the group scores, holding the value the account was scored on, so you can filter or pivot on open bugs without going back to Jira. For an account the add-on did not match, that column holds the CRM's value, or stays blank if the CRM had none. The last column, `signal_sources`, lists which add-on supplied which field for that account (`nps: ChurnZero; open_bugs: Jira`). `summary.json` lists the added columns under `add_on_fields`.
+
 ## Working from CSV exports
 
 Jira, HubSpot, ChurnZero and Pendo can each read the CSV their tool exports, which is often quicker than getting an API token approved. What they have in common:

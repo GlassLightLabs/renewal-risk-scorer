@@ -10,7 +10,7 @@ import pandas as pd
 
 from .changes import headline as changes_headline
 from .pipeline import ScoreResult, act_by_label, fmt_money
-from .provenance import with_source
+from .provenance import SOURCES_COLUMN, sources_text, with_source
 from .worklists import build_worklists, worklists_markdown, worklists_summary
 
 CSV_COLUMNS = [
@@ -83,8 +83,12 @@ def accounts_table(result: ScoreResult) -> pd.DataFrame:
     df["play_actions"] = df["play_actions"].map(lambda xs: " | ".join(xs))
     if "supporting_plays" in df.columns:
         df["supporting_plays"] = df["supporting_plays"].map(lambda xs: "; ".join(xs))
-    group_cols = [c for c in df.columns if c.endswith("_score") and c != "health_score"]
-    cols = [c for c in CSV_COLUMNS if c in df.columns] + group_cols
+    added = [c for c in result.summary.get("add_on_fields", []) if c in df.columns and c not in CSV_COLUMNS]
+    group_cols = [c for c in df.columns if c.endswith("_score") and c != "health_score" and c not in added]
+    cols = [c for c in CSV_COLUMNS if c in df.columns] + group_cols + added
+    if SOURCES_COLUMN in df.columns:
+        df[SOURCES_COLUMN] = df[SOURCES_COLUMN].map(sources_text)
+        cols.append(SOURCES_COLUMN)
     return df[cols]
 
 

@@ -72,3 +72,18 @@ def with_source(text: str, item: dict[str, Any]) -> str:
     """``text`` followed by where it came from, when the item carries a source."""
     src = item.get("source")
     return f"{text} (from {src})" if src else text
+
+
+def add_on_fields(df: pd.DataFrame) -> list[str]:
+    """The fields any data add-on wrote into the book, in the book's column order."""
+    if SOURCES_COLUMN not in df.columns:
+        return []
+    written = {f for d in df[SOURCES_COLUMN] if isinstance(d, dict) for f in d}
+    return [c for c in df.columns if c in written]
+
+
+def sources_text(sources: Any) -> str:
+    """One account's sources as a spreadsheet cell: "nps: ChurnZero; open_bugs: Jira"."""
+    if not isinstance(sources, dict):
+        return ""
+    return "; ".join(f"{k}: {v}" for k, v in sources.items())
