@@ -87,6 +87,15 @@ class Tier:
 
 
 @dataclass(frozen=True)
+class DownsellLift:
+    """Raise an account to at least ``tier`` when a downsell is likely or costly, even with low churn odds."""
+
+    tier: str
+    min_contraction_probability: float | None = None
+    top_share_of_book: float | None = None  # by expected downsell dollars, e.g. 0.10 = the top 10%
+
+
+@dataclass(frozen=True)
 class ScorecardConfig:
     profile: str
     label: str
@@ -102,6 +111,7 @@ class ScorecardConfig:
     watermelon_min_churn_probability: float
     watermelon_lift: float = 4.0
     alerts: tuple[Alert, ...] = field(default=())
+    downsell_lift: DownsellLift | None = None
 
     @property
     def model_features(self) -> tuple[FeatureSpec, ...]:
@@ -182,6 +192,7 @@ def parse_config(data: dict[str, Any]) -> ScorecardConfig:
     tiers = tuple(
         Tier(name, float(t["min_churn_probability"]), t.get("max_days_to_renewal")) for name, t in tiers_raw.items()
     )
+    downsell = _downsell_lift(data.get("downsell_lift"), [t.name for t in tiers])
     bands = data.get("bands") or {}
     conf = data.get("confidence") or {}
     return ScorecardConfig(
@@ -199,7 +210,28 @@ def parse_config(data: dict[str, Any]) -> ScorecardConfig:
         watermelon_min_churn_probability=float(data.get("watermelon_min_churn_probability", 0.08)),
         watermelon_lift=float(data.get("watermelon_lift", 4.0)),
         alerts=tuple(alerts),
+        downsell_lift=downsell,
     )
+
+
+def _downsell_lift(raw: Any, tier_names: list[str]) -> DownsellLift | None:
+    if not raw:
+        return None
+    where = "downsell_lift"
+    if not isinstance(raw, dict) or set(raw) - {"tier", "min_contraction_probability", "top_share_of_book"}:
+        raise ConfigError(f"{where}: use tier, min_contraction_probability and top_share_of_book")
+    tier = str(raw.get("tier", ""))
+    if tier not in tier_names:
+        raise ConfigError(f"{where}.tier: must be one of the profile's tiers ({', '.join(tier_names)})")
+    prob = raw.get("min_contraction_probability")
+    share = raw.get("top_share_of_book")
+    if prob is None and share is None:
+        raise ConfigError(f"{where}: give min_contraction_probability, top_share_of_book or both")
+    if prob is not None and not 0 < float(prob) <= 1:
+        raise ConfigError(f"{where}.min_contraction_probability: must be above 0 and at most 1")
+    if share is not None and not 0 < float(share) < 1:
+        raise ConfigError(f"{where}.top_share_of_book: must be between 0 and 1")
+    return DownsellLift(tier, float(prob) if prob is not None else None, float(share) if share is not None else None)
 
 
 PROFILE_DIR = "profiles"

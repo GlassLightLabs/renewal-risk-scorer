@@ -21,6 +21,17 @@ tiers:
   high:     {min_churn_probability: 0.25, max_days_to_renewal: 270}
   watch:    {min_churn_probability: 0.12}
 
+# A likely downsell lifts an account to at least this tier, even when the odds of losing it are low. Churn
+# odds alone miss a large contract that is about to shrink: a 25% cut on $2M costs more than losing a $200k
+# account outright. An account is lifted when either holds:
+# - its contraction probability is at least min_contraction_probability, or
+# - its expected downsell dollars (ARR x no-churn odds x contraction odds x typical depth) are in the top
+#   top_share_of_book of the book.
+downsell_lift:
+  tier: watch
+  min_contraction_probability: 0.35
+  top_share_of_book: 0.10
+
 # A "watermelon" is green on the scorecard and red underneath. An account is flagged when its band is
 # green but the model's own churn probability is at least watermelon_lift times the churn rate that green
 # accounts showed in the training history, and never below the floor.

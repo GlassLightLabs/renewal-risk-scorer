@@ -16,7 +16,7 @@ import pytest
 
 from renewal_risk.config import load_config
 from renewal_risk.ingest import ingest, load_mapping
-from renewal_risk.playbook import ALERT_PLAYS
+from renewal_risk.playbook import default_playbook
 from renewal_risk.scorecard import evaluate_alerts
 from renewal_risk.sources import SourceError, apply_sources, discover, load_sources_config
 from renewal_risk.sources.churnzero import ChurnZeroSource
@@ -574,7 +574,7 @@ def test_jira_alerts_fire() -> None:
     assert not ids[1] & {"engineering_escalations", "aging_bugs"}
     assert not ids[2] & {"engineering_escalations", "aging_bugs"}
     for alert in ("engineering_escalations", "aging_bugs"):
-        assert ALERT_PLAYS[alert]["actions"], f"{alert} needs a play"
+        assert default_playbook().alerts[alert]["actions"], f"{alert} needs a play"
 
 
 def test_the_bundled_sample_exports_load(monkeypatch: pytest.MonkeyPatch) -> None:
