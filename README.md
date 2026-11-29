@@ -50,14 +50,20 @@ Scorecard alone           0.911    0.712   0.1043      4.70      66%
 Model alone               0.923    0.762   0.0716      5.01      64%
 Model + scorecard         0.925    0.769   0.0705      5.04      64%
 
+This week
+  Forecast: expected GRR 87.6% on 316 renewals in the next 180 days (84.7% in a bad quarter), about $9.41M lost.
+  Most at risk: Oakmont Supply ($1.04M expected loss), Stonebridge Labs ($290k) and Copperline Cloudworks ($280k).
+  Needs a plan now: 110 renewals inside 90 days sit above the low tier, $35.81M ARR with $4.87M expected loss, 21 already overdue.
+
 AI products (credits, tokens, hybrid plans): 600 accounts, $139,469,100 ARR, expected ARR loss $15,996,151
 Tiers: critical 34, high 48, watch 277, low 241 | watermelons 13 | overdue 35
+Watch by renewal window: inside 90 days 76, 91 to 180 days 64, after 180 days 137
 GRR forecast (316 renewals): expected 87.6%, P10 84.7% to P90 90.4%
 
-  #  Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why
-  1  Oakmont Supply                 1,154,800   167    89%      42%   1,037,908  critical Pilot with under 40% of usage in production; it ends without a busines
-  2  Stonebridge Labs                 391,000    44    70%      46%     289,634  critical Three or more P1 tickets or escalations in the last 90 days
-  3  Copperline Cloudworks          1,340,700     8    12%      37%     280,279  watch    Invoice 60+ days past due
+  #  Act by     Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why
+  1  now        Oakmont Supply                 1,154,800   167    89%      42%   1,037,908  critical Pilot with under 40% of usage in production; it ends without a busines
+  2  now        Stonebridge Labs                 391,000    44    70%      46%     289,634  critical Three or more P1 tickets or escalations in the last 90 days
+  3  now        Copperline Cloudworks          1,340,700     8    12%      37%     280,279  watch    Invoice 60+ days past due
 ```
 
 ## How a rep uses it
