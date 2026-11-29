@@ -66,7 +66,8 @@ GRR forecast (316 renewals): expected 87.6%, P10 84.7% to P90 90.4%
 2. **Read the top line.** Three "this week" lines open the report, the app and the command output: the GRR forecast, the accounts with the most money at risk, and the renewals inside 90 days above the low tier that need a plan now. Below them: ARR, expected ARR loss, GRR forecast range, critical and high counts, watermelons.
 3. **Work the priority list.** Ranked by expected loss × renewal urgency, with an **act by** date beside each rank (when work should start: now for every critical renewal, later for a watch account renewing next autumn). Filter by tier, by CSM and by renewal window (inside 90 days, 91 to 180, later), so a long watch tier becomes a list you can work.
 4. **Open an account.** Top risk drivers in plain English, alerts, group scores, the play from the playbook (steps, cadence, talk track, and what done looks like), and a one-click brief for call prep.
-5. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
+5. **Run the one-on-ones.** Each CSM gets a worklist (`worklists.md`, or the download on the priority list): their accounts with an act-by date in the next 30 days, in priority order, each with its play, next step and what done looks like.
+6. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
 
 Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, and the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set.
 
@@ -78,7 +79,7 @@ renewal-risk train past_renewals.csv --profile saas --out model.json   # train a
 renewal-risk score my_renewals.csv --model model.json --out out/ --narrate 10
 ```
 
-`score` writes `scored_accounts.csv`, `summary.json` and `report.md`. Without a model it scores from the scorecard alone and says so. `examples/` has Salesforce- and Gainsight-shaped exports and a column mapping file:
+`score` writes `scored_accounts.csv`, `summary.json`, `report.md` and `worklists.md` (one list per CSM for weekly one-on-ones: their accounts to act on in the next 30 days, each with its play, next step and definition of done). Without a model it scores from the scorecard alone and says so. `examples/` has Salesforce- and Gainsight-shaped exports and a column mapping file:
 
 ```bash
 renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.yaml
@@ -170,7 +171,9 @@ src/renewal_risk/
   evaluate.py    time-ordered backtest and the accuracy report
   playbook.py    picks and sizes a play for every account; loads and checks playbooks
   playbooks/     the built-in playbook (YAML)
+  worklists.py   one worklist per CSM: accounts to act on next, with plays and next steps
   narrate.py     Claude account briefs with rules fallback
+  provenance.py  which system each account's signals came from, so reasons can cite it
   report.py      CSV, JSON and Markdown outputs
   synth.py       synthetic history and books for every profile
   cli.py         the renewal-risk command
