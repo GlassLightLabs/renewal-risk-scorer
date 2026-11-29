@@ -81,7 +81,7 @@ renewal-risk score my_renewals.csv --model model.json --out out/ --narrate 10
 renewal-risk score next_week.csv --model model.json --out out_next/ --previous out/scored_accounts.csv
 ```
 
-`score` writes `scored_accounts.csv`, `summary.json`, `report.md` and `worklists.md` (one list per CSM for weekly one-on-ones: their accounts to act on in the next 30 days, each with its play, next step and definition of done). Without a model it scores from the scorecard alone and says so. `examples/` has Salesforce- and Gainsight-shaped exports and a column mapping file:
+`score` writes `scored_accounts.csv` (with a column for each number a data add-on supplied, like open bugs or days since the last meeting), `summary.json`, `report.md` and `worklists.md` (one list per CSM for weekly one-on-ones: their accounts to act on in the next 30 days, each with its play, next step and definition of done). Without a model it scores from the scorecard alone and says so. `examples/` has Salesforce- and Gainsight-shaped exports and a column mapping file:
 
 ```bash
 renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.yaml

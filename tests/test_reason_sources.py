@@ -60,3 +60,27 @@ def test_a_book_without_add_ons_shows_no_sources(trained, books, as_of):
     r = score(books["ai_usage"], load_config("ai_usage"), model, as_of=as_of, simulations=200)
     assert not any("source" in d for items in r.accounts["risk_drivers"] for d in items)
     assert "(from " not in " ".join(accounts_table(r)["top_reason"])
+
+
+def test_scored_file_keeps_the_numbers_add_ons_supplied(trained, books, as_of):
+    _, model = trained["ai_usage"]
+    book, _ = apply_sources(books["ai_usage"], DEMO_SOURCES, as_of=as_of)
+    r = score(book, load_config("ai_usage"), model, as_of=as_of, simulations=200)
+    flat = accounts_table(r)
+    for field in ("open_bugs", "days_since_last_meeting", "nps", "tickets_90d"):
+        assert field in r.summary["add_on_fields"]
+        assert field in flat.columns
+        assert flat[field].notna().any()
+    assert flat.columns[-1] == SOURCES_COLUMN
+    assert flat[SOURCES_COLUMN].str.contains("open_bugs: Jira", regex=False).any()
+    # The values are the ones the model scored.
+    by_id = book.set_index("account_id")
+    row = flat.iloc[0]
+    assert row["nps"] == by_id.loc[row["account_id"], "nps"] or pd.isna(row["nps"])
+
+
+def test_scored_file_without_add_ons_has_no_extra_columns(trained, books, as_of):
+    _, model = trained["ai_usage"]
+    r = score(books["ai_usage"], load_config("ai_usage"), model, as_of=as_of, simulations=200)
+    assert r.summary["add_on_fields"] == []
+    assert SOURCES_COLUMN not in accounts_table(r).columns

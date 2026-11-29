@@ -23,7 +23,7 @@ from .config import FeatureSpec, ScorecardConfig
 from .ingest import DataQualityReport
 from .model import RiskModel, reason_codes
 from .playbook import Playbook, default_playbook, plays_summary, recommend
-from .provenance import SOURCES_COLUMN, annotate, source_label, with_source
+from .provenance import SOURCES_COLUMN, add_on_fields, annotate, source_label, with_source
 from .scorecard import ScorecardResult, compute_health, scorecard_prior_probability, urgency
 
 # Used only when there is no trained model: industry-typical contraction odds and depth for a renewal.
@@ -479,6 +479,13 @@ def score(
     for c in keep:
         if c in book.columns:
             out[c] = book[c]
+    # The raw numbers the data add-ons supplied (open bugs, days since the last meeting...), so the scored file
+    # can be filtered and pivoted on them, and the record of which add-on supplied each.
+    added = [c for c in add_on_fields(book) if c not in out.columns]
+    for c in added:
+        out[c] = book[c]
+    if SOURCES_COLUMN in book.columns:
+        out[SOURCES_COLUMN] = book[SOURCES_COLUMN]
     out = out.join(sc.health)
     out["scorecard_churn_probability"] = prior
 
@@ -602,6 +609,7 @@ def score(
         "watermelons": int(out["watermelon"].sum()),
         "lifted_for_downsell": int((out["tier_reason"] == TIER_REASON_DOWNSELL).sum()),
         "downsell_modeled": downsell_modeled(model, out["contraction_probability"]),
+        "add_on_fields": added,
         "overdue_renewals": int((out["days_to_renewal"] < 0).sum()),
         "low_confidence_scores": int((out["confidence"] == "low").sum()),
         "health_bands": {k: int(v) for k, v in out["health_band"].value_counts().items()},
