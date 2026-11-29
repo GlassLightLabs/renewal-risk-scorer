@@ -28,6 +28,7 @@ from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, score
 from renewal_risk.report import accounts_table, markdown_report
 from renewal_risk.sources import DataSource, SourceError, SourceRun, apply_sources, discover
 from renewal_risk.synth import generate_book, generate_history
+from renewal_risk.worklists import worklists_markdown
 
 st.set_page_config(page_title="Renewal Risk Scorer", layout="wide")
 
@@ -251,6 +252,12 @@ def priority_tab(r: ScoreResult) -> None:
     )
     st.download_button("Download scored accounts (CSV)", table.to_csv(index=False), "scored_accounts.csv")
     st.download_button("Download report (Markdown)", markdown_report(r), "report.md")
+    st.download_button(
+        "Download CSM worklists (Markdown)",
+        worklists_markdown(r),
+        "worklists.md",
+        help="Each CSM's accounts to act on in the next 30 days, with plays and next steps",
+    )
 
 
 SUPPORT_FIELDS = {

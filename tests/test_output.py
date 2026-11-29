@@ -7,7 +7,8 @@ import pytest
 
 from renewal_risk.config import ConfigError, _act_by_days, load_config
 from renewal_risk.pipeline import PLAN_NOW_DAYS, ScoreResult, act_by_label, score
-from renewal_risk.report import accounts_table, markdown_report
+from renewal_risk.report import accounts_table, markdown_report, write_outputs
+from renewal_risk.worklists import build_worklists, worklists_markdown
 
 
 @pytest.fixture(scope="module")
@@ -73,3 +74,34 @@ def test_renewal_windows_split_every_tier(ai_result):
     assert watch_now["accounts"] == int(((a["risk_tier"] == "watch") & (days <= 90)).sum())
     assert "## Tiers by renewal window" in markdown_report(ai_result)
     assert "renewal_window" in accounts_table(ai_result).columns
+
+
+def test_worklists_give_each_csm_their_next_month(ai_result, tmp_path):
+    lists = build_worklists(ai_result)
+    a = ai_result.accounts
+    in_scope = (a["risk_tier"] != "low") | (a["days_to_renewal"] < 0)
+    assert sum(w["accounts"] + w["later"] for w in lists) == int(in_scope.sum())
+    horizon = pd.Timestamp(ai_result.summary["as_of"]) + pd.Timedelta(days=30)
+    for w in lists:
+        ranks = [it["rank"] for it in w["items"]]
+        assert ranks == sorted(ranks)
+        mine = a[a["rank"].isin(ranks)]
+        assert (mine["csm_owner"] == w["csm"]).all()
+        assert (pd.to_datetime(mine["act_by"]) <= horizon).all()
+        assert all(it["next_step"] and it["play"] for it in w["items"])
+    losses = [w["expected_arr_loss"] for w in lists]
+    assert losses == sorted(losses, reverse=True)
+    md = worklists_markdown(ai_result, lists)
+    assert md.count("\n## ") == len(lists) and "Next step: " in md
+    paths = write_outputs(ai_result, tmp_path)
+    assert paths["worklists"].read_text() == md
+    assert "## Work by CSM" in paths["report"].read_text()
+
+
+def test_accounts_without_an_owner_land_on_an_unassigned_list(ai_result):
+    import dataclasses
+
+    acc = ai_result.accounts.copy()
+    acc["csm_owner"] = None
+    lists = build_worklists(dataclasses.replace(ai_result, accounts=acc))
+    assert [w["csm"] for w in lists] == ["Unassigned"]

@@ -10,6 +10,7 @@ import pandas as pd
 
 from .pipeline import ScoreResult, act_by_label, fmt_money
 from .provenance import with_source
+from .worklists import build_worklists, worklists_markdown, worklists_summary
 
 CSV_COLUMNS = [
     "rank",
@@ -245,6 +246,31 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
                 )
             ),
         ]
+    lists = build_worklists(result)
+    if lists:
+        lines += [
+            "",
+            "## Work by CSM",
+            "",
+            "Accounts above the low tier with an act-by date in the next 30 days, plus overdue renewals. Each CSM's "
+            "list, with plays and next steps, is in `worklists.md`.",
+            "",
+            _md_table(
+                pd.DataFrame(
+                    [
+                        {
+                            "CSM": w["csm"],
+                            "Next 30 days": w["accounts"],
+                            "Critical or high": w["critical_or_high"],
+                            "ARR": _money(w["arr"]),
+                            "Exp. loss": _money(w["expected_arr_loss"]),
+                            "Later": w["later"],
+                        }
+                        for w in lists
+                    ]
+                )
+            ),
+        ]
     wm = a[a["watermelon"]].head(10)
     if len(wm):
         lines += [
@@ -337,10 +363,16 @@ def write_outputs(
 ) -> dict[str, Path]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    paths = {"accounts": out / "scored_accounts.csv", "summary": out / "summary.json", "report": out / "report.md"}
+    paths = {
+        "accounts": out / "scored_accounts.csv",
+        "summary": out / "summary.json",
+        "report": out / "report.md",
+        "worklists": out / "worklists.md",
+    }
     accounts_table(result).to_csv(paths["accounts"], index=False)
+    lists = build_worklists(result)
     payload: dict[str, Any] = {
-        "summary": result.summary,
+        "summary": result.summary | {"worklists": worklists_summary(lists)},
         "drivers": result.drivers.to_dict(orient="records"),
         "model_metrics": result.model_metrics,
         "data_quality": result.quality.to_dict() if result.quality else None,
@@ -349,4 +381,5 @@ def write_outputs(
         payload["briefs"] = briefs
     paths["summary"].write_text(json.dumps(_jsonable(payload), indent=2, default=str))
     paths["report"].write_text(markdown_report(result, top=top, briefs_md=briefs_md))
+    paths["worklists"].write_text(worklists_markdown(result, lists))
     return paths
