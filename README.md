@@ -51,7 +51,7 @@ Model alone               0.923    0.762   0.0716      5.01      64%
 Model + scorecard         0.925    0.769   0.0705      5.04      64%
 
 AI products (credits, tokens, hybrid plans): 600 accounts, $139,469,100 ARR, expected ARR loss $15,996,151
-Tiers: critical 34, high 48, watch 241, low 277 | watermelons 13 | overdue 35
+Tiers: critical 34, high 48, watch 277, low 241 | watermelons 13 | overdue 35
 GRR forecast (316 renewals): expected 87.6%, P10 84.7% to P90 90.4%
 
   #  Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why

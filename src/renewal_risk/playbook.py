@@ -26,7 +26,7 @@ from .config import ConfigError
 Play = dict[str, Any]
 
 PLAY_FIELDS = ("name", "owner", "actions", "talk_track", "exit_criteria")
-SPECIAL_PLAYS = ("watermelon", "healthy", "default")
+SPECIAL_PLAYS = ("watermelon", "downsell", "healthy", "default")
 TIER_FIELDS = ("motion", "cadence", "escalation")
 # Model drivers that describe the account rather than a cause anyone can fix. They never pick a play.
 NOT_ACTIONABLE = frozenset({"log_arr", "segment_code"})
@@ -140,12 +140,14 @@ def recommend(
     watermelon: bool = False,
     *,
     tier: str | None = None,
+    downsell: bool = False,
     playbook: Playbook | None = None,
 ) -> Play:
     """Pick the primary play and up to two supporting plays for one account.
 
-    Order: a high or medium alert with a play; the watermelon check; the healthy renewal play for a
-    low-tier account; the play for the top actionable driver's group; the default motion. Leaving out
+    Order: a high or medium alert with a play; the watermelon check; the downsell play for an account
+    lifted to its tier by a likely downsell; the healthy renewal play for a low-tier account; the play for
+    the top actionable driver's group; the default motion. Leaving out
     ``tier`` skips the healthy-renewal step. ``profile`` is accepted for callers that pass it and does not
     change the choice: plays are keyed by alert and group, which are already profile-specific.
     """
@@ -164,6 +166,8 @@ def recommend(
             break
     if chosen is None and watermelon:
         chosen = ("special:watermelon", pb.special["watermelon"])
+    if chosen is None and downsell:
+        chosen = ("special:downsell", pb.special["downsell"])
     if chosen is None and tier == "low":
         chosen = ("special:healthy", pb.special["healthy"])
     if chosen is None:
@@ -180,6 +184,7 @@ def recommend(
     supporting: list[str] = []
     # A watermelon flag is the reason the account needs a second look, so its check leads the supporting plays.
     candidates = [("special:watermelon", pb.special["watermelon"])] if watermelon else []
+    candidates += [("special:downsell", pb.special["downsell"])] if downsell else []
     candidates += [(c_id, c_play) for c_id, c_play, _ in alert_plays]
     for c_id, c_play in candidates:
         if c_id == pid or c_play["name"] == play["name"] or c_play["name"] in supporting:

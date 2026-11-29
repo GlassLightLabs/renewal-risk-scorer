@@ -110,21 +110,78 @@ def _scorecard_reasons(df: pd.DataFrame, gaps: pd.Series, config: ScorecardConfi
     return pd.Series(out, index=df.index, dtype=object)
 
 
-def assign_tier(p: pd.Series, days: pd.Series, config: ScorecardConfig, alerts: pd.Series | None = None) -> pd.Series:
-    """First tier whose probability and time-window thresholds both hold. A high-severity alert (champion
-    left, competitor evaluation, 60+ days past due...) never sits in "low": it is at least on the watch list."""
+TIER_REASON_CHURN = "churn odds"
+TIER_REASON_ALERT = "high-severity alert"
+TIER_REASON_DOWNSELL = "likely downsell"
+
+
+def assign_tier(
+    p: pd.Series,
+    days: pd.Series,
+    config: ScorecardConfig,
+    alerts: pd.Series | None = None,
+    downsell: pd.Series | None = None,
+) -> pd.Series:
+    """The account's priority tier. See :func:`assign_tiers` for the rules."""
+    return assign_tiers(p, days, config, alerts, downsell)[0]
+
+
+def assign_tiers(
+    p: pd.Series,
+    days: pd.Series,
+    config: ScorecardConfig,
+    alerts: pd.Series | None = None,
+    downsell: pd.Series | None = None,
+) -> tuple[pd.Series, pd.Series]:
+    """Tier and the reason for it, per account.
+
+    The tier is the first one whose churn-probability and time-window thresholds both hold. A high-severity
+    alert (champion left, competitor evaluation, 60+ days past due...) never sits in "low": it is at least on
+    the watch list. A likely downsell (``downsell`` true) lifts the account to at least the profile's
+    ``downsell_lift`` tier. Tiers only ever move up; the reason names the rule that set the final tier.
+    """
     tier = pd.Series("low", index=p.index, dtype=object)
+    reason = pd.Series("", index=p.index, dtype=object)
     assigned = pd.Series(False, index=p.index)
     for t in config.tiers:
         hit = (p >= t.min_churn_probability) & ~assigned
         if t.max_days_to_renewal is not None:
             hit &= days <= t.max_days_to_renewal
         tier[hit] = t.name
+        reason[hit] = TIER_REASON_CHURN
         assigned |= hit
     if alerts is not None and config.tiers:
         flagged = alerts.map(lambda items: any(a["severity"] == "high" for a in items)).astype(bool)
-        tier[flagged & (tier == "low")] = config.tiers[-1].name
-    return tier
+        floor = flagged & (tier == "low")
+        tier[floor] = config.tiers[-1].name
+        reason[floor] = TIER_REASON_ALERT
+    rule = config.downsell_lift
+    if downsell is not None and rule is not None:
+        order = {name: i for i, name in enumerate([*(t.name for t in config.tiers), "low"])}
+        below = tier.map(order).astype(int) > order[rule.tier]
+        lift = downsell.astype(bool) & below
+        tier[lift] = rule.tier
+        reason[lift] = TIER_REASON_DOWNSELL
+    return tier, reason
+
+
+def expected_downsell(arr: pd.Series, p: pd.Series, pc: pd.Series, depth: float) -> pd.Series:
+    """Expected ARR lost to contraction alone: the account renews (1 - p), smaller (pc), by the typical depth."""
+    return arr.astype(float) * (1 - p.astype(float)) * pc.astype(float) * depth
+
+
+def likely_downsell(pc: pd.Series, downsell_dollars: pd.Series, config: ScorecardConfig) -> pd.Series:
+    """Accounts the profile's ``downsell_lift`` rule flags: contraction is likely, or costly for the book."""
+    rule = config.downsell_lift
+    hit = pd.Series(False, index=pc.index)
+    if rule is None or len(pc) == 0:
+        return hit
+    if rule.min_contraction_probability is not None:
+        hit |= pc.astype(float) >= rule.min_contraction_probability
+    if rule.top_share_of_book is not None:
+        bar = float(downsell_dollars.quantile(1 - rule.top_share_of_book))
+        hit |= (downsell_dollars >= bar) & (downsell_dollars > 0)
+    return hit
 
 
 # Monthly spend bands. ChartMogul's 2025 AI retention study found the split between "tourists" and
@@ -311,7 +368,14 @@ def score(
     out["expected_arr_loss"] = (arr * (p + (1 - p) * pc * depth)).round(0)
     out["renewal_urgency"] = urgency(book["days_to_renewal"], config)
     out["priority_arr"] = (out["expected_arr_loss"] * out["renewal_urgency"]).round(0)
-    out["risk_tier"] = assign_tier(p, book["days_to_renewal"].astype(float), config, sc.alerts)
+    out["expected_downsell"] = expected_downsell(arr, p, pc, depth).round(0)
+    out["risk_tier"], out["tier_reason"] = assign_tiers(
+        p,
+        book["days_to_renewal"].astype(float),
+        config,
+        sc.alerts,
+        likely_downsell(pc, out["expected_downsell"], config),
+    )
     # Watermelon: green on the scorecard, red underneath. Judged on the model's own view (before stacking with
     # the scorecard), because the point is to catch accounts where the two disagree.
     # The bar is the higher of the profile's floor and a multiple of how often green accounts churned in the
@@ -328,13 +392,14 @@ def score(
 
     pb = playbook or default_playbook()
     plays = [
-        recommend(config.profile, d, a, days, w, tier=t, playbook=pb)
-        for d, a, days, w, t in zip(
+        recommend(config.profile, d, a, days, w, tier=t, downsell=r == TIER_REASON_DOWNSELL, playbook=pb)
+        for d, a, days, w, t, r in zip(
             out["risk_drivers"],
             out["alerts"],
             book["days_to_renewal"],
             out["watermelon"],
             out["risk_tier"],
+            out["tier_reason"],
             strict=True,
         )
     ]
@@ -370,6 +435,7 @@ def score(
             for t in [*(x.name for x in config.tiers), "low"]
         },
         "watermelons": int(out["watermelon"].sum()),
+        "lifted_for_downsell": int((out["tier_reason"] == TIER_REASON_DOWNSELL).sum()),
         "overdue_renewals": int((out["days_to_renewal"] < 0).sum()),
         "low_confidence_scores": int((out["confidence"] == "low").sum()),
         "health_bands": {k: int(v) for k, v in out["health_band"].value_counts().items()},
