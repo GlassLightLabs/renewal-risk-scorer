@@ -5,6 +5,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from renewal_risk.changes import compare, load_previous
+from renewal_risk.changes import headline as changes_headline
 from renewal_risk.config import ConfigError, _act_by_days, load_config
 from renewal_risk.pipeline import PLAN_NOW_DAYS, ScoreResult, act_by_label, score
 from renewal_risk.report import accounts_table, markdown_report, write_outputs
@@ -105,3 +107,60 @@ def test_accounts_without_an_owner_land_on_an_unassigned_list(ai_result):
     acc["csm_owner"] = None
     lists = build_worklists(dataclasses.replace(ai_result, accounts=acc))
     assert [w["csm"] for w in lists] == ["Unassigned"]
+
+
+def _last_week(ai_result, tmp_path):
+    """Last week's file: two accounts a tier lower, one with no alerts yet, one that has since renewed."""
+    prev = accounts_table(ai_result).copy()
+    moved = prev.index[prev["risk_tier"].isin(["critical", "high"])][:2]
+    prev.loc[moved, "risk_tier"] = "low"
+    alerted = prev.index[(prev["alert_ids"] != "") & ~prev.index.isin(moved)][0]
+    prev.loc[alerted, "alert_ids"] = ""
+    gone = prev.iloc[[0]].assign(account_id="GONE-1", account_name="Renewed Co")
+    path = tmp_path / "scored_accounts.csv"
+    pd.concat([prev, gone]).to_csv(path, index=False)
+    (tmp_path / "summary.json").write_text('{"summary": {"as_of": "2026-11-24"}}')
+    return path, prev.loc[moved, "account_id"].tolist(), prev.loc[alerted, "account_id"]
+
+
+def test_changes_since_the_last_run(trained, books, as_of, ai_result, tmp_path):
+    path, moved, alerted = _last_week(ai_result, tmp_path)
+    previous, previous_as_of = load_previous(path)
+    assert previous_as_of == "2026-11-24"
+    _, model = trained["ai_usage"]
+    r = score(
+        books["ai_usage"],
+        load_config("ai_usage"),
+        model,
+        as_of=as_of,
+        horizon_days=180,
+        simulations=200,
+        previous=previous,
+        previous_as_of=previous_as_of,
+    )
+    ch = r.summary["changes"]
+    assert ch["moved_up"] == 2 and ch["moved_down"] == 0
+    assert {m["account_id"] for m in ch["tier_moves_up"]} == set(moved)
+    assert all(m["from"] == "low" for m in ch["tier_moves_up"])
+    assert ch["accounts_with_new_alerts"] == 1 and ch["new_alerts"][0]["account_id"] == alerted
+    assert ch["gone_accounts"] == 1 and ch["gone_account_names"] == ["Renewed Co"]
+    assert ch["new_accounts"] == 0
+    line = changes_headline(ch, str)
+    assert line.startswith("Since the 2026-11-24 run: 2 accounts moved up a tier, 0 moved down and 1 have new alerts.")
+    report = markdown_report(r)
+    assert "## What changed since the last run" in report and "**Moved up a tier**" in report
+
+
+def test_previous_file_without_alert_ids_still_compares_tiers(ai_result):
+    prev = accounts_table(ai_result).drop(columns=["alert_ids"])
+    ch = compare(ai_result.accounts, prev)
+    assert ch["alerts_compared"] is False and ch["accounts_with_new_alerts"] is None
+    assert ch["moved_up"] == ch["moved_down"] == 0
+    assert "have new alerts" not in changes_headline(ch, str)
+
+
+def test_a_file_that_is_not_a_scored_book_is_refused(tmp_path):
+    p = tmp_path / "other.csv"
+    p.write_text("a,b\n1,2\n")
+    with pytest.raises(ValueError, match="not a scored_accounts.csv"):
+        load_previous(p)

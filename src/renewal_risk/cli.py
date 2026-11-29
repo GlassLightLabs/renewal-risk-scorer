@@ -5,6 +5,7 @@ renewal-risk inspect book.csv                            show how columns map an
 renewal-risk generate --profile ai_usage --out data/     write synthetic history and book CSVs
 renewal-risk train history.csv --profile ai_usage        train and evaluate; writes model.json
 renewal-risk score book.csv --model model.json           rank, explain and dollarize renewal risk
+renewal-risk score book.csv --previous out/scored_accounts.csv   ...and say what changed since that run
 renewal-risk demo --profile ai_usage                     all of the above on synthetic data
 renewal-risk evaluate history.csv --profile saas         backtest on your history; writes evaluation.md
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
@@ -22,11 +23,13 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .changes import headline as changes_headline
+from .changes import load_previous
 from .config import ConfigError, ScorecardConfig, list_profiles, load_config
 from .ingest import IngestError, ingest, load_mapping
 from .model import RiskModel, train
 from .narrate import narrate, to_markdown
-from .pipeline import ScoreResult, act_by_label, score
+from .pipeline import ScoreResult, act_by_label, fmt_money, score
 from .playbook import load_playbook, missing_alert_plays
 from .report import write_outputs
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
@@ -73,6 +76,8 @@ def _print_top(result: ScoreResult, n: int) -> None:
         print("\nThis week")
         for line in s["this_week"]["lines"]:
             print(f"  {line}")
+    if s.get("changes"):
+        print(f"  {changes_headline(s['changes'], fmt_money)}")
     print(
         f"\n{s['profile_label']}: {s['accounts']} accounts, ${s['total_arr']:,.0f} ARR, "
         f"expected ARR loss ${s['expected_arr_loss']:,.0f}"
@@ -167,6 +172,14 @@ def cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def _previous(args: argparse.Namespace) -> dict[str, Any]:
+    """score() arguments for --previous: an earlier run's scored_accounts.csv and its as-of date."""
+    if not getattr(args, "previous", None):
+        return {}
+    previous, previous_as_of = load_previous(args.previous)
+    return {"previous": previous, "previous_as_of": previous_as_of}
+
+
 def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | None) -> ScoreResult:
     df, report = ingest(args.book, as_of=_as_of(args), mapping=load_mapping(args.mapping))
     df = _with_sources(args, df, _as_of(args), report)
@@ -178,6 +191,7 @@ def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | No
         horizon_days=args.horizon_days,
         quality=report,
         playbook=load_playbook(args.playbook),
+        **_previous(args),
     )
 
 
@@ -226,7 +240,16 @@ def cmd_demo(args: argparse.Namespace) -> int:
     print(_metrics_table(m, model.blend.metrics if model.blend else None))
     book, report = ingest(generate_book(args.book, profile=args.profile, as_of=as_of), as_of=as_of)
     book = _with_sources(args, book, as_of, report)
-    result = score(book, cfg, model, as_of=as_of, horizon_days=args.horizon_days, quality=report, playbook=playbook)
+    result = score(
+        book,
+        cfg,
+        model,
+        as_of=as_of,
+        horizon_days=args.horizon_days,
+        quality=report,
+        playbook=playbook,
+        **_previous(args),
+    )
     _write(result, args)
     return 0
 
@@ -374,6 +397,11 @@ def build_parser() -> argparse.ArgumentParser:
             help="write briefs for the top N accounts (uses Claude if ANTHROPIC_API_KEY is set)",
         )
         sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays (see docs/playbooks.md)")
+        sp.add_argument(
+            "--previous",
+            metavar="SCORED_CSV",
+            help="an earlier run's scored_accounts.csv: the report then says what changed since that run",
+        )
 
     sp = sub.add_parser("score", help="score a book of open renewals")
     sp.add_argument("book")

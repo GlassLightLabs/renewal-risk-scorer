@@ -444,11 +444,14 @@ def score(
     simulations: int = 5000,
     seed: int = 0,
     playbook: Playbook | None = None,
+    previous: pd.DataFrame | None = None,
+    previous_as_of: str | None = None,
 ) -> ScoreResult:
     """Score a canonical book of business (from :func:`renewal_risk.ingest.ingest`).
 
     ``playbook`` defaults to the built-in one; pass :func:`renewal_risk.playbook.load_playbook` output to use
-    a team's own plays.
+    a team's own plays. ``previous`` is an earlier run's ``scored_accounts.csv`` (see
+    :func:`renewal_risk.changes.load_previous`); with it the summary says what changed since that run.
     """
     if model is not None and model.profile != config.profile:
         raise ValueError(
@@ -596,6 +599,12 @@ def score(
         "play_tiers": {t.name: pb.tiers[t.name] for t in config.tiers if t.name in pb.tiers},
         "this_week": this_week(out, fc),
     }
+    if previous is not None:
+        from .changes import compare
+
+        summary["changes"] = compare(
+            out, previous, tier_order=[*(t.name for t in config.tiers), "low"], previous_as_of=previous_as_of
+        )
     return ScoreResult(
         accounts=out,
         summary=summary,
