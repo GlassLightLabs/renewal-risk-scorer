@@ -38,6 +38,7 @@ Each account also gets up to two **supporting plays**: the watermelon check firs
 - **App, Portfolio:** "Plays to run" lists each primary play across accounts above the low tier, with the accounts by tier, ARR and expected loss, so a CS leader can see where the team's time needs to go.
 - **`report.md`:** the same "Plays to run" table, plus what each tier's motion means.
 - **`scored_accounts.csv`:** `tier_reason` and `expected_downsell` beside the tier, then `save_play`, `play_id`, `play_owner`, `play_timing`, `play_motion`, `play_cadence`, `play_escalation`, `play_actions`, `play_talk_track`, `play_exit_criteria` and `supporting_plays`.
+- **`worklists.md`:** each CSM's accounts to act on in the next 30 days, with the play, its owner, the first step as the next step, and the exit criteria as "Done when".
 - **`summary.json`:** `plays` (the table above) and `play_tiers`.
 - **Account briefs:** the rules-based brief uses the play's talk track and adds "Done when" from its exit criteria. The Claude-written brief is told to build on the play, and its "Done when" is the playbook's exit criteria, word for word.
 

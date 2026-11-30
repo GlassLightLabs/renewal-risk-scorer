@@ -10,6 +10,8 @@ Merge rules, chosen so an add-on can only ever add information:
   export already had is kept.
 * An account the add-on could not match keeps whatever the CRM export said.
 * Derived signals (tickets per 100 seats, support strain...) are recomputed afterwards.
+* Every value an add-on writes is recorded against the account in ``signal_sources``, so risk reasons can say
+  where they came from (see :mod:`renewal_risk.provenance`).
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ import pandas as pd
 import yaml
 
 from ..ingest import rederive
+from ..provenance import copy_sources, record
 from .base import SourceError, SourceResult
 from .registry import get_source
 
@@ -107,6 +110,7 @@ def merge_signals(df: pd.DataFrame, result: SourceResult) -> pd.DataFrame:
     if result.signals.empty:
         return df
     out = df.copy()
+    copy_sources(out)
     sig = result.signals.copy()
     sig.index = sig.index.astype(str)
     ids = out["account_id"].astype(str)
@@ -118,6 +122,7 @@ def merge_signals(df: pd.DataFrame, result: SourceResult) -> pd.DataFrame:
         out[col] = pd.to_numeric(out[col], errors="coerce").astype(float)
         write = hit & values.notna()
         out.loc[write, col] = values[write]
+        record(out, col, write, result.source)
     return out
 
 

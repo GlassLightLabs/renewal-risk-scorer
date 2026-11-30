@@ -112,6 +112,7 @@ class ScorecardConfig:
     watermelon_lift: float = 4.0
     alerts: tuple[Alert, ...] = field(default=())
     downsell_lift: DownsellLift | None = None
+    act_by_days: dict[str, int] = field(default_factory=dict)  # tier -> days before renewal to start work
 
     @property
     def model_features(self) -> tuple[FeatureSpec, ...]:
@@ -211,7 +212,30 @@ def parse_config(data: dict[str, Any]) -> ScorecardConfig:
         watermelon_lift=float(data.get("watermelon_lift", 4.0)),
         alerts=tuple(alerts),
         downsell_lift=downsell,
+        act_by_days=_act_by_days(data.get("act_by_days"), [*(t.name for t in tiers), "low"]),
     )
+
+
+def _act_by_days(raw: Any, tier_names: list[str]) -> dict[str, int]:
+    """Days before the renewal that work should start, per tier. A tier left out uses 120 days."""
+    where = "act_by_days"
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{where}: give days per tier, for example {{critical: 180, watch: 120}}")
+    unknown = set(map(str, raw)) - set(tier_names)
+    if unknown:
+        raise ConfigError(f"{where}: unknown tier {', '.join(sorted(unknown))} (tiers: {', '.join(tier_names)})")
+    out: dict[str, int] = {}
+    for tier, days in raw.items():
+        try:
+            n = int(days)
+        except (TypeError, ValueError):
+            raise ConfigError(f"{where}.{tier}: must be a whole number of days") from None
+        if not 0 <= n <= 730:
+            raise ConfigError(f"{where}.{tier}: must be between 0 and 730 days")
+        out[str(tier)] = n
+    return out
 
 
 def _downsell_lift(raw: Any, tier_names: list[str]) -> DownsellLift | None:

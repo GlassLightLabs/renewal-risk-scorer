@@ -20,14 +20,16 @@ try:
 except ImportError:  # hosted demo: run from a clone without installing the package
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from renewal_risk.changes import headline as changes_headline
 from renewal_risk.config import list_profiles, load_config
 from renewal_risk.ingest import ingest
 from renewal_risk.model import RiskModel, train
 from renewal_risk.narrate import narrate_one
-from renewal_risk.pipeline import ScoreResult, score
+from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, score
 from renewal_risk.report import accounts_table, markdown_report
 from renewal_risk.sources import DataSource, SourceError, SourceRun, apply_sources, discover
 from renewal_risk.synth import generate_book, generate_history
+from renewal_risk.worklists import worklists_markdown
 
 st.set_page_config(page_title="Renewal Risk Scorer", layout="wide")
 
@@ -206,15 +208,25 @@ def priority_tab(r: ScoreResult) -> None:
     tiers = st.multiselect("Tier", ["critical", "high", "watch", "low"], default=["critical", "high", "watch"])
     owners = sorted(table["csm_owner"].dropna().unique()) if "csm_owner" in table else []
     owner = st.selectbox("CSM", ["All", *owners])
+    windows = st.multiselect(
+        "Renews",
+        [w for w, _ in RENEWAL_WINDOWS],
+        default=[w for w, _ in RENEWAL_WINDOWS],
+        help="Split a long tier into lists you can work: inside 90 days first",
+    )
     view = table[table["risk_tier"].isin(tiers)]
+    if "renewal_window" in view:
+        view = view[view["renewal_window"].isin(windows)]
     if owner != "All":
         view = view[view["csm_owner"] == owner]
     cols = [
         "rank",
+        "act_by",
         "account_name",
         "arr",
         "days_to_renewal",
         "risk_tier",
+        "renewal_window",
         "tier_reason",
         "churn_probability",
         "contraction_probability",
@@ -234,10 +246,19 @@ def priority_tab(r: ScoreResult) -> None:
             "contraction_probability": st.column_config.NumberColumn("Downsell", format="%.2f"),
             "arr": st.column_config.NumberColumn("ARR", format="$%d"),
             "expected_arr_loss": st.column_config.NumberColumn("Exp. loss", format="$%d"),
+            "act_by": st.column_config.TextColumn(
+                "Act by", help="When work on this renewal should start; today's date means start now"
+            ),
         },
     )
     st.download_button("Download scored accounts (CSV)", table.to_csv(index=False), "scored_accounts.csv")
     st.download_button("Download report (Markdown)", markdown_report(r), "report.md")
+    st.download_button(
+        "Download CSM worklists (Markdown)",
+        worklists_markdown(r),
+        "worklists.md",
+        help="Each CSM's accounts to act on in the next 30 days, with plays and next steps",
+    )
 
 
 SUPPORT_FIELDS = {
@@ -329,7 +350,8 @@ def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
     c[1].metric(
         "Churn risk",
         f"{row['churn_probability']:.0%}",
-        f"downsell {row['contraction_probability']:.0%}",
+        # The downsell odds are a flat default until a contraction model is trained; hide them then.
+        f"downsell {row['contraction_probability']:.0%}" if r.summary.get("downsell_modeled", True) else None,
         delta_color="off",
     )
     c[2].metric(
@@ -350,9 +372,11 @@ def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
     with left:
         st.subheader("Why")
         for d in row["risk_drivers"]:
-            st.markdown(f"- **{d['label']}**: {d['value']}  (+{d['effect']:.2f} log-odds)")
+            src = f", from {d['source']}" if d.get("source") else ""
+            st.markdown(f"- **{d['label']}**: {d['value']}  (+{d['effect']:.2f} log-odds{src})")
         for al in row["alerts"]:
-            st.markdown(f"- :red[{al['severity']}] {al['message']}")
+            src = f" _(from {al['source']})_" if al.get("source") else ""
+            st.markdown(f"- :red[{al['severity']}] {al['message']}{src}")
         if row["protective_factors"]:
             st.caption(
                 "Working in their favor: " + "; ".join(f"{d['label']}: {d['value']}" for d in row["protective_factors"])
@@ -373,7 +397,33 @@ def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
             st.caption(f"Source: {brief.get('source')}" + (f" ({brief['note']})" if brief.get("note") else ""))
 
 
+def changes_panel(ch: dict) -> None:
+    st.subheader("What changed since the last run")
+    st.markdown(changes_headline(ch, money))
+    rows = [
+        {
+            "Account": m["account"],
+            "Rank": m["rank"],
+            "Was": m["from"],
+            "Now": m["to"],
+            "Exp. loss": m["expected_arr_loss"],
+        }
+        for m in ch["tier_moves_up"] + ch["tier_moves_down"]
+    ]
+    if rows:
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            width="stretch",
+            column_config={"Exp. loss": st.column_config.NumberColumn(format="$%d")},
+        )
+    for x in ch["new_alerts"]:
+        st.markdown(f"- **{x['account']}** (#{x['rank']}): new alerts\n" + "".join(f"  - {m}\n" for m in x["alerts"]))
+
+
 def portfolio_tab(r: ScoreResult) -> None:
+    if r.summary.get("changes"):
+        changes_panel(r.summary["changes"])
     st.subheader("What is driving risk across the book")
     d = r.drivers.head(12)
     st.bar_chart(d.set_index("driver")["share_of_risk"], horizontal=True)
@@ -452,12 +502,41 @@ def main() -> None:
         book, run = run_addons(book, chosen, as_of)
         for name, err in run.errors.items():
             st.sidebar.error(f"{name}: {err}")
-    result = score(book, load_config(profile), model, as_of=as_of, horizon_days=horizon, quality=report)  # type: ignore[arg-type]
+    prev_file = st.sidebar.file_uploader(
+        "Last run's scored_accounts.csv (optional)",
+        type="csv",
+        key="previous_run",
+        help="Shows what changed since that run: tier moves, new alerts, accounts that joined or left",
+    )
+    previous = None
+    if prev_file is not None:
+        try:
+            previous = pd.read_csv(prev_file, dtype={"account_id": str})
+            if not {"account_id", "risk_tier"} <= set(previous.columns):
+                raise ValueError("it has no account_id and risk_tier columns")
+        except Exception as exc:  # a bad upload should never stop the app
+            st.sidebar.error(f"Couldn't use that file: {exc}")
+            previous = None
+    result = score(
+        book,
+        load_config(profile),
+        model,  # type: ignore[arg-type]
+        as_of=as_of,
+        horizon_days=horizon,
+        quality=report,  # type: ignore[arg-type]
+        previous=previous,
+    )
     st.title(f"Renewal risk: {result.config.label}")
     used = [r.source + (" (simulated)" if r.simulated else "") for r in run.results]
     st.caption(
         f"Risk source: {result.summary['risk_source']}" + (f" · Data add-ons: {', '.join(used)}" if used else "")
     )
+    week = result.summary.get("this_week")
+    if week:
+        lines = list(week["lines"])
+        if result.summary.get("changes"):
+            lines.append(changes_headline(result.summary["changes"], money))
+        st.info("**This week**\n\n" + "\n".join(f"- {line}" for line in lines))
     kpis(result)
     tabs = st.tabs(["Priority list", "Account detail", "Portfolio", "Model quality", "Data quality"])
     with tabs[0]:

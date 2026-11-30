@@ -8,7 +8,10 @@ from typing import Any
 
 import pandas as pd
 
-from .pipeline import ScoreResult
+from .changes import headline as changes_headline
+from .pipeline import ScoreResult, act_by_label, fmt_money
+from .provenance import SOURCES_COLUMN, sources_text, with_source
+from .worklists import build_worklists, worklists_markdown, worklists_summary
 
 CSV_COLUMNS = [
     "rank",
@@ -19,7 +22,9 @@ CSV_COLUMNS = [
     "arr",
     "renewal_date",
     "days_to_renewal",
+    "act_by",
     "risk_tier",
+    "renewal_window",
     "tier_reason",
     "churn_probability",
     "contraction_probability",
@@ -35,6 +40,7 @@ CSV_COLUMNS = [
     "protective_factors",
     "scorecard_gaps",
     "alerts",
+    "alert_ids",
     "save_play",
     "play_id",
     "play_owner",
@@ -56,36 +62,37 @@ def _fmt_items(items: list[dict[str, Any]], key: str = "label") -> str:
     parts = []
     for it in items:
         if "value" in it:
-            parts.append(f"{it[key]}: {it['value']}")
+            parts.append(with_source(f"{it[key]}: {it['value']}", it))
         elif "points" in it:
-            parts.append(f"{it[key]} (-{it['points']} pts)")
+            parts.append(with_source(f"{it[key]} (-{it['points']} pts)", it))
         else:
-            parts.append(str(it.get("message", it)))
+            parts.append(with_source(str(it.get("message", it)), it))
     return "; ".join(parts)
 
 
 def accounts_table(result: ScoreResult) -> pd.DataFrame:
     """Flat, spreadsheet-friendly version of the ranked accounts."""
     df = result.accounts.copy()
+    if "act_by" in df.columns:
+        df["act_by"] = pd.to_datetime(df["act_by"]).dt.strftime("%Y-%m-%d")
     df["risk_drivers"] = df["risk_drivers"].map(_fmt_items)
     df["protective_factors"] = df["protective_factors"].map(_fmt_items)
     df["scorecard_gaps"] = df["scorecard_gaps"].map(_fmt_items)
-    df["alerts"] = df["alerts"].map(lambda xs: "; ".join(a["message"] for a in xs))
+    df["alert_ids"] = df["alerts"].map(lambda xs: ",".join(a["id"] for a in xs))
+    df["alerts"] = df["alerts"].map(lambda xs: "; ".join(with_source(a["message"], a) for a in xs))
     df["play_actions"] = df["play_actions"].map(lambda xs: " | ".join(xs))
     if "supporting_plays" in df.columns:
         df["supporting_plays"] = df["supporting_plays"].map(lambda xs: "; ".join(xs))
-    group_cols = [c for c in df.columns if c.endswith("_score") and c != "health_score"]
-    cols = [c for c in CSV_COLUMNS if c in df.columns] + group_cols
+    added = [c for c in result.summary.get("add_on_fields", []) if c in df.columns and c not in CSV_COLUMNS]
+    group_cols = [c for c in df.columns if c.endswith("_score") and c != "health_score" and c not in added]
+    cols = [c for c in CSV_COLUMNS if c in df.columns] + group_cols + added
+    if SOURCES_COLUMN in df.columns:
+        df[SOURCES_COLUMN] = df[SOURCES_COLUMN].map(sources_text)
+        cols.append(SOURCES_COLUMN)
     return df[cols]
 
 
-def _money(x: float) -> str:
-    x = float(x)
-    if abs(x) >= 1e6:
-        return f"${x / 1e6:,.2f}M"
-    if abs(x) >= 1e3:
-        return f"${x / 1e3:,.0f}k"
-    return f"${x:,.0f}"
+_money = fmt_money
 
 
 def _md_table(df: pd.DataFrame) -> str:
@@ -108,6 +115,56 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
         "",
         f"As of {s['as_of']}. {s['accounts']} accounts, {_money(s['total_arr'])} ARR. Risk source: {s['risk_source']}.",
         "",
+    ]
+    if s.get("this_week"):
+        lines += ["## This week", "", *(f"- {line}" for line in s["this_week"]["lines"]), ""]
+    ch = s.get("changes")
+    if ch:
+        lines += ["## What changed since the last run", "", changes_headline(ch, _money)]
+        if ch["tier_moves_up"]:
+            lines += [
+                "",
+                "**Moved up a tier** (largest expected loss first):",
+                "",
+                *(
+                    f"- {m['account']} (#{m['rank']}): {m['from']} to {m['to']}, "
+                    f"{_money(m['expected_arr_loss'])} at risk"
+                    for m in ch["tier_moves_up"]
+                ),
+            ]
+        if ch["new_alerts"]:
+            lines += [
+                "",
+                "**New alerts:**",
+                "",
+                # Alert messages can contain semicolons, so each new alert gets its own line.
+                *(
+                    line
+                    for x in ch["new_alerts"]
+                    for line in [
+                        f"- {x['account']} (#{x['rank']}, {x['risk_tier']})",
+                        *(f"  - {msg}" for msg in x["alerts"]),
+                    ]
+                ),
+            ]
+        if ch["tier_moves_down"]:
+            lines += [
+                "",
+                "**Moved down a tier:** "
+                + ", ".join(f"{m['account']} ({m['from']} to {m['to']})" for m in ch["tier_moves_down"])
+                + (
+                    "."
+                    if ch["moved_down"] <= len(ch["tier_moves_down"])
+                    else f", and {ch['moved_down'] - len(ch['tier_moves_down'])} more."
+                ),
+            ]
+        if not ch["alerts_compared"]:
+            lines += [
+                "",
+                "_The previous file has no alert_ids column (it predates them), so new alerts were not compared._",
+            ]
+        lines.append("")
+    lines += [
         "## Summary",
         "",
         f"- **Expected ARR loss (whole book):** {_money(s['expected_arr_loss'])}",
@@ -118,6 +175,23 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
         f"- **Overdue renewals:** {s['overdue_renewals']}",
         f"- **Low-confidence scores (thin data):** {s['low_confidence_scores']}",
     ]
+    by_window = s.get("tiers_by_window") or []
+    if by_window:
+        windows = list(dict.fromkeys(r["window"] for r in by_window))
+        cells: dict[str, dict[str, str]] = {}
+        for r in by_window:
+            cells.setdefault(r["tier"], {"Tier": r["tier"]})[r["window"].capitalize()] = (
+                f"{r['accounts']} ({_money(r['arr'])})" if r["accounts"] else "0"
+            )
+        lines += [
+            "",
+            "## Tiers by renewal window",
+            "",
+            "Accounts (ARR) in each tier by when they renew. Work a tier from the left: inside 90 days is "
+            "negotiation time, 91 to 180 days is engagement time, later is planning.",
+            "",
+            _md_table(pd.DataFrame([cells[t] for t in cells], columns=["Tier", *(w.capitalize() for w in windows)])),
+        ]
     if fc.get("accounts"):
         horizon = f"next {fc['horizon_days']} days" if fc.get("horizon_days") is not None else "all open renewals"
         lines += [
@@ -161,8 +235,12 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
     view["ARR"] = view["arr"].map(_money)
     view["Exp. loss"] = view["expected_arr_loss"].map(_money)
     view["Churn"] = view["churn_probability"].map(lambda p: f"{p:.0%}")
+    show_downsell = s.get("downsell_modeled", True)
     view["Downsell"] = view["contraction_probability"].map(lambda p: f"{p:.0%}")
     view["Days"] = view["days_to_renewal"].map(lambda d: f"{d:.0f}")
+    view["Act by"] = [
+        act_by_label(w, d, s["as_of"]) for w, d in zip(view["act_by"], view["days_to_renewal"], strict=True)
+    ]
     view["Health"] = view.apply(lambda r: f"{r['health_score']:.0f} {r['health_band']}", axis=1)
     view["Why"] = view["top_reason"]
     view["Play"] = view["save_play"]
@@ -177,12 +255,13 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
             view[
                 [
                     "rank",
+                    "Act by",
                     "Account",
                     "ARR",
                     "Days",
                     "Health",
                     "Churn",
-                    "Downsell",
+                    *(["Downsell"] if show_downsell else []),
                     "Exp. loss",
                     "risk_tier",
                     "Why",
@@ -191,6 +270,14 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
             ].rename(columns={"rank": "#", "risk_tier": "Tier"})
         ),
     ]
+    if not show_downsell:
+        lines += [
+            "",
+            f"_No downsell column: without a trained contraction model every account carries the same "
+            f"{float(a['contraction_probability'].iloc[0]):.0%} default, which says nothing about any one account. "
+            "Train on renewal history that includes renewed ARR to turn it on. Expected loss still counts the "
+            "default._",
+        ]
     plays = s.get("plays") or []
     if plays:
         lines += [
@@ -217,6 +304,31 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
                             "Exp. loss": _money(p["expected_arr_loss"]),
                         }
                         for p in plays
+                    ]
+                )
+            ),
+        ]
+    lists = build_worklists(result)
+    if lists:
+        lines += [
+            "",
+            "## Work by CSM",
+            "",
+            "Accounts above the low tier with an act-by date in the next 30 days, plus overdue renewals. Each CSM's "
+            "list, with plays and next steps, is in `worklists.md`.",
+            "",
+            _md_table(
+                pd.DataFrame(
+                    [
+                        {
+                            "CSM": w["csm"],
+                            "Next 30 days": w["accounts"],
+                            "Critical or high": w["critical_or_high"],
+                            "ARR": _money(w["arr"]),
+                            "Exp. loss": _money(w["expected_arr_loss"]),
+                            "Later": w["later"],
+                        }
+                        for w in lists
                     ]
                 )
             ),
@@ -313,10 +425,16 @@ def write_outputs(
 ) -> dict[str, Path]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    paths = {"accounts": out / "scored_accounts.csv", "summary": out / "summary.json", "report": out / "report.md"}
+    paths = {
+        "accounts": out / "scored_accounts.csv",
+        "summary": out / "summary.json",
+        "report": out / "report.md",
+        "worklists": out / "worklists.md",
+    }
     accounts_table(result).to_csv(paths["accounts"], index=False)
+    lists = build_worklists(result)
     payload: dict[str, Any] = {
-        "summary": result.summary,
+        "summary": result.summary | {"worklists": worklists_summary(lists)},
         "drivers": result.drivers.to_dict(orient="records"),
         "model_metrics": result.model_metrics,
         "data_quality": result.quality.to_dict() if result.quality else None,
@@ -325,4 +443,5 @@ def write_outputs(
         payload["briefs"] = briefs
     paths["summary"].write_text(json.dumps(_jsonable(payload), indent=2, default=str))
     paths["report"].write_text(markdown_report(result, top=top, briefs_md=briefs_md))
+    paths["worklists"].write_text(worklists_markdown(result, lists))
     return paths

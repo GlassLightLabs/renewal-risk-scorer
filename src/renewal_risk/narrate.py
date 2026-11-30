@@ -18,6 +18,8 @@ from typing import Any
 
 import pandas as pd
 
+from .provenance import with_source
+
 MODEL = "claude-opus-5-5"
 
 SYSTEM_PROMPT = """You are a senior customer success and renewals strategist at a B2B technology company.
@@ -27,6 +29,9 @@ Rules:
 - Use only the facts in the account JSON. Never invent numbers, names, dates, products or events.
 - Lead with what matters most for the renewal and what to do about it.
 - Tie every risk to a fact from the data (a driver, an alert or a score) and every action to a risk.
+- When a fact has a source, name it the first time you use that fact, for example "NPS of 6, from ChurnZero".
+- Say each fact once. An alert and a driver often describe the same thing (a detractor alert and an NPS score,
+  a past-due alert and days past due); combine them into one point.
 - Owners are roles (CSM, Account Executive, Solutions Engineer, Support manager, CS leader), not people.
 - Dates are relative to the renewal ("this week", "within 30 days", "before the renewal").
 - The talk track is what the rep would actually say on the next call: plain, warm and specific, two or
@@ -81,10 +86,14 @@ def account_facts(row: pd.Series) -> dict[str, Any]:
         "expected_arr_loss": num("expected_arr_loss", 0),
         "risk_tier": row.get("risk_tier"),
         "watermelon": bool(row.get("watermelon", False)),
-        "risk_drivers": [{"signal": d["label"], "value": d["value"]} for d in row.get("risk_drivers", [])],
-        "protective_factors": [{"signal": d["label"], "value": d["value"]} for d in row.get("protective_factors", [])],
-        "scorecard_gaps": [{"measure": g["label"], "points_lost": g["points"]} for g in row.get("scorecard_gaps", [])],
-        "alerts": [a["message"] for a in row.get("alerts", [])],
+        "risk_drivers": [_src({"signal": d["label"], "value": d["value"]}, d) for d in row.get("risk_drivers", [])],
+        "protective_factors": [
+            _src({"signal": d["label"], "value": d["value"]}, d) for d in row.get("protective_factors", [])
+        ],
+        "scorecard_gaps": [
+            _src({"measure": g["label"], "points_lost": g["points"]}, g) for g in row.get("scorecard_gaps", [])
+        ],
+        "alerts": [_src({"alert": a["message"]}, a) for a in row.get("alerts", [])],
         "recommended_play": {
             "name": row.get("save_play"),
             "owner": row.get("play_owner"),
@@ -99,6 +108,43 @@ def account_facts(row: pd.Series) -> dict[str, Any]:
     }
 
 
+def _src(fact: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+    """A fact with the system it came from, when the scorer knows it (see renewal_risk.provenance)."""
+    return {**fact, "source": item["source"]} if item.get("source") else fact
+
+
+def why_lines(row: pd.Series, *, alerts: int = 2, limit: int = 4) -> list[str]:
+    """Why the account is at risk, each fact once: the first alerts, then the drivers they don't already cover.
+
+    "Invoice 60+ days past due" and "Days past due: 88 days" are one fact, as are a detractor alert and an NPS
+    driver, so a driver is folded into a listed alert that reads the same signal: the alert keeps the driver's
+    value ("Invoice 60+ days past due (days past due: 88 days)") and the driver gets no line of its own.
+    """
+    shown = list(row.get("alerts") or [])[:alerts]
+    drivers = list(row.get("risk_drivers") or [])
+    covered = {s for a in shown for s in a.get("signals", [])}
+    lines = []
+    for a in shown:
+        # Keep the number behind the alert: "Invoice 60+ days past due (days past due: 88 days)".
+        same = [d for d in drivers if d.get("feature") in a.get("signals", [])]
+        value = str(same[0]["value"]) if len(same) == 1 else ""
+        text = a["message"]
+        if value and value.lower() not in {"yes", "no", "true", "false"}:
+            label = str(same[0]["label"])
+            label = label if label[:2].isupper() else label[:1].lower() + label[1:]
+            text = f"{text} ({label}: {value})"
+        lines.append(with_source(text, a))
+    for d in drivers:
+        if d.get("feature") in covered:
+            continue
+        lines.append(with_source(f"{d['label']}: {d['value']}", d))
+    out: list[str] = []
+    for line in lines:
+        if line not in out:
+            out.append(line)
+    return out[:limit]
+
+
 def fallback_narrative(row: pd.Series) -> dict[str, Any]:
     """A deterministic brief from the same facts, used without an API key or when a call fails."""
     f = account_facts(row)
@@ -107,7 +153,7 @@ def fallback_narrative(row: pd.Series) -> dict[str, Any]:
     days = f["days_to_renewal"]
     when_txt = "overdue" if days is not None and days < 0 else f"renews in {days:.0f} days" if days is not None else ""
     headline = f"{f['account']}: {p:.0%} churn risk, ${loss:,.0f} expected ARR at risk, {when_txt}".rstrip(", ")
-    why = [a for a in f["alerts"]][:2] + [f"{d['signal']}: {d['value']}" for d in f["risk_drivers"]]
+    why = why_lines(row)
     if f["watermelon"]:
         why.insert(0, "Scorecard is green, but the model sees risk the scorecard is missing")
     if not why:
@@ -118,7 +164,7 @@ def fallback_narrative(row: pd.Series) -> dict[str, Any]:
         "I'd like to make sure the next term is set up around what matters most to your team. "
         "Can we find 30 minutes this week to look at how things are going and what you need from us?"
     )
-    out = {"headline": headline, "why_at_risk": why[:4], "save_plan": plan, "talk_track": talk, "source": "rules"}
+    out = {"headline": headline, "why_at_risk": why, "save_plan": plan, "talk_track": talk, "source": "rules"}
     if play.get("exit_criteria"):
         out["done_when"] = play["exit_criteria"]
     return out

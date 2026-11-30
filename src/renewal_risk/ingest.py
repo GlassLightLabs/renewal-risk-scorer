@@ -316,6 +316,28 @@ def _normalize_scales(df: pd.DataFrame, report: DataQualityReport) -> None:
                 df.loc[neg, count] = np.nan
 
 
+# Which inputs each derived signal is computed from, so a reason built on a derived signal can say where its
+# data came from (seat utilization from ChurnZero's active users, say). Kept next to _derive: add a line here
+# when you add a derived signal there.
+DERIVED_FROM: dict[str, tuple[str, ...]] = {
+    "seat_utilization": ("active_users", "licensed_seats"),
+    "usage_trend_pct": ("active_users", "active_users_prior"),
+    "tickets_per_100_seats": ("tickets_90d", "licensed_seats"),
+    "commit_pacing_pct": ("committed_spend", "consumed_to_date"),
+    "consumption_trend_pct": ("consumption_30d", "consumption_30d_prior"),
+    "run_rate_vs_commit_pct": ("committed_spend", "consumption_30d"),
+    "projected_commit_use_pct": ("committed_spend", "consumed_to_date", "consumption_30d"),
+    "seat_change_pct": ("licensed_seats", "licensed_seats_prior"),
+    "seat_compression": ("licensed_seats", "licensed_seats_prior", "consumption_30d", "consumption_30d_prior"),
+    "contract_coverage_pct": ("installed_units", "units_under_contract"),
+    "eosl_exposure_pct": ("installed_units", "units_past_eosl"),
+    "hours_pacing_pct": ("contracted_hours", "hours_used"),
+    "support_strain_flag": ("ticket_reopen_rate_pct", "ticket_resolution_hours"),
+    "ticket_volume_change_pct": ("tickets_90d", "tickets_90d_prior"),
+    "support_silence_flag": ("tickets_90d", "tickets_90d_prior"),
+}
+
+
 def rederive(df: pd.DataFrame, as_of: date | str | pd.Timestamp | None = None) -> pd.DataFrame:
     """Recompute derived signals after columns change (for example after a data add-on fills ticket counts)."""
     out = df.copy()
