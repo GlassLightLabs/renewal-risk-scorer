@@ -11,7 +11,7 @@ Feed it a Salesforce or Gainsight export of open renewals. It returns every acco
 - **watermelon** flags (green on the scorecard, red underneath),
 - **deal signals from the CRM**: a deep discount at signing and a contract signer who has left, each with its own alert and save play,
 - optional **Claude-written account briefs** for call prep, with a rules-based fallback when no API key is set,
-- **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file.
+- **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
 It runs as a Streamlit app for reps and leaders, and as a CLI for RevOps and scheduled runs.
 
@@ -50,23 +50,30 @@ Scorecard alone           0.911    0.712   0.1043      4.70      66%
 Model alone               0.923    0.762   0.0716      5.01      64%
 Model + scorecard         0.925    0.769   0.0705      5.04      64%
 
+This week
+  Forecast: expected GRR 87.6% on 316 renewals in the next 180 days (84.7% in a bad quarter), about $9.41M lost.
+  Most at risk: Oakmont Supply ($1.04M expected loss), Stonebridge Labs ($290k) and Copperline Cloudworks ($280k).
+  Needs a plan now: 110 renewals inside 90 days sit above the low tier, $35.81M ARR with $4.87M expected loss, 21 already overdue.
+
 AI products (credits, tokens, hybrid plans): 600 accounts, $139,469,100 ARR, expected ARR loss $15,996,151
 Tiers: critical 34, high 48, watch 277, low 241 | watermelons 13 | overdue 35
+Watch by renewal window: inside 90 days 76, 91 to 180 days 64, after 180 days 137
 GRR forecast (316 renewals): expected 87.6%, P10 84.7% to P90 90.4%
 
-  #  Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why
-  1  Oakmont Supply                 1,154,800   167    89%      42%   1,037,908  critical Pilot with under 40% of usage in production; it ends without a busines
-  2  Stonebridge Labs                 391,000    44    70%      46%     289,634  critical Three or more P1 tickets or escalations in the last 90 days
-  3  Copperline Cloudworks          1,340,700     8    12%      37%     280,279  watch    Invoice 60+ days past due
+  #  Act by     Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why
+  1  now        Oakmont Supply                 1,154,800   167    89%      42%   1,037,908  critical Pilot with under 40% of usage in production; it ends without a busines
+  2  now        Stonebridge Labs                 391,000    44    70%      46%     289,634  critical Three or more P1 tickets or escalations in the last 90 days
+  3  now        Copperline Cloudworks          1,340,700     8    12%      37%     280,279  watch    Invoice 60+ days past due
 ```
 
 ## How a rep uses it
 
 1. **Load the book.** Export open renewals from Salesforce or Gainsight as a CSV and upload it. Columns are matched automatically. Optionally upload past renewals with outcomes so the model learns your customers, or load a `model.json` RevOps trained.
-2. **Read the top line.** ARR, expected ARR loss, GRR forecast range, critical and high counts, watermelons.
-3. **Work the priority list.** Ranked by expected loss × renewal urgency. Filter by tier and by CSM.
+2. **Read the top line.** Three "this week" lines open the report, the app and the command output: the GRR forecast, the accounts with the most money at risk, and the renewals inside 90 days above the low tier that need a plan now. Below them: ARR, expected ARR loss, GRR forecast range, critical and high counts, watermelons.
+3. **Work the priority list.** Ranked by expected loss × renewal urgency, with an **act by** date beside each rank (when work should start: now for every critical renewal, later for a watch account renewing next autumn). Filter by tier, by CSM and by renewal window (inside 90 days, 91 to 180, later), so a long watch tier becomes a list you can work.
 4. **Open an account.** Top risk drivers in plain English, alerts, group scores, the play from the playbook (steps, cadence, talk track, and what done looks like), and a one-click brief for call prep.
-5. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
+5. **Run the one-on-ones.** Each CSM gets a worklist (`worklists.md`, or the download on the priority list): their accounts with an act-by date in the next 30 days, in priority order, each with its play, next step and what done looks like.
+6. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
 
 Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, and the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set.
 
@@ -76,9 +83,11 @@ Data stays on the machine running the app. The outbound calls are the ones you t
 renewal-risk inspect my_renewals.csv --profile saas            # how columns map, what's missing
 renewal-risk train past_renewals.csv --profile saas --out model.json   # train and evaluate
 renewal-risk score my_renewals.csv --model model.json --out out/ --narrate 10
+# next week: what moved since this run (tier changes, new alerts, renewals that joined or left)
+renewal-risk score next_week.csv --model model.json --out out_next/ --previous out/scored_accounts.csv
 ```
 
-`score` writes `scored_accounts.csv`, `summary.json` and `report.md`. Without a model it scores from the scorecard alone and says so. `examples/` has Salesforce- and Gainsight-shaped exports and a column mapping file:
+`score` writes `scored_accounts.csv` (with a column for each number a data add-on supplied, like open bugs or days since the last meeting), `summary.json`, `report.md` and `worklists.md` (one list per CSM for weekly one-on-ones: their accounts to act on in the next 30 days, each with its play, next step and definition of done). Without a model it scores from the scorecard alone and says so. `examples/` has Salesforce- and Gainsight-shaped exports and a column mapping file:
 
 ```bash
 renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.yaml
@@ -170,7 +179,9 @@ src/renewal_risk/
   evaluate.py    time-ordered backtest and the accuracy report
   playbook.py    picks and sizes a play for every account; loads and checks playbooks
   playbooks/     the built-in playbook (YAML)
+  worklists.py   one worklist per CSM: accounts to act on next, with plays and next steps
   narrate.py     Claude account briefs with rules fallback
+  provenance.py  which system each account's signals came from, so reasons can cite it
   report.py      CSV, JSON and Markdown outputs
   synth.py       synthetic history and books for every profile
   cli.py         the renewal-risk command

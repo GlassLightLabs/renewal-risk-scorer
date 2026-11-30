@@ -23,6 +23,7 @@ from .config import FeatureSpec, ScorecardConfig
 from .ingest import DataQualityReport
 from .model import RiskModel, reason_codes
 from .playbook import Playbook, default_playbook, plays_summary, recommend
+from .provenance import SOURCES_COLUMN, add_on_fields, annotate, source_label, with_source
 from .scorecard import ScorecardResult, compute_health, scorecard_prior_probability, urgency
 
 # Used only when there is no trained model: industry-typical contraction odds and depth for a renewal.
@@ -165,9 +166,42 @@ def assign_tiers(
     return tier, reason
 
 
+DEFAULT_ACT_BY_DAYS = 120
+
+
+def act_by_dates(book: pd.DataFrame, as_of: date, lead_days: pd.Series | int) -> pd.Series:
+    """The date work on each renewal should start: ``lead_days`` before it renews, or today if that has passed."""
+    today = pd.Timestamp(as_of)
+    if "renewal_date" in book.columns:
+        renewal = pd.to_datetime(book["renewal_date"])
+    else:
+        renewal = today + pd.to_timedelta(book["days_to_renewal"].astype(float), unit="D")
+    lead = lead_days if isinstance(lead_days, pd.Series) else pd.Series(lead_days, index=book.index)
+    start = renewal - pd.to_timedelta(lead.astype(float), unit="D")
+    return start.where(start > today, today).dt.normalize()
+
+
+def act_by_label(act_by: Any, days_to_renewal: float, as_of: date | str) -> str:
+    """How the act-by date reads in a report: overdue, now, or the date."""
+    if days_to_renewal < 0:
+        return "overdue"
+    when = pd.Timestamp(act_by)
+    return "now" if pd.isna(when) or when <= pd.Timestamp(as_of) else when.strftime("%Y-%m-%d")
+
+
 def expected_downsell(arr: pd.Series, p: pd.Series, pc: pd.Series, depth: float) -> pd.Series:
     """Expected ARR lost to contraction alone: the account renews (1 - p), smaller (pc), by the typical depth."""
     return arr.astype(float) * (1 - p.astype(float)) * pc.astype(float) * depth
+
+
+def downsell_modeled(model: RiskModel | None, contraction: pd.Series) -> bool:
+    """Whether the downsell odds come from a trained contraction model and differ by account.
+
+    Without one, every account carries the same default rate (15% with no model, the history's base rate with a
+    churn model but too few contractions to train on). A column of identical numbers says nothing about any
+    account, so the report, command output and app hide it; the CSV keeps it for anyone who joins on it.
+    """
+    return bool(model is not None and model.contraction is not None and contraction.nunique() > 1)
 
 
 def likely_downsell(pc: pd.Series, downsell_dollars: pd.Series, config: ScorecardConfig) -> pd.Series:
@@ -283,6 +317,113 @@ def forecast_grr(
     }
 
 
+def fmt_money(x: float) -> str:
+    """Short dollar amounts for headlines and reports: $1.03M, $289k, $950."""
+    x = float(x)
+    if abs(x) >= 1e6:
+        return f"${x / 1e6:,.2f}M"
+    if abs(x) >= 1e3:
+        return f"${x / 1e3:,.0f}k"
+    return f"${x:,.0f}"
+
+
+def _and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+# Renewals this close need a plan in motion now: the end of the "negotiate" window in the 180/120/90 cadence.
+PLAN_NOW_DAYS = 90
+
+
+# Renewal windows split each tier (watch above all, which can hold half the book) into lists someone can work:
+# inside 90 days is negotiation time, 91 to 180 days is engagement time, and anything later is planning.
+RENEWAL_WINDOWS: tuple[tuple[str, float], ...] = (
+    ("inside 90 days", PLAN_NOW_DAYS),
+    ("91 to 180 days", 180),
+    ("after 180 days", float("inf")),
+)
+
+
+def renewal_window(days_to_renewal: pd.Series) -> pd.Series:
+    """Which renewal window each account falls in; overdue renewals count as inside 90 days."""
+    out = pd.Series(RENEWAL_WINDOWS[-1][0], index=days_to_renewal.index, dtype=object)
+    for label, upper in reversed(RENEWAL_WINDOWS):
+        out[days_to_renewal.astype(float) <= upper] = label
+    return out
+
+
+def tiers_by_window(accounts: pd.DataFrame, tier_order: list[str]) -> list[dict[str, Any]]:
+    """Accounts, ARR and expected loss for each tier in each renewal window."""
+    rows = []
+    for t in tier_order:
+        part = accounts[accounts["risk_tier"] == t]
+        for label, _ in RENEWAL_WINDOWS:
+            w = part[part["renewal_window"] == label]
+            rows.append(
+                {
+                    "tier": t,
+                    "window": label,
+                    "accounts": int(len(w)),
+                    "arr": round(float(w["arr"].sum()), 2),
+                    "expected_arr_loss": round(float(w["expected_arr_loss"].sum()), 2),
+                }
+            )
+    return rows
+
+
+def this_week(accounts: pd.DataFrame, fc: dict[str, Any], *, top_n: int = 3) -> dict[str, Any]:
+    """Three lines a leader can read before the forecast call: the forecast, the biggest risks, what needs a plan.
+
+    The scorer can't see which renewals already have a plan, so "needs a plan now" lists every renewal inside
+    90 days (overdue included) that sits above the low tier, which is where an unplanned renewal hurts.
+    """
+    lines: list[str] = []
+    if fc.get("accounts"):
+        window = f"the next {fc['horizon_days']} days" if fc.get("horizon_days") is not None else "all open renewals"
+        n = fc["accounts"]
+        lines.append(
+            f"Forecast: expected GRR {fc['expected_grr']:.1%} on {n} renewal{'s' if n != 1 else ''} in {window} "
+            f"({fc['grr_p10']:.1%} in a bad quarter), about {fmt_money(fc['expected_arr_loss'])} lost."
+        )
+    else:
+        lines.append("Forecast: no renewals inside the forecast window.")
+    top = accounts.head(top_n)
+    names = [
+        f"{r.get('account_name') or r['account_id']} ({fmt_money(r['expected_arr_loss'])}"
+        + (" expected loss)" if i == 0 else ")")
+        for i, (_, r) in enumerate(top.iterrows())
+    ]
+    lines.append(f"Most at risk: {_and(names)}." if names else "Most at risk: no accounts in the book.")
+    soon = accounts[(accounts["days_to_renewal"] <= PLAN_NOW_DAYS) & (accounts["risk_tier"] != "low")]
+    overdue = int((soon["days_to_renewal"] < 0).sum())
+    if len(soon):
+        lines.append(
+            f"Needs a plan now: {len(soon)} renewal{'s' if len(soon) != 1 else ''} inside {PLAN_NOW_DAYS} days "
+            f"sit{'s' if len(soon) == 1 else ''} above the low tier, {fmt_money(soon['arr'].sum())} ARR with "
+            f"{fmt_money(soon['expected_arr_loss'].sum())} expected loss"
+            + (f", {overdue} already overdue." if overdue else ".")
+        )
+    else:
+        lines.append(f"Needs a plan now: no renewals inside {PLAN_NOW_DAYS} days sit above the low tier.")
+    return {
+        "lines": lines,
+        "top_accounts": [
+            {
+                "rank": int(r["rank"]),
+                "account": r.get("account_name") or r["account_id"],
+                "expected_arr_loss": float(r["expected_arr_loss"]),
+            }
+            for _, r in top.iterrows()
+        ],
+        "plan_now": {
+            "accounts": int(len(soon)),
+            "arr": round(float(soon["arr"].sum()), 2),
+            "expected_arr_loss": round(float(soon["expected_arr_loss"].sum()), 2),
+            "overdue": overdue,
+        },
+    }
+
+
 def portfolio_drivers(reasons: pd.Series, arr: pd.Series, config: ScorecardConfig) -> pd.DataFrame:
     """Which signal groups drive risk across the book, weighted by ARR, from each account's reason codes."""
     labels = config.group_labels | {"money": "Account size", "segment": "Segment"}
@@ -313,11 +454,14 @@ def score(
     simulations: int = 5000,
     seed: int = 0,
     playbook: Playbook | None = None,
+    previous: pd.DataFrame | None = None,
+    previous_as_of: str | None = None,
 ) -> ScoreResult:
     """Score a canonical book of business (from :func:`renewal_risk.ingest.ingest`).
 
     ``playbook`` defaults to the built-in one; pass :func:`renewal_risk.playbook.load_playbook` output to use
-    a team's own plays.
+    a team's own plays. ``previous`` is an earlier run's ``scored_accounts.csv`` (see
+    :func:`renewal_risk.changes.load_previous`); with it the summary says what changed since that run.
     """
     if model is not None and model.profile != config.profile:
         raise ValueError(
@@ -335,6 +479,13 @@ def score(
     for c in keep:
         if c in book.columns:
             out[c] = book[c]
+    # The raw numbers the data add-ons supplied (open bugs, days since the last meeting...), so the scored file
+    # can be filtered and pivoted on them, and the record of which add-on supplied each.
+    added = [c for c in add_on_fields(book) if c not in out.columns]
+    for c in added:
+        out[c] = book[c]
+    if SOURCES_COLUMN in book.columns:
+        out[SOURCES_COLUMN] = book[SOURCES_COLUMN]
     out = out.join(sc.health)
     out["scorecard_churn_probability"] = prior
 
@@ -368,6 +519,7 @@ def score(
     out["expected_arr_loss"] = (arr * (p + (1 - p) * pc * depth)).round(0)
     out["renewal_urgency"] = urgency(book["days_to_renewal"], config)
     out["priority_arr"] = (out["expected_arr_loss"] * out["renewal_urgency"]).round(0)
+
     out["expected_downsell"] = expected_downsell(arr, p, pc, depth).round(0)
     out["risk_tier"], out["tier_reason"] = assign_tiers(
         p,
@@ -376,6 +528,9 @@ def score(
         sc.alerts,
         likely_downsell(pc, out["expected_downsell"], config),
     )
+    out["renewal_window"] = renewal_window(book["days_to_renewal"])
+    lead = out["risk_tier"].map(lambda t: config.act_by_days.get(str(t), DEFAULT_ACT_BY_DAYS)).astype(int)
+    out["act_by"] = act_by_dates(book, as_of, lead)
     # Watermelon: green on the scorecard, red underneath. Judged on the model's own view (before stacking with
     # the scorecard), because the point is to catch accounts where the two disagree.
     # The bar is the higher of the profile's floor and a multiple of how often green accounts churned in the
@@ -383,10 +538,26 @@ def score(
     p_view = out["model_churn_probability"].astype(float) if "model_churn_probability" in out.columns else p
     bar = watermelon_bar(config, model)
     out["watermelon"] = (out["health_band"] == "green") & (p_view >= bar)
+    # Each alert names the signals it reads, so a brief can skip a driver that only repeats an alert.
+    fields = alert_fields(config)
+    alerts = sc.alerts.map(lambda items: [{**al, "signals": list(fields.get(al["id"], ()))} for al in items])
+    if SOURCES_COLUMN in book.columns:
+        # An add-on fed this book, so every reason says where its data came from.
+        srcs = book[SOURCES_COLUMN].map(lambda d: d if isinstance(d, dict) else {})
+        drivers = pd.Series([annotate(d, m) for d, m in zip(drivers, srcs, strict=True)], index=book.index)
+        protective = pd.Series([annotate(d, m) for d, m in zip(protective, srcs, strict=True)], index=book.index)
+        gaps = pd.Series([annotate(d, m) for d, m in zip(gaps, srcs, strict=True)], index=book.index)
+        alerts = pd.Series(
+            [
+                [{**al, "source": source_label(al["signals"], m)} for al in items]
+                for items, m in zip(alerts, srcs, strict=True)
+            ],
+            index=book.index,
+        )
     out["risk_drivers"] = drivers
     out["protective_factors"] = protective
     out["scorecard_gaps"] = gaps
-    out["alerts"] = sc.alerts
+    out["alerts"] = alerts
     out["alert_count"] = sc.alerts.map(len)
     out["top_reason"] = [_headline(d, a) for d, a in zip(out["risk_drivers"], out["alerts"], strict=True)]
 
@@ -434,8 +605,11 @@ def score(
             t: round(float(out.loc[out["risk_tier"] == t, "arr"].sum()), 2)
             for t in [*(x.name for x in config.tiers), "low"]
         },
+        "tiers_by_window": tiers_by_window(out, [*(x.name for x in config.tiers), "low"]),
         "watermelons": int(out["watermelon"].sum()),
         "lifted_for_downsell": int((out["tier_reason"] == TIER_REASON_DOWNSELL).sum()),
+        "downsell_modeled": downsell_modeled(model, out["contraction_probability"]),
+        "add_on_fields": added,
         "overdue_renewals": int((out["days_to_renewal"] < 0).sum()),
         "low_confidence_scores": int((out["confidence"] == "low").sum()),
         "health_bands": {k: int(v) for k, v in out["health_band"].value_counts().items()},
@@ -443,7 +617,14 @@ def score(
         "by_plan_size": by_plan_size(out, config.profile),
         "plays": plays_summary(out, tier_order=[t.name for t in config.tiers]),
         "play_tiers": {t.name: pb.tiers[t.name] for t in config.tiers if t.name in pb.tiers},
+        "this_week": this_week(out, fc),
     }
+    if previous is not None:
+        from .changes import compare
+
+        summary["changes"] = compare(
+            out, previous, tier_order=[*(t.name for t in config.tiers), "low"], previous_as_of=previous_as_of
+        )
     return ScoreResult(
         accounts=out,
         summary=summary,
@@ -456,11 +637,16 @@ def score(
     )
 
 
+def alert_fields(config: ScorecardConfig) -> dict[str, tuple[str, ...]]:
+    """The signals each alert reads, without the renewal date (which only says when an alert matters)."""
+    return {a.id: tuple(f for f, _, _ in a.when if f != "days_to_renewal") for a in config.alerts}
+
+
 def _headline(drivers: list[dict[str, Any]], alerts: list[dict[str, str]]) -> str:
     high = [a for a in alerts if a["severity"] == "high"]
     if high:
-        return high[0]["message"]
+        return with_source(high[0]["message"], high[0])
     if drivers:
         d = drivers[0]
-        return f"{d['label']}: {d['value']}"
+        return with_source(f"{d['label']}: {d['value']}", d)
     return "No material risk drivers"

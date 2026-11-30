@@ -5,6 +5,7 @@ renewal-risk inspect book.csv                            show how columns map an
 renewal-risk generate --profile ai_usage --out data/     write synthetic history and book CSVs
 renewal-risk train history.csv --profile ai_usage        train and evaluate; writes model.json
 renewal-risk score book.csv --model model.json           rank, explain and dollarize renewal risk
+renewal-risk score book.csv --previous out/scored_accounts.csv   ...and say what changed since that run
 renewal-risk demo --profile ai_usage                     all of the above on synthetic data
 renewal-risk evaluate history.csv --profile saas         backtest on your history; writes evaluation.md
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
@@ -22,11 +23,13 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .changes import headline as changes_headline
+from .changes import load_previous
 from .config import ConfigError, ScorecardConfig, list_profiles, load_config
 from .ingest import IngestError, ingest, load_mapping
 from .model import RiskModel, train
 from .narrate import narrate, to_markdown
-from .pipeline import ScoreResult, score
+from .pipeline import ScoreResult, act_by_label, fmt_money, score
 from .playbook import load_playbook, missing_alert_plays
 from .report import write_outputs
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
@@ -69,6 +72,12 @@ def _metrics_table(m: dict[str, Any], blend: dict[str, Any] | None) -> str:
 
 def _print_top(result: ScoreResult, n: int) -> None:
     s = result.summary
+    if s.get("this_week"):
+        print("\nThis week")
+        for line in s["this_week"]["lines"]:
+            print(f"  {line}")
+    if s.get("changes"):
+        print(f"  {changes_headline(s['changes'], fmt_money)}")
     print(
         f"\n{s['profile_label']}: {s['accounts']} accounts, ${s['total_arr']:,.0f} ARR, "
         f"expected ARR loss ${s['expected_arr_loss']:,.0f}"
@@ -78,24 +87,35 @@ def _print_top(result: ScoreResult, n: int) -> None:
         + ", ".join(f"{k} {v}" for k, v in s["accounts_by_tier"].items())
         + f" | watermelons {s['watermelons']} | overdue {s['overdue_renewals']}"
     )
+    watch = [r for r in s.get("tiers_by_window", []) if r["tier"] == "watch"]
+    if watch and sum(r["accounts"] for r in watch):
+        print("Watch by renewal window: " + ", ".join(f"{r['window']} {r['accounts']}" for r in watch))
     fc = result.forecast
     if fc.get("accounts"):
         print(
             f"GRR forecast ({fc['accounts']} renewals): expected {fc['expected_grr']:.1%}, "
             f"P10 {fc['grr_p10']:.1%} to P90 {fc['grr_p90']:.1%}"
         )
+    downsell = bool(s.get("downsell_modeled", True))
     print(
-        f"\n{'#':>3}  {'Account':28}{'ARR':>12}{'Days':>6}{'Churn':>7}{'Downsell':>9}{'Exp. loss':>12}  {'Tier':9}Why"
+        f"\n{'#':>3}  {'Act by':11}{'Account':28}{'ARR':>12}{'Days':>6}{'Churn':>7}"
+        + (f"{'Downsell':>9}" if downsell else "")
+        + f"{'Exp. loss':>12}  {'Tier':9}Why"
     )
     for _, r in result.accounts.head(n).iterrows():
         name = str(r.get("account_name") or r["account_id"])[:27] + ("*" if r["watermelon"] else "")
+        act = act_by_label(r["act_by"], r["days_to_renewal"], s["as_of"])
         print(
-            f"{r['rank']:>3}  {name:28}{r['arr']:>12,.0f}{r['days_to_renewal']:>6.0f}{r['churn_probability']:>7.0%}"
-            f"{r['contraction_probability']:>9.0%}{r['expected_arr_loss']:>12,.0f}  "
+            f"{r['rank']:>3}  {act:11}{name:28}{r['arr']:>12,.0f}{r['days_to_renewal']:>6.0f}"
+            f"{r['churn_probability']:>7.0%}"
+            + (f"{r['contraction_probability']:>9.0%}" if downsell else "")
+            + f"{r['expected_arr_loss']:>12,.0f}  "
             f"{r['risk_tier']:9}{str(r['top_reason'])[:70]}"
         )
     if result.summary["watermelons"]:
         print("* watermelon: green on the scorecard, high risk in the model")
+    if not downsell:
+        print("No downsell column: every account has the same default until a contraction model is trained.")
 
 
 def cmd_profiles(args: argparse.Namespace) -> int:
@@ -157,6 +177,14 @@ def cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def _previous(args: argparse.Namespace) -> dict[str, Any]:
+    """score() arguments for --previous: an earlier run's scored_accounts.csv and its as-of date."""
+    if not getattr(args, "previous", None):
+        return {}
+    previous, previous_as_of = load_previous(args.previous)
+    return {"previous": previous, "previous_as_of": previous_as_of}
+
+
 def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | None) -> ScoreResult:
     df, report = ingest(args.book, as_of=_as_of(args), mapping=load_mapping(args.mapping))
     df = _with_sources(args, df, _as_of(args), report)
@@ -168,6 +196,7 @@ def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | No
         horizon_days=args.horizon_days,
         quality=report,
         playbook=load_playbook(args.playbook),
+        **_previous(args),
     )
 
 
@@ -216,7 +245,16 @@ def cmd_demo(args: argparse.Namespace) -> int:
     print(_metrics_table(m, model.blend.metrics if model.blend else None))
     book, report = ingest(generate_book(args.book, profile=args.profile, as_of=as_of), as_of=as_of)
     book = _with_sources(args, book, as_of, report)
-    result = score(book, cfg, model, as_of=as_of, horizon_days=args.horizon_days, quality=report, playbook=playbook)
+    result = score(
+        book,
+        cfg,
+        model,
+        as_of=as_of,
+        horizon_days=args.horizon_days,
+        quality=report,
+        playbook=playbook,
+        **_previous(args),
+    )
     _write(result, args)
     return 0
 
@@ -364,6 +402,11 @@ def build_parser() -> argparse.ArgumentParser:
             help="write briefs for the top N accounts (uses Claude if ANTHROPIC_API_KEY is set)",
         )
         sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays (see docs/playbooks.md)")
+        sp.add_argument(
+            "--previous",
+            metavar="SCORED_CSV",
+            help="an earlier run's scored_accounts.csv: the report then says what changed since that run",
+        )
 
     sp = sub.add_parser("score", help="score a book of open renewals")
     sp.add_argument("book")
