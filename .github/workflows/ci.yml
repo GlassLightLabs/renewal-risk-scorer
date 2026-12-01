@@ -37,10 +37,13 @@ jobs:
         run: |
           for p in ai_usage saas consumption hardware services; do
             renewal-risk demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p" --top 5
+            renewal-risk qbr --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/qbr"
           done
       - name: Upload demo reports
         if: matrix.python-version == '3.13'
         uses: actions/upload-artifact@v5
         with:
           name: demo-reports
-          path: demo_out/*/report.md
+          path: |
+            demo_out/*/report.md
+            demo_out/*/qbr/

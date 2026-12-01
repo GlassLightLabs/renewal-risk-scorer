@@ -1079,3 +1079,87 @@ def to_gainsight_export(book: pd.DataFrame) -> pd.DataFrame:
             "EBR Completed": book["qbr_last_180d"].map(yn),
         }
     )
+
+
+# Quarterly history for the QBR builder: per account, a few headline metrics over the last ``quarters``
+# quarters, ending with the as-of quarter. The latest quarter matches the book's current values, and where
+# the book carries a value from 90 days earlier (``*_prior``) the quarter before matches that, so the deck's
+# trend agrees with the scorecard.
+QUARTERLY_METRICS: dict[str, list[tuple[str, str, str | None]]] = {
+    # metric name in the history file, current field, prior field
+    "ai_usage": [
+        ("usage", "consumption_30d", "consumption_30d_prior"),
+        ("seats", "licensed_seats", "licensed_seats_prior"),
+        ("active_users", "active_users", None),
+    ],
+    "saas": [("active_users", "active_users", "active_users_prior"), ("seats", "licensed_seats", None)],
+    "consumption": [("usage", "consumption_30d", "consumption_30d_prior"), ("workloads", "active_workloads", None)],
+    "hardware": [("units", "installed_units", None)],
+    "services": [("sla", "sla_attainment_pct", None)],
+}
+_PCT_METRICS = {"sla"}
+
+
+def generate_quarterly_history(
+    book: pd.DataFrame, *, profile: str, as_of: date, quarters: int = 4, seed: int = 0
+) -> pd.DataFrame:
+    """Long-format history (account_id, quarter, metric, value) consistent with ``book``'s current values."""
+    if profile not in QUARTERLY_METRICS:
+        raise ValueError(f"Unknown profile {profile}; choose from {PROFILES}")
+    rng = np.random.default_rng(seed)
+    end = pd.Period(pd.Timestamp(as_of), freq="Q")
+    labels = [f"{(end - k).year}-Q{(end - k).quarter}" for k in range(quarters - 1, -1, -1)]
+    rows: list[dict[str, Any]] = []
+    n = len(book)
+    ids = book["account_id"].astype(str).to_numpy()
+    for metric, cur_col, prior_col in QUARTERLY_METRICS[profile]:
+        if cur_col not in book.columns:
+            continue
+        cur = pd.to_numeric(book[cur_col], errors="coerce").to_numpy(dtype=float)
+        if prior_col and prior_col in book.columns:
+            prior = pd.to_numeric(book[prior_col], errors="coerce").to_numpy(dtype=float)
+            growth = np.where((prior > 0) & (cur > 0), cur / np.where(prior > 0, prior, 1), 1.0)
+            growth = np.clip(growth, 0.4, 2.5)
+        else:
+            prior = None
+            growth = np.exp(rng.normal(0.02, 0.03, n))
+        values: np.ndarray = np.empty((quarters, n))
+        values[-1] = cur
+        for k in range(1, quarters):
+            if k == 1 and prior is not None:
+                values[-2] = prior
+                continue
+            # Earlier quarters: the same quarter-on-quarter change, damped, with some noise.
+            step = growth ** (1.0 if k == 1 else 0.6) * np.exp(rng.normal(0, 0.04, n))
+            values[-1 - k] = values[-k] / step
+        if metric in _PCT_METRICS:
+            noise = rng.normal(0, 0.8, (quarters, n))
+            noise[-1] = 0.0
+            values = np.clip(cur + noise, 0, 100).round(1)
+        else:
+            values = np.maximum(0, values).round(0)
+        for j in range(n):
+            if np.isnan(cur[j]):
+                continue
+            rows += [
+                {"account_id": ids[j], "quarter": labels[i], "metric": metric, "value": values[i, j]}
+                for i in range(quarters)
+            ]
+    # Support signals every profile has: urgent tickets and CSAT per quarter.
+    if "p1_tickets_90d" in book.columns:
+        p1 = pd.to_numeric(book["p1_tickets_90d"], errors="coerce").to_numpy(dtype=float)
+        for j in range(n):
+            if np.isnan(p1[j]):
+                continue
+            past = rng.poisson(max(0.3, 0.6 * p1[j]), quarters - 1)
+            for i, v in enumerate([*past, p1[j]]):
+                rows.append({"account_id": ids[j], "quarter": labels[i], "metric": "p1_tickets", "value": float(v)})
+    if "csat" in book.columns:
+        cs = pd.to_numeric(book["csat"], errors="coerce").to_numpy(dtype=float)
+        for j in range(n):
+            if np.isnan(cs[j]):
+                continue
+            past = np.clip(np.round(cs[j] + rng.normal(0, 3, quarters - 1)), 0, 100)
+            for i, v in enumerate([*past, cs[j]]):
+                rows.append({"account_id": ids[j], "quarter": labels[i], "metric": "csat", "value": float(v)})
+    return pd.DataFrame(rows, columns=["account_id", "quarter", "metric", "value"])
