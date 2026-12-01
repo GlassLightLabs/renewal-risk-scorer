@@ -11,6 +11,7 @@ Feed it a Salesforce or Gainsight export of open renewals. It returns every acco
 - **watermelon** flags (green on the scorecard, red underneath),
 - **deal signals from the CRM**: a deep discount at signing and a contract signer who has left, each with its own alert and save play,
 - optional **Claude-written account briefs** for call prep, with a rules-based fallback when no API key is set,
+- a **QBR builder**: a ready-to-present quarterly business review deck for any account (HTML to present or print, and Markdown), with only customer-friendly measures on the slides, plus an internal prep sheet with the risk, the play and the questions to ask,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
 It runs as a Streamlit app for reps and leaders, and as a CLI for RevOps and scheduled runs.
@@ -73,7 +74,8 @@ GRR forecast (316 renewals): expected 87.6%, P10 84.7% to P90 90.4%
 3. **Work the priority list.** Ranked by expected loss × renewal urgency, with an **act by** date beside each rank (when work should start: now for every critical renewal, later for a watch account renewing next autumn). Filter by tier, by CSM and by renewal window (inside 90 days, 91 to 180, later), so a long watch tier becomes a list you can work.
 4. **Open an account.** Top risk drivers in plain English, alerts, group scores, the play from the playbook (steps, cadence, talk track, and what done looks like), and a one-click brief for call prep.
 5. **Run the one-on-ones.** Each CSM gets a worklist (`worklists.md`, or the download on the priority list): their accounts with an act-by date in the next 30 days, in priority order, each with its play, next step and what done looks like.
-6. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
+6. **Prepare the QBR.** Download the account's QBR deck and its internal prep sheet from the account view, or build them for a list of accounts with `renewal-risk qbr`.
+7. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
 
 Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, and the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set.
 
@@ -96,6 +98,29 @@ renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.y
 The minimum is an account ID, ARR and a renewal date. Every other signal is optional: missing measures are reweighted, and each account gets a confidence level so thin data is visible. For training, history needs an outcome column (renewed, contracted or churned; common CRM values like "Closed Lost" are recognized).
 
 To tune a profile, copy its YAML from `src/renewal_risk/profiles/`, edit breakpoints, weights or alerts, and pass `--config my_profile.yaml`. To change the plays, write a YAML file with just the plays you want to change and pass `--playbook my_playbook.yaml`; `renewal-risk playbook` checks that every alert has a play. See [docs/playbooks.md](docs/playbooks.md).
+
+## QBRs
+
+```bash
+renewal-risk qbr --demo                                     # sample QBRs on synthetic data, into qbr_out/
+renewal-risk qbr my_renewals.csv --model model.json --account A-00338 --top 5 --history quarterly.csv
+```
+
+Each account gets `qbr.html` (a slide-style deck to present or print to PDF), `qbr.md` (the same deck to paste into slides) and `prep.md` (internal only). The deck covers where things stand, the last four quarters, what's working, where there's more value, a support review, next quarter's success plan with owners and dates, and the renewal timeline. It only ever shows customer-facing measures in customer words: churn odds, tiers, alerts, late invoices and competitor evaluations stay in the prep sheet, with the play, the questions to ask and what to handle off the slides. From the demo, for Halcyon Freight:
+
+```
+## Where we see more value
+- Usage trend (-35% vs the prior 90 days): Usage has dipped this quarter. Let's find out what changed and what would bring it back.
+- Usage on retiring models (45%): Part of your usage runs on models that are being retired. We'll plan the move with you so nothing breaks.
+
+## Next quarter's success plan
+| Goal                                                         | Owner    | By           |
+| Review the usage dip together and agree a plan to restore it | Together | Jan 31, 2027 |
+| Complete the migration off retiring models                   | Us       | Jan 31, 2027 |
+| Mid-quarter check-in on this plan                            | Together | Jan 15, 2027 |
+```
+
+and in its prep sheet: "Your main contact changed in the last 90 days. Confirm who attends and who signs before you send the invite." See [docs/qbr.md](docs/qbr.md) for the history file format and how to change the wording.
 
 ## Data add-ons
 
@@ -181,6 +206,8 @@ src/renewal_risk/
   playbooks/     the built-in playbook (YAML)
   worklists.py   one worklist per CSM: accounts to act on next, with plays and next steps
   narrate.py     Claude account briefs with rules fallback
+  qbr.py         QBR deck (HTML and Markdown) and internal prep sheet per account
+  qbr_templates/ customer-facing wording, internal-only fields and prep questions (YAML)
   provenance.py  which system each account's signals came from, so reasons can cite it
   report.py      CSV, JSON and Markdown outputs
   synth.py       synthetic history and books for every profile
@@ -188,7 +215,7 @@ src/renewal_risk/
   sources/       data add-ons: plug-in contract, HTTP client, CSV export helpers, registry,
                  Zendesk, Jira, HubSpot, ChurnZero, Pendo
 app/streamlit_app.py
-tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, CLI and app smoke tests
+tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, CLI and app smoke tests
 ```
 
 ## Host the demo
