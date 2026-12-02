@@ -391,6 +391,11 @@ def account_tab(
     c[3].metric("Days to renewal", f"{row['days_to_renewal']:.0f}", row["risk_tier"], delta_color="off")
     if row["watermelon"]:
         st.warning("Watermelon: the scorecard is green, but the model sees risk it is missing.")
+    if row.get("tier_reason") == "large expected loss":
+        st.info(
+            f"In the {row['risk_tier']} tier for its size: about ${row['expected_arr_loss']:,.0f} of expected loss "
+            "puts it among the biggest dollar risks in the book, even though its churn odds alone would rank lower."
+        )
     if row.get("tier_reason") == "likely downsell":
         st.info(
             f"In the {row['risk_tier']} tier for a likely downsell: about ${row['expected_downsell']:,.0f} "

@@ -238,7 +238,8 @@ def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | No
 
 
 def _write(result: ScoreResult, args: argparse.Namespace) -> None:
-    briefs = narrate(result.accounts, top=args.narrate) if args.narrate else None
+    model = getattr(args, "claude_model", None)
+    briefs = narrate(result.accounts, top=args.narrate, model=model) if args.narrate else None
     paths = write_outputs(
         result, args.out, top=args.top, briefs=briefs, briefs_md=to_markdown(briefs) if briefs else None
     )
@@ -505,6 +506,11 @@ def build_parser() -> argparse.ArgumentParser:
             default=0,
             metavar="N",
             help="write briefs for the top N accounts (uses Claude if ANTHROPIC_API_KEY is set)",
+        )
+        sp.add_argument(
+            "--claude-model",
+            metavar="ID",
+            help="Claude model for --narrate briefs (default claude-opus-5-5, or RENEWAL_RISK_CLAUDE_MODEL)",
         )
         sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays (see docs/playbooks.md)")
         sp.add_argument(

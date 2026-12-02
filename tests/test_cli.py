@@ -117,3 +117,18 @@ def test_clip_cuts_at_a_word_boundary():
     assert (
         len(clipped) <= 40 and clipped.endswith("…") and clipped[:-1] in "Pilot with under 40% of usage in production"
     )
+
+
+def test_claude_model_flag_reaches_the_briefs(tmp_path, monkeypatch):
+    import renewal_risk.cli as cli
+
+    seen = {}
+
+    def fake_narrate(accounts, *, top, model=None):
+        seen.update(top=top, model=model)
+        return []
+
+    monkeypatch.setattr(cli, "narrate", fake_narrate)
+    args = ["demo", "--book", "60", "--history", "600", "--out", str(tmp_path), "--as-of", "2026-12-01"]
+    assert main([*args, "--narrate", "3", "--claude-model", "claude-sonnet-5-5", "--no-add-ons"]) == 0
+    assert seen == {"top": 3, "model": "claude-sonnet-5-5"}

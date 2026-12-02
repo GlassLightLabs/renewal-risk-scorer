@@ -1,5 +1,7 @@
 # Renewal Risk Scorer
 
+[![CI](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml) ![Python 3.10 to 3.13](https://img.shields.io/badge/python-3.10%20to%203.13-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Find the renewals you're about to lose, know why, and know what to do this week.** Built first for AI companies, whose renewals break in ways classic SaaS health scores miss, with profiles for seat-based SaaS, consumption and compute, hardware and services too.
 
 Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, and builds the QBR deck. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
@@ -40,13 +42,13 @@ This week
   Needs a plan now: 110 renewals inside 90 days sit above the low tier, $36.20M ARR with $4.79M expected loss, 22 already overdue.
 
 AI products (credits, tokens, hybrid plans): 600 accounts, $139,469,100 ARR, expected ARR loss $15,775,005
-Tiers: critical 34, high 46, watch 279, low 241 | watermelons 14 | overdue 35
-Watch by renewal window: inside 90 days 77, 91 to 180 days 66, after 180 days 136
+Tiers: critical 34, high 63, watch 262, low 241 | watermelons 14 | overdue 35
+Watch by renewal window: inside 90 days 72, 91 to 180 days 60, after 180 days 130
 GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
 
   #  Act by     Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why
   1  now        Oakmont Supply                 1,154,800   167    88%      42%   1,033,413  critical Pilot with under 40% of usage in production; it ends without a…
-  2  now        Copperline Cloudworks          1,340,700     8    13%      38%     289,494  watch    Invoice 60+ days past due (from CRM export)
+  2  now        Copperline Cloudworks          1,340,700     8    13%      38%     289,494  high     Invoice 60+ days past due (from CRM export)
   3  now        Stonebridge Labs                 391,000    44    66%      44%     273,298  critical Three or more P1 tickets or escalations in the last 90 days (from…
 ```
 
@@ -62,7 +64,7 @@ What the scorer returns:
 - a **GRR forecast** with a P10 to P90 range for the quarter, plus **retention by plan size** (monthly spend bands, with the AI-native benchmark for the `ai_usage` profile) so small self-serve plans don't hide inside a blended number,
 - **watermelon** flags (green on the scorecard, red underneath),
 - **deal signals from the CRM**: a deep discount at signing and a contract signer who has left, each with its own alert and save play,
-- optional **Claude-written account briefs** for call prep, with a rules-based fallback when no API key is set,
+- optional **Claude-written account briefs** for call prep, with every figure checked against the scored data and a rules-based fallback when no API key is set or a figure doesn't check out,
 - a **QBR builder**: a ready-to-present quarterly business review deck for any account (HTML to present or print, and Markdown), with only customer-friendly measures on the slides, plus an internal prep sheet with the risk, the play and the questions to ask,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
