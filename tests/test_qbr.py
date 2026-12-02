@@ -21,7 +21,7 @@ from renewal_risk.qbr import (
     validate_history,
     write_qbr,
 )
-from renewal_risk.synth import PROFILES, generate_quarterly_history
+from renewal_risk.synth import PROFILES, QUARTERLY_METRICS, generate_quarterly_history
 
 # Words that must never reach the customer deck: they belong to the internal risk view.
 INTERNAL_WORDS = re.compile(
@@ -178,6 +178,23 @@ def test_history_matches_the_book(books, histories, as_of):
     assert (usage.loc[common, "2026-Q4"] == book.loc[common, "consumption_30d"].round(0)).all()
     assert (usage.loc[common, "2026-Q3"] == book.loc[common, "consumption_30d_prior"].round(0)).all()
     assert quarter_label(as_of) == "2026-Q4"
+
+
+@pytest.mark.parametrize("profile", ["ai_usage", "saas"])
+def test_history_is_believable(profile, books, histories):
+    h = histories[profile]
+    wide = {m: g.pivot(index="account_id", columns="quarter", values="value") for m, g in h.groupby("metric")}
+    active, seats = wide["active_users"], wide["seats"]
+    book = books[profile].set_index("account_id")
+    now = (book["active_users"] / book["licensed_seats"]).clip(lower=1.0).reindex(active.index)
+    # Never more active users than licensed seats, beyond the ratio the book already shows today.
+    assert (active.le(seats.mul(now, axis=0) + 1)).all().all()
+    # A change in the book shows up as this quarter's change, not as a slide that ran all year.
+    for metric, *_ in QUARTERLY_METRICS[profile]:
+        early = wide[metric][["2026-Q1", "2026-Q2", "2026-Q3"]].to_numpy()
+        assert not pd.isna(early).any(), f"{metric} has gaps"
+        steps = early[:, 1:] / early[:, :-1]
+        assert ((steps > 0.6) & (steps < 1.6)).mean() > 0.97, f"{metric} swings too much before this quarter"
 
 
 def test_history_validation():

@@ -110,8 +110,8 @@ Each account gets `qbr.html` (a slide-style deck to present or print to PDF), `q
 
 ```
 ## Where we see more value
-- Usage trend (-35% vs the prior 90 days): Usage has dipped this quarter. Let's find out what changed and what would bring it back.
-- Usage on retiring models (45%): Part of your usage runs on models that are being retired. We'll plan the move with you so nothing breaks.
+- Usage trend: -35% vs the prior 90 days. Usage has dipped this quarter. Let's find out what changed and what would bring it back.
+- Usage on retiring models: 45%. Part of your usage runs on models that are being retired. We'll plan the move with you so nothing breaks.
 
 ## Next quarter's success plan
 | Goal                                                         | Owner    | By           |

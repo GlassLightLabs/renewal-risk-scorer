@@ -589,14 +589,14 @@ def qbr_markdown(q: Qbr) -> str:
 
     lines += ["## What's working", ""]
     if q.wins:
-        lines += [f"- **{m['label']}** ({m['value']}): {m['text']}" for m in q.wins]
+        lines += [f"- **{m['label']}:** {m['value']}. {m['text']}" for m in q.wins]
     else:
         lines.append("- We'll use this review to agree what success looks like and how we measure it.")
     lines.append("")
 
     lines += ["## Where we see more value", ""]
     if q.opportunities:
-        lines += [f"- **{m['label']}** ({m['value']}): {m['text']}" for m in q.opportunities]
+        lines += [f"- **{m['label']}:** {m['value']}. {m['text']}" for m in q.opportunities]
     else:
         lines.append("- Everything we measure is on track. Let's talk about what you'd like to achieve next.")
     lines.append("")
@@ -691,12 +691,13 @@ th{color:var(--muted);font-weight:600;font-size:14px}
 .cards{display:grid;gap:14px}.card{border-left:4px solid var(--teal);padding:8px 16px;background:#f8fbfc}
 .card.opp{border-color:var(--amber)}.card b{display:block}.card span{color:var(--muted)}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
-.chart .k{font-weight:600;margin-bottom:6px}svg text{font:12px sans-serif;fill:var(--muted)}
+.chart .k{font-weight:600;margin-bottom:6px}
 ol.agenda{font-size:22px;line-height:2}.note{color:var(--muted);font-size:13px;position:absolute;bottom:16px;right:24px}
 .steps{list-style:none;padding:0;margin:0}
 .steps li{display:flex;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
 .steps .w{min-width:160px;font-weight:600}
-@media print{body{background:#fff}.slide{box-shadow:none;margin:0;border-radius:0;page-break-after:always;
+@media print{body{background:#fff}.chart,.tile,.card{break-inside:avoid}
+.slide{box-shadow:none;margin:0;border-radius:0;page-break-after:always;
 min-height:auto;max-width:none}@page{size:landscape;margin:12mm}}
 @media (max-width:700px){.slide{padding:28px 20px;margin:12px}.title h1{font-size:30px}}
 """
@@ -712,18 +713,18 @@ def _bars(h: dict[str, Any]) -> str:
     w, ht, pad = 300, 150, 24
     top = max(v for _, v in pts) or 1.0
     bw = (w - pad * 2) / len(pts)
-    parts = [f'<svg viewBox="0 0 {w} {ht + 36}" width="100%" role="img" aria-label="{_e(h["label"])} by quarter">']
+    parts = [f'<svg viewBox="0 0 {w} {ht + 44}" width="100%" role="img" aria-label="{_e(h["label"])} by quarter">']
+    # Text styling sits on the elements themselves so the chart reads the same in any renderer.
+    text = 'font-family="sans-serif" font-size="12" fill="#5b6b7c" text-anchor="middle"'
     for i, (quarter, v) in enumerate(pts):
         bh = max(2.0, (v / top) * ht) if top > 0 else 2.0
         x = pad + i * bw + bw * 0.15
-        y = ht - bh + 14
+        y = ht - bh + 20
         last = i == len(pts) - 1
         fill = "#12a39a" if last else "#9fc9d6"
         parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw * 0.7:.1f}" height="{bh:.1f}" rx="3" fill="{fill}"/>')
-        parts.append(
-            f'<text x="{x + bw * 0.35:.1f}" y="{y - 4:.1f}" text-anchor="middle">{_e(_number(v, h["unit"]))}</text>'
-        )
-        parts.append(f'<text x="{x + bw * 0.35:.1f}" y="{ht + 32}" text-anchor="middle">{_e(quarter)}</text>')
+        parts.append(f'<text x="{x + bw * 0.35:.1f}" y="{y - 5:.1f}" {text}>{_e(_number(v, h["unit"]))}</text>')
+        parts.append(f'<text x="{x + bw * 0.35:.1f}" y="{ht + 38}" {text}>{_e(quarter)}</text>')
     parts.append("</svg>")
     return "".join(parts)
 
