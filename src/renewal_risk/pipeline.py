@@ -114,6 +114,7 @@ def _scorecard_reasons(df: pd.DataFrame, gaps: pd.Series, config: ScorecardConfi
 TIER_REASON_CHURN = "churn odds"
 TIER_REASON_ALERT = "high-severity alert"
 TIER_REASON_DOWNSELL = "likely downsell"
+TIER_REASON_DOLLARS = "large expected loss"
 
 
 def assign_tier(
@@ -122,9 +123,10 @@ def assign_tier(
     config: ScorecardConfig,
     alerts: pd.Series | None = None,
     downsell: pd.Series | None = None,
+    large_loss: pd.Series | None = None,
 ) -> pd.Series:
     """The account's priority tier. See :func:`assign_tiers` for the rules."""
-    return assign_tiers(p, days, config, alerts, downsell)[0]
+    return assign_tiers(p, days, config, alerts, downsell, large_loss)[0]
 
 
 def assign_tiers(
@@ -133,13 +135,15 @@ def assign_tiers(
     config: ScorecardConfig,
     alerts: pd.Series | None = None,
     downsell: pd.Series | None = None,
+    large_loss: pd.Series | None = None,
 ) -> tuple[pd.Series, pd.Series]:
     """Tier and the reason for it, per account.
 
     The tier is the first one whose churn-probability and time-window thresholds both hold. A high-severity
     alert (champion left, competitor evaluation, 60+ days past due...) never sits in "low": it is at least on
-    the watch list. A likely downsell (``downsell`` true) lifts the account to at least the profile's
-    ``downsell_lift`` tier. Tiers only ever move up; the reason names the rule that set the final tier.
+    the watch list. A large expected loss (``large_loss`` true) lifts the account to at least the profile's
+    ``dollar_lift`` tier, and a likely downsell (``downsell`` true) to at least its ``downsell_lift`` tier.
+    Tiers only ever move up; the reason names the rule that set the final tier.
     """
     tier = pd.Series("low", index=p.index, dtype=object)
     reason = pd.Series("", index=p.index, dtype=object)
@@ -156,13 +160,17 @@ def assign_tiers(
         floor = flagged & (tier == "low")
         tier[floor] = config.tiers[-1].name
         reason[floor] = TIER_REASON_ALERT
-    rule = config.downsell_lift
-    if downsell is not None and rule is not None:
-        order = {name: i for i, name in enumerate([*(t.name for t in config.tiers), "low"])}
-        below = tier.map(order).astype(int) > order[rule.tier]
-        lift = downsell.astype(bool) & below
-        tier[lift] = rule.tier
-        reason[lift] = TIER_REASON_DOWNSELL
+    order = {name: i for i, name in enumerate([*(t.name for t in config.tiers), "low"])}
+    lifts = (
+        (large_loss, config.dollar_lift.tier if config.dollar_lift else None, TIER_REASON_DOLLARS),
+        (downsell, config.downsell_lift.tier if config.downsell_lift else None, TIER_REASON_DOWNSELL),
+    )
+    for flags, to, why in lifts:
+        if flags is None or to is None:
+            continue
+        lift = flags.astype(bool) & (tier.map(order).astype(int) > order[to])
+        tier[lift] = to
+        reason[lift] = why
     return tier, reason
 
 
@@ -215,6 +223,23 @@ def likely_downsell(pc: pd.Series, downsell_dollars: pd.Series, config: Scorecar
     if rule.top_share_of_book is not None:
         bar = float(downsell_dollars.quantile(1 - rule.top_share_of_book))
         hit |= (downsell_dollars >= bar) & (downsell_dollars > 0)
+    return hit
+
+
+def large_expected_loss(loss: pd.Series, days: pd.Series, config: ScorecardConfig) -> pd.Series:
+    """Accounts the profile's ``dollar_lift`` rule flags: expected ARR loss among the book's largest."""
+    rule = config.dollar_lift
+    hit = pd.Series(False, index=loss.index)
+    if rule is None or len(loss) == 0:
+        return hit
+    loss = loss.astype(float)
+    if rule.top_share_of_book is not None:
+        bar = float(loss.quantile(1 - rule.top_share_of_book))
+        hit |= (loss >= bar) & (loss > 0)
+    if rule.min_expected_loss is not None:
+        hit |= loss >= rule.min_expected_loss
+    if rule.max_days_to_renewal is not None:
+        hit &= days.astype(float) <= rule.max_days_to_renewal
     return hit
 
 
@@ -527,6 +552,7 @@ def score(
         config,
         sc.alerts,
         likely_downsell(pc, out["expected_downsell"], config),
+        large_expected_loss(out["expected_arr_loss"], book["days_to_renewal"], config),
     )
     out["renewal_window"] = renewal_window(book["days_to_renewal"])
     lead = out["risk_tier"].map(lambda t: config.act_by_days.get(str(t), DEFAULT_ACT_BY_DAYS)).astype(int)
@@ -561,15 +587,21 @@ def score(
     out["alert_count"] = sc.alerts.map(len)
 
     pb = playbook or default_playbook()
+    # An account lifted for its dollars gets the downsell play when most of its expected loss is a smaller
+    # renewal, not a lost one, so the play answers the risk that put it there.
+    mostly_downsell = out["expected_downsell"] >= 0.5 * out["expected_arr_loss"]
+    downsell_play = (out["tier_reason"] == TIER_REASON_DOWNSELL) | (
+        (out["tier_reason"] == TIER_REASON_DOLLARS) & mostly_downsell & (out["expected_downsell"] > 0)
+    )
     plays = [
-        recommend(config.profile, d, a, days, w, tier=t, downsell=r == TIER_REASON_DOWNSELL, playbook=pb)
-        for d, a, days, w, t, r in zip(
+        recommend(config.profile, d, a, days, w, tier=t, downsell=bool(ds), playbook=pb)
+        for d, a, days, w, t, ds in zip(
             out["risk_drivers"],
             out["alerts"],
             book["days_to_renewal"],
             out["watermelon"],
             out["risk_tier"],
-            out["tier_reason"],
+            downsell_play,
             strict=True,
         )
     ]
@@ -614,6 +646,7 @@ def score(
         "tiers_by_window": tiers_by_window(out, [*(x.name for x in config.tiers), "low"]),
         "watermelons": int(out["watermelon"].sum()),
         "lifted_for_downsell": int((out["tier_reason"] == TIER_REASON_DOWNSELL).sum()),
+        "lifted_for_dollars": int((out["tier_reason"] == TIER_REASON_DOLLARS).sum()),
         "downsell_modeled": downsell_modeled(model, out["contraction_probability"]),
         "add_on_fields": added,
         "overdue_renewals": int((out["days_to_renewal"] < 0).sum()),

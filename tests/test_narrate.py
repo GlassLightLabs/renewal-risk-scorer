@@ -6,7 +6,16 @@ from types import SimpleNamespace
 import pytest
 
 from renewal_risk.config import load_config
-from renewal_risk.narrate import MODEL, account_facts, narrate, narrate_one, to_markdown
+from renewal_risk.narrate import (
+    MODEL,
+    MODEL_ENV,
+    account_facts,
+    fallback_narrative,
+    narrate,
+    narrate_one,
+    to_markdown,
+    unsupported_figures,
+)
 from renewal_risk.pipeline import score
 
 
@@ -45,7 +54,8 @@ def test_fallback_without_api_key(scored, monkeypatch):
     assert "Save plan" in to_markdown(briefs)
 
 
-def test_claude_path_uses_schema_cache_and_latest_model(scored):
+def test_claude_path_uses_schema_cache_and_latest_model(scored, monkeypatch):
+    monkeypatch.delenv(MODEL_ENV, raising=False)
     client = FakeClient(GOOD)
     out = narrate_one(scored.iloc[0], client)
     assert out["headline"] == "h" and out["source"] == MODEL == "claude-opus-5-5"
@@ -60,3 +70,51 @@ def test_failures_and_refusals_fall_back(scored):
     assert narrate_one(scored.iloc[0], FakeClient(error=RuntimeError("down")))["source"] == "rules"
     refused = narrate_one(scored.iloc[0], FakeClient(GOOD, stop_reason="refusal"))
     assert refused["source"] == "rules" and "declined" in refused["note"]
+
+
+def test_model_can_be_chosen_by_argument_or_environment(scored, monkeypatch):
+    client = FakeClient(GOOD)
+    assert narrate_one(scored.iloc[0], client, model="claude-sonnet-5-5")["source"] == "claude-sonnet-5-5"
+    monkeypatch.setenv(MODEL_ENV, "claude-haiku-5-5")
+    assert narrate_one(scored.iloc[0], client)["source"] == "claude-haiku-5-5"
+    assert [c["model"] for c in client.calls] == ["claude-sonnet-5-5", "claude-haiku-5-5"]
+
+
+FACTS = {
+    "arr": 1_154_800.0,
+    "expected_arr_loss": 1_033_413.0,
+    "churn_probability": 0.875,
+    "days_to_renewal": 167,
+    "risk_drivers": [{"signal": "Seats in use", "value": "62% of 400"}],
+}
+
+
+def _brief(*why, headline="h", talk="t"):
+    return {"headline": headline, "why_at_risk": list(why), "save_plan": [], "talk_track": talk}
+
+
+def test_figures_from_the_facts_pass_however_they_are_rounded():
+    brief = _brief(
+        "88% churn risk with $1.03M expected loss on $1.15M ARR",
+        "Only 62% of 400 seats in use",
+        "About $1.0M at risk, renewing in 167 days",
+        talk="Could we find 30 minutes this week, and book 2 weeks of onboarding?",
+    )
+    assert unsupported_figures(brief, FACTS) == []
+
+
+def test_made_up_figures_are_named():
+    brief = _brief("Usage fell 45% last quarter", "A $5M expansion is on the table", "NPS dropped to 23, health 42,")
+    assert unsupported_figures(brief, FACTS) == ["45%", "$5M", "23", "42"]
+
+
+def test_a_brief_with_a_made_up_figure_is_replaced_by_the_rules_brief(scored):
+    bad = GOOD | {"why_at_risk": ["Their spend fell by $987,654 last quarter"]}
+    out = narrate_one(scored.iloc[0], FakeClient(bad))
+    assert out["source"] == "rules"
+    assert "$987,654" in out["note"] and "not in the data" in out["note"]
+
+
+def test_the_rules_brief_passes_its_own_check(scored):
+    for _, row in scored.head(25).iterrows():
+        assert unsupported_figures(fallback_narrative(row), account_facts(row)) == []
