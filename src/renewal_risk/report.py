@@ -172,6 +172,8 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
         f"- **Watermelons (green score, model sees risk):** {s['watermelons']}",
         f"- **Lifted for a likely downsell (renewal at risk of shrinking, not of churning):** "
         f"{s.get('lifted_for_downsell', 0)}",
+        f"- **Lifted for a large expected loss (among the biggest dollar risks in the book):** "
+        f"{s.get('lifted_for_dollars', 0)}",
         f"- **Overdue renewals:** {s['overdue_renewals']}",
         f"- **Low-confidence scores (thin data):** {s['low_confidence_scores']}",
     ]

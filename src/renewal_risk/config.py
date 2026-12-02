@@ -96,6 +96,20 @@ class DownsellLift:
 
 
 @dataclass(frozen=True)
+class DollarLift:
+    """Raise an account to at least ``tier`` when its expected ARR loss is among the largest in the book.
+
+    Churn odds alone rank a $50k account at 46% above a $1.3M account at 13%, though the second puts four
+    times the dollars at risk. This rule makes sure the biggest dollar risks are worked, inside a time window.
+    """
+
+    tier: str
+    top_share_of_book: float | None = None  # by expected ARR loss, e.g. 0.05 = the top 5%
+    min_expected_loss: float | None = None  # dollars
+    max_days_to_renewal: float | None = None
+
+
+@dataclass(frozen=True)
 class ScorecardConfig:
     profile: str
     label: str
@@ -112,6 +126,7 @@ class ScorecardConfig:
     watermelon_lift: float = 4.0
     alerts: tuple[Alert, ...] = field(default=())
     downsell_lift: DownsellLift | None = None
+    dollar_lift: DollarLift | None = None
     act_by_days: dict[str, int] = field(default_factory=dict)  # tier -> days before renewal to start work
 
     @property
@@ -194,6 +209,7 @@ def parse_config(data: dict[str, Any]) -> ScorecardConfig:
         Tier(name, float(t["min_churn_probability"]), t.get("max_days_to_renewal")) for name, t in tiers_raw.items()
     )
     downsell = _downsell_lift(data.get("downsell_lift"), [t.name for t in tiers])
+    dollars = _dollar_lift(data.get("dollar_lift"), [t.name for t in tiers])
     bands = data.get("bands") or {}
     conf = data.get("confidence") or {}
     return ScorecardConfig(
@@ -212,6 +228,7 @@ def parse_config(data: dict[str, Any]) -> ScorecardConfig:
         watermelon_lift=float(data.get("watermelon_lift", 4.0)),
         alerts=tuple(alerts),
         downsell_lift=downsell,
+        dollar_lift=dollars,
         act_by_days=_act_by_days(data.get("act_by_days"), [*(t.name for t in tiers), "low"]),
     )
 
@@ -256,6 +273,35 @@ def _downsell_lift(raw: Any, tier_names: list[str]) -> DownsellLift | None:
     if share is not None and not 0 < float(share) < 1:
         raise ConfigError(f"{where}.top_share_of_book: must be between 0 and 1")
     return DownsellLift(tier, float(prob) if prob is not None else None, float(share) if share is not None else None)
+
+
+def _dollar_lift(raw: Any, tier_names: list[str]) -> DollarLift | None:
+    if not raw:
+        return None
+    where = "dollar_lift"
+    keys = {"tier", "top_share_of_book", "min_expected_loss", "max_days_to_renewal"}
+    if not isinstance(raw, dict) or set(raw) - keys:
+        raise ConfigError(f"{where}: use tier, top_share_of_book, min_expected_loss and max_days_to_renewal")
+    tier = str(raw.get("tier", ""))
+    if tier not in tier_names:
+        raise ConfigError(f"{where}.tier: must be one of the profile's tiers ({', '.join(tier_names)})")
+    share = raw.get("top_share_of_book")
+    floor = raw.get("min_expected_loss")
+    days = raw.get("max_days_to_renewal")
+    if share is None and floor is None:
+        raise ConfigError(f"{where}: give top_share_of_book, min_expected_loss or both")
+    if share is not None and not 0 < float(share) < 1:
+        raise ConfigError(f"{where}.top_share_of_book: must be between 0 and 1")
+    if floor is not None and float(floor) <= 0:
+        raise ConfigError(f"{where}.min_expected_loss: must be above 0")
+    if days is not None and not 0 < float(days) <= 730:
+        raise ConfigError(f"{where}.max_days_to_renewal: must be between 0 and 730 days")
+    return DollarLift(
+        tier,
+        float(share) if share is not None else None,
+        float(floor) if floor is not None else None,
+        float(days) if days is not None else None,
+    )
 
 
 PROFILE_DIR = "profiles"
