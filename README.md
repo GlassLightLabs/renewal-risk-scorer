@@ -1,5 +1,7 @@
 # Renewal Risk Scorer
 
+[![CI](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml) ![Python 3.10 to 3.13](https://img.shields.io/badge/python-3.10%20to%203.13-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Find the renewals you're about to lose, know why, and know what to do this week.** Built first for AI companies, whose renewals break in ways classic SaaS health scores miss, with profiles for seat-based SaaS, consumption and compute, hardware and services too.
 
 Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, and builds the QBR deck. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
