@@ -742,6 +742,8 @@ def _rationale(r: pd.Series, cfg: UpliftConfig, model_checked: bool) -> str:
         extra = len(others) - 3
         more = f" ({extra} more limit{'s apply' if extra > 1 else ' applies'}.)" if extra > 0 else ""
         text += " Also: " + " ".join(others[:3]) + more
+    if r["ceiling_bound"] and action == FULL:
+        text += f" Trimmed to the {cfg.max_total_pct:g}% ceiling."
     if r["cap_bound"]:
         text += (
             f" The contract caps the increase at {r['contract_cap']}, which takes "
@@ -749,8 +751,6 @@ def _rationale(r: pd.Series, cfg: UpliftConfig, model_checked: bool) -> str:
         )
     elif r["contract_cap"] and u > 0:
         text += f" Within the contract cap of {r['contract_cap']}."
-    if r["ceiling_bound"] and action == FULL:
-        text += f" Trimmed to the {cfg.max_total_pct:g}% ceiling."
     if model_checked and not _missing(r.get("model_churn_flat")):
         p0, p1 = float(r["model_churn_flat"]), float(r["model_churn_at_uplift"])
         if not _missing(r.get("model_cut_from")) and str(r["binding"]) != "model":

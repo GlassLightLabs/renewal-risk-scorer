@@ -146,23 +146,23 @@ renewal-risk uplift --demo                                  # sample plan on syn
 renewal-risk uplift my_renewals.csv --model model.json      # your book; add --uplift-config my_rules.yaml to change rules
 ```
 
-Every renewal gets a recommended increase built in three steps. **Build up:** the CPI index (3.7%, with a 3% floor), up to 3 points for visible value (health, seat use, adoption, usage growth, NPS), a step-down of a signing discount above 20%, and a partial catch-up after 18+ months without an increase. **Guard:** critical and high tiers hold flat, watch accounts and weak usage get the index only, and alerts such as a competitor in the deal or a late invoice hold the price. **Limit:** the contract's renewal cap (fixed, CPI, lesser of CPI or X%, CPI plus X), a price lock, a 10% ceiling and, for profiles whose model reads the uplift, a check that the increase still adds expected ARR after the churn it causes. It also checks the increases you had already planned. From the saas demo, shortened:
+Every renewal gets a recommended increase built in three steps. **Build up:** the CPI index (3.7%, with a 3% floor), up to 3 points for visible value (health, seat use, adoption, usage growth, NPS), a step-down of a signing discount deeper than 30%, and a partial catch-up after 18+ months without an increase. **Guard:** critical and high tiers hold flat, watch accounts and weak usage get the index only, and alerts such as a competitor in the deal or a late invoice hold the price. **Limit:** the contract's renewal cap (fixed, CPI, lesser of CPI or X%, CPI plus X), a price lock, a 7% ceiling and, for profiles whose model reads the uplift, a check that the increase still adds expected ARR after the churn it causes. It also checks the increases you had already planned. From the saas demo, shortened:
 
 ```
-$2.83M ARR added if every recommendation lands ($2.77M after churn risk), on $99.51M ARR across 600 renewals.
-Raise: 198 accounts. Index only: 259. Held flat: 122, plus 21 locked by contract.
+$2.78M ARR added if every recommendation lands ($2.72M after churn risk), on $99.51M ARR across 600 renewals.
+Raise: 198 accounts. Index only: 259. Held flat: 122, plus 21 locked by contract. Average increase where raised: 4.1%.
 Planned increases: 146 break a contract cap; 191 are above what the account's risk supports.
 
 Ironleaf Manufacturing: Raise 7.0% (+$64k ARR). Built from: Index base 3.7%; Value premium 3.0% (health score 97,
 seat utilization 90%, feature adoption 80%, latest NPS response 10/10); Catch-up 1.9% (last increase 26 months
-before this renewal). The contract caps the increase at 7%, which takes 1.6 points off.
+before this renewal). Trimmed to the 7% ceiling. Within the contract cap of 7%.
 
 Halcyon Freight: Hold flat. Risk tier is high (large expected loss). Also: the champion left; usage has collapsed.
   Check: The planned 12% breaks the contract cap of 5%.
   Check: The planned 12% increase is itself one of this account's top risk drivers.
 ```
 
-Every default is a setting, and [docs/uplift.md](docs/uplift.md) cites the published practice behind each one and says which numbers are benchmarks and which are design choices.
+Every default is a setting, and [docs/uplift.md](docs/uplift.md) cites the published practice behind each one (Simon-Kucher, Tropic, Zylo, Vertice, Cledara and others, 2025 to 2026), says which numbers are benchmarks and which are design choices, and flags where the evidence is thin.
 
 ## Data add-ons
 
