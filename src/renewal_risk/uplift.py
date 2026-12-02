@@ -76,6 +76,7 @@ class UpliftConfig:
     index_label: str
     index_pct: float
     index_source: str
+    index_released: str
     base_floor_pct: float
     value_max_pct: float
     health_bands: tuple[tuple[float, float], ...]
@@ -163,6 +164,16 @@ def _checks(items: Any, where: str, *, need_pct: bool = False) -> tuple[Check, .
     return tuple(out)
 
 
+def _date_text(raw: Any, where: str) -> str:
+    """An optional ISO date as text: the day an index figure was published."""
+    if raw is None or str(raw).strip() == "":
+        return ""
+    try:
+        return pd.Timestamp(str(raw)).date().isoformat()
+    except (ValueError, TypeError) as exc:
+        raise UpliftError(f"Uplift rules: {where} must be a date like 2026-10-14, got {raw!r}") from exc
+
+
 def parse_uplift_config(data: dict[str, Any]) -> UpliftConfig:
     idx = data.get("index") or {}
     value = data.get("value") or {}
@@ -185,6 +196,7 @@ def parse_uplift_config(data: dict[str, Any]) -> UpliftConfig:
         index_label=str(idx.get("label", "inflation index")),
         index_pct=_num(idx, "pct", "index", lo=-5, hi=50),
         index_source=str(idx.get("source", "")),
+        index_released=_date_text(idx.get("released"), "index.released"),
         base_floor_pct=_num(data.get("base") or {}, "floor_pct", "base", hi=50),
         value_max_pct=_num(value, "max_pct", "value", hi=50),
         health_bands=tuple(sorted(bands, reverse=True)),
@@ -220,7 +232,9 @@ def load_uplift_config(path: str | Path | None = None, *, index_pct: float | Non
     if path is not None:
         data = _merge(data, _read_yaml(Path(path).read_text()))
     if index_pct is not None:
-        data = _merge(data, {"index": {"pct": index_pct, "label": f"index set to {index_pct:g}%", "source": ""}})
+        data = _merge(
+            data, {"index": {"pct": index_pct, "label": f"index set to {index_pct:g}%", "source": "", "released": ""}}
+        )
     return parse_uplift_config(data)
 
 
@@ -766,6 +780,19 @@ def _rationale(r: pd.Series, cfg: UpliftConfig, model_checked: bool) -> str:
     return text
 
 
+INDEX_STALE_DAYS = 60  # CPI is published monthly; past this a newer release is almost certainly out
+
+
+def _index_age(cfg: UpliftConfig, as_of: Any) -> int | None:
+    """Days between the index figure's release and the plan's as-of date, when both are known."""
+    if not cfg.index_released or as_of is None:
+        return None
+    try:
+        return int((pd.Timestamp(str(as_of)) - pd.Timestamp(cfg.index_released)).days)
+    except (ValueError, TypeError):
+        return None
+
+
 def _summary(
     out: pd.DataFrame, cfg: UpliftConfig, result: ScoreResult, *, model_check: bool, model: RiskModel | None
 ) -> dict[str, Any]:
@@ -808,7 +835,13 @@ def _summary(
         "profile": result.summary.get("profile"),
         "profile_label": result.summary.get("profile_label"),
         "risk_source": result.summary.get("risk_source"),
-        "index": {"label": cfg.index_label, "pct": cfg.index_pct, "source": cfg.index_source},
+        "index": {
+            "label": cfg.index_label,
+            "pct": cfg.index_pct,
+            "source": cfg.index_source,
+            "released": cfg.index_released,
+            "age_days": _index_age(cfg, result.summary.get("as_of")),
+        },
         "base_pct": cfg.base_pct,
         "accounts": int(len(out)),
         "total_arr": round(float(out["arr"].sum()), 2),
@@ -905,6 +938,11 @@ def _md_cell(x: Any) -> str:
     return str(x).replace("|", "/").replace("\n", " ")
 
 
+def _fmt_day(iso: str) -> str:
+    d = pd.Timestamp(iso)
+    return f"{d:%b} {d.day}, {d.year}"
+
+
 def uplift_markdown(plan: UpliftPlan, *, top: int = 15) -> str:
     s, a, cfg = plan.summary, plan.accounts, plan.config
     ba = s["by_action"]
@@ -914,6 +952,7 @@ def uplift_markdown(plan: UpliftPlan, *, top: int = 15) -> str:
         f"{s.get('profile_label', '')}, as of {s.get('as_of', '')}. Risk from: {s.get('risk_source', '')}. "
         f"Index base: {cfg.index_label}, {cfg.index_pct:g}%"
         + (f" (floor {cfg.base_floor_pct:g}%)" if cfg.base_floor_pct > cfg.index_pct else "")
+        + (f", published {_fmt_day(cfg.index_released)}" if cfg.index_released else "")
         + ".",
         "",
         "## Summary",
@@ -932,6 +971,12 @@ def uplift_markdown(plan: UpliftPlan, *, top: int = 15) -> str:
         lines.append(
             f"- **Contract caps** limited {s['cap_bound']['accounts']} increases, "
             f"{fmt_money(s['cap_bound']['arr_forgone'])} below what the rules would ask."
+        )
+    age = s["index"].get("age_days")
+    if age is not None and age > INDEX_STALE_DAYS:
+        lines.append(
+            f"- **Index:** the {cfg.index_pct:g}% figure was published {age} days before this plan's date. Check for "
+            "a newer release and update index.pct, or pass --index-pct."
         )
     mc = s["model_check"]
     if mc["used"]:

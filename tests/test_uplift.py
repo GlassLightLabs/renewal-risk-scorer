@@ -45,6 +45,7 @@ def test_default_rules_load_and_document_their_index():
     assert cfg.base_pct == max(cfg.index_pct, cfg.base_floor_pct)
     assert cfg.tiers["critical"] == "hold" and cfg.tiers["low"] == "full"
     assert cfg.min_raise_pct < cfg.max_total_pct
+    assert cfg.index_released == "2026-10-14" and "September 2026" in cfg.index_label
 
 
 def test_override_layers_on_the_built_in_rules(tmp_path):
@@ -54,6 +55,7 @@ def test_override_layers_on_the_built_in_rules(tmp_path):
     assert cfg.max_total_pct == 6 and cfg.round_to == 0.1  # untouched keys survive
     assert cfg.tiers == {"critical": "hold", "high": "hold", "watch": "full", "low": "full"}
     assert cfg.index_pct == 2.5 and cfg.base_pct == 3.0  # the floor still applies
+    assert cfg.index_released == ""  # an override is not the published figure
 
 
 @pytest.mark.parametrize(
@@ -66,6 +68,7 @@ def test_override_layers_on_the_built_in_rules(tmp_path):
         "value:\n  signals:\n    - {field: nps, op: '~', value: 9, pct: 1, label: NPS}\n",
         "value:\n  signals:\n    - {field: nps, op: '>=', value: 9, label: NPS}\n",
         "alerts:\n  payment_risk: {action: maybe}\n",
+        "index:\n  released: last month\n",
     ],
 )
 def test_bad_rules_fail_with_a_clear_error(tmp_path, yaml_text):
@@ -281,3 +284,18 @@ def test_cli_uplift_rejects_bad_rules(books, tmp_path, capsys):
     bad.write_text("tiers:\n  low: sometimes\n")
     assert main(["uplift", str(book_csv), "--uplift-config", str(bad), "--out", str(tmp_path / "o")]) == 2
     assert "Uplift rules" in capsys.readouterr().err
+
+
+def test_plan_dates_the_index_and_flags_a_stale_one(scored, books, tmp_path):
+    as_of = str(scored["saas"].summary["as_of"])
+    fresh = tmp_path / "fresh.yaml"
+    fresh.write_text(f"index:\n  released: {as_of}\n")
+    plan = plan_uplift(scored["saas"], books["saas"], load_uplift_config(fresh))
+    assert plan.summary["index"]["age_days"] == 0
+    md = uplift_markdown(plan)
+    assert ", published " in md and "- **Index:**" not in md
+    stale = tmp_path / "stale.yaml"
+    stale.write_text("index:\n  released: 2025-01-15\n")
+    plan = plan_uplift(scored["saas"], books["saas"], load_uplift_config(stale))
+    assert plan.summary["index"]["age_days"] > 60
+    assert "- **Index:** the 3.7% figure was published" in uplift_markdown(plan)
