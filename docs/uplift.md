@@ -28,7 +28,7 @@ Every recommendation goes through the same three steps, in order. Every number b
 |---|---|---|
 | **Index base** | CPI-U, 12 months to September 2026: 3.7%, never below a 3% floor | Every account that is raised starts here. It is the least contentious part of any increase: buyers and their procurement teams expect an inflation adjustment and most cap clauses are written against CPI. |
 | **Value premium** | Up to 3 points | Added where the customer is visibly getting more: a health score of 85+ (1.5 points) or 75+ (1 point), and half a point to a point each for seats 90%+ used, active users up 15%+, feature adoption 70%+, consumption up 15%+, 85%+ of usage in production, 6+ integrations, SLA attainment 98%+ and a promoter NPS response. A signal whose column isn't in your book never fires. |
-| **Discount step-down** | A third of the points above a 20% target, at most 5 points | An account signed at 35% off list moves to 30% off at this renewal. The planner converts points to a price change correctly: 20% off to 15% off is a 6.25% increase, not 5%. |
+| **Discount step-down** | A third of the points above a 30% target, at most 3 points | An account signed at 40% off list moves to 37% off at this renewal, a 5% price increase. The planner converts points to a price change correctly: 20% off to 15% off is a 6.25% increase, not 5%. Discounts of 30% or less are left alone, because that is what buyers commonly get. |
 | **Catch-up** | Half the index per missed year, after 18 months without an increase, up to 3 points | Needs `last_price_increase_date`. An account whose price hasn't moved in over two years recovers part of the inflation it skipped. |
 
 ### 2. Guard it with what the scorer knows
@@ -54,7 +54,7 @@ The strictest guard wins, and the rationale names it, along with up to three oth
 ### 3. Apply the limits
 
 1. **The contract's renewal cap.** Set `uplift_cap_pct` and `uplift_cap_basis` per account. The basis reads contract wording: `fixed` (the cap is the percentage), `cpi` (the index), `lesser_of_cpi` ("the lesser of CPI or 5%"), `greater_of_cpi`, `cpi_plus` ("CPI plus 2 points"). When the cap binds, the plan says how many points it took off and the summary adds up the ARR the caps cost.
-2. **A 10% ceiling.** Above that it is a repricing conversation, not a renewal uplift.
+2. **A 7% ceiling.** Buyers describe 5% to 7% as the routine renewal increase and accept caps up to 7%. Above that it is a repricing conversation, not a renewal uplift.
 3. **The model check** (saas, hardware and services profiles, with `--model`). Those profiles' models read the renewal uplift as a risk input, so the planner re-scores each account at the recommended increase and compares expected renewed ARR against holding flat:
 
    expected ARR at increase u = ARR × (1 + u) × (1 − churn odds at u) × (1 − downsell odds at u × typical downsell depth)
@@ -77,9 +77,9 @@ Write a YAML file with only the keys you want to change and pass it with `--upli
 ```yaml
 # my_rules.yaml: a more conservative policy
 index: {pct: 2.9, label: "CPI-U, 12 months to November 2026"}
-limits: {max_total_pct: 7}
+limits: {max_total_pct: 5}
 tiers: {watch: hold}
-discount: {target_pct: 25}
+discount: {target_pct: 35}
 alerts:
   champion_left: {action: hold, why: "No champion, no increase."}
 ```
@@ -103,7 +103,7 @@ Already in the scorer's schema and also used: `discount_pct` (signing discount),
 
 ## Sources, and which numbers are which
 
-Published practice is thin and mostly comes from vendors who sell negotiation services to buyers, so read the figures as a range of practice, not a standard. None of these sources publishes how a single seller should set an increase per account; the per-account rules are this tool's design.
+Published practice is thin and mostly comes from companies that sell procurement or negotiation tools to buyers, so read the figures as a range of practice, not a standard. Simon-Kucher's survey is the one large seller-side study. None of these sources publishes how a single seller should set an increase per account; the per-account rules are this tool's design.
 
 ### What the sources say
 
@@ -113,14 +113,24 @@ Published practice is thin and mostly comes from vendors who sell negotiation se
 | How much prices rose | SaaS vendors raised prices 9% to 25% in 2025 while IT budgets grew 2.8% (Gartner, quoted). | [The Register, Sep 2025](https://www.theregister.com/2025/09/20/saas_license_negotiation_advice/) |
 | How much prices rose | Large vendors raised prices 10% to 20% (Gartner, quoted). | [CIO.com, Dec 2025](https://www.cio.com/article/4104365/saas-price-hikes-put-cios-budgets-in-a-bind.html) |
 | How many vendors raise | About 75% of vendors raised prices in 2022 to 2023, 55% in 2024. | [TechTarget, Jan 2025](https://www.techtarget.com/it-strategy/news/366618291/Gartner-tech-spending-forecast-tempered-by-price-hikes) |
+| How much sticks | 79% of companies raised prices, by 9% on average (11% in tech, media and telecom), but realized only about half of the planned increase after discounts. For 2025 to 2026, 48% planned increases in line with inflation, 20% above it and 4% well above it. Cross-industry survey of 2,253 companies, February to March 2025. | [Simon-Kucher, State of Pricing 2025](https://www.simon-kucher.com/sites/default/files/media-document/2025-05/Simon-Kucher_State%20of%20Pricing%202025.pdf) |
+| How much prices rose | Renewal increases average 8% to 12% a year, 15% to 25% with aggressive vendors; published list changes in 2025 to 2026 ranged from about 5% (HubSpot, Microsoft E5) to 33% (Microsoft F1). | [Cledara, Nov 2026](https://www.cledara.com/blog/saas-renewal-price-increases-cancellation-terms), [SaaStr, Oct 2025](https://www.saastr.com/the-great-price-surge-of-2025-a-comprehensive-breakdown-of-pricing-increases-and-the-issues-they-have-created-for-all-of-us) |
+| Typical uplift | 79% of IT leaders saw a renewal increase in the past year; the "routine 5% to 7% renewal bump" is now often 15% or more. | [Zylo, Jun 2026](https://zylo.com/blog/better-buyer-saas-pricing) |
 | Typical uplift | "Typical 3 to 9% annual uplift"; AI products asked 20% to 37% and settled near 12%; three quarters of contracts run 13 to 24 months. | [Tropic, software spending trends](https://www.tropicapp.io/reports/software-spending-trends-2025) |
+| Typical uplift | A "typical 3 to 9% uplift on a standard, non-AI SaaS renewal"; caps in the 3% to 5% range. | [Tropic, Sep 2026](https://www.tropicapp.io/blog/software-pricing-benchmark-renewal) |
 | Caps | A renewal cap of 3% to 5% is reasonable and achievable; uncapped contracts allow 5% to 25%; auto-renew notice runs 30, 60 or 90 days. | [Tropic, negotiation terms, Mar 2026](https://www.tropicapp.io/blog/saas-contract-negotiation-terms) |
 | Caps | 3% to 5% is acceptable, otherwise tie the cap to CPI; caps used to be 5% to 7% and asks now run 15%+. | [Zylo, multi-year contracts](https://zylo.com/blog/multi-year-saas-contracts) |
 | Caps | CPI is the usual reference for a cap; caps rarely cover large new features. | [Zylo, price caps](https://zylo.com/blog/negotiate-saas-price-cap) |
+| Caps | A hard ceiling of "CPI or 5% to 7%"; a typical clause is "5% or CPI, whichever is lower". Vendors agree to lock the price within a term but resist committing the renewal rate. | [Zylo, Jun 2026](https://zylo.com/blog/better-buyer-saas-pricing) |
+| Caps and notice | Standard terms carry no cap and move to the then-current list price, usually on 30 days' notice (15 to 60 across large vendors). Buyers are told to ask for 3% to 5% or CPI. | [Cledara, Nov 2026](https://www.cledara.com/blog/saas-renewal-price-increases-cancellation-terms) |
 | Caps and term | Caps were historically 3% or 5% applied once; some vendors now multiply the cap by the term in years; longer terms should earn lower caps. | [UpperEdge, Oct 2025](https://upperedge.com/contract-negotiations/hidden-renewal-clause-that-could-inflate-your-saas-costs/) |
 | Raising on existing customers | Churn from increases shows up two to three years later; tie an increase to clearly more value; give three to four months' notice. | [SaaStr, Nov 2026](https://www.saastr.com/5-reasons-not-to-raise-prices-on-existing-customers-and-2-better-ways-to-do-it-anyway) |
 | Raising on existing customers | Smaller, more frequent increases keep satisfaction; large late increases hurt it. | [Paddle](https://www.paddle.com/blog/pricing-and-customer-satisfaction) |
+| Raising on existing customers | Check health and sentiment before sending an increase, and don't send one to a customer who is unhappy, not using the product or about to churn; a downgrade beats losing the account. | [Custify, Jul 2025](https://www.custify.com/blog/pricing-changes-customer-downgrades-upsells) |
+| Timing | Start renewal planning 90 to 120 days out for annual and enterprise contracts. | [HubSpot, Jul 2026](https://blog.hubspot.com/service/customer-success-renewals) |
+| Discounts | Average savings off list of 24% to 42% across 16 software categories in Q3 2026 (preliminary); the baseline for "savings" isn't defined. | [Vertice, Oct 2026](https://www.vertice.one/insights/average-discount-from-list-price) |
 | Discounts | Deals discounted 10% to 30% grew revenue per customer best; deeper discounts grew it about half as much. Older study (2014). | [McKinsey](https://www.mckinsey.com/capabilities/growth-marketing-and-sales/our-insights/how-much-value-did-you-give-away-to-close-your-last-saas-deal) |
+| Multi-year | A fixed 3% escalator is the usual ask; a 5% escalator can cost the buyer more over five years than a smaller discount. Negotiation adviser, figures unsourced. | [Redress Compliance](https://redresscompliance.com/sap-uplift-cap-benchmark-what-buyers-get) |
 | Multi-year | A capped, index-linked escalator is the least contentious multi-year structure; ramped prices need a hard end date. | [Rework, multi-year deal framework](https://resources.rework.com/libraries/growth-frameworks/multi-year-deal-framework) |
 | The index | CPI-U, all items, up 3.7% in the 12 months to September 2026 (core 2.6%). | [BLS, Oct 14 2026 release](https://www.bls.gov/news.release/archives/cpi_10142026.htm) |
 
@@ -130,20 +140,23 @@ Published practice is thin and mostly comes from vendors who sell negotiation se
 |---|---|---|
 | Index base 3.7% | **Benchmark** | Published CPI-U. |
 | 3% floor | Benchmark-informed | The low end of the 3% to 5% cap range buyers accept (Tropic, Zylo, UpperEdge). |
-| 10% ceiling | Design choice | Sits at the top of Tropic's "typical 3 to 9%" and below the 11% to 25% headline increases, which are list-price moves that buyers push back on hardest. |
-| Value premium, up to 3 points | Design choice | The sources agree an increase should be tied to visible value (SaaStr, Zylo) but publish no size. 3 points keeps a strong account inside the 10% ceiling with the index and a catch-up. |
-| Discount target 20%, recover a third, at most 5 points | Design choice | McKinsey's 10% to 30% "healthy" band puts 20% in the middle; recovering over three renewals follows the "smaller and more frequent" advice (Paddle). |
+| 7% ceiling | Benchmark-informed | The top of the "routine 5% to 7%" increase (Zylo) and of the caps buyers accept ("CPI or 5% to 7%"), inside Tropic's 3% to 9%. The 8% to 12% averages (Cledara, SaaStr) are mostly list-price asks from large vendors, and only about half of a planned increase is realized (Simon-Kucher). |
+| Value premium, up to 3 points | Design choice | The sources agree an increase should be tied to visible value (SaaStr, Custify) but publish no size. The index plus the full 3 points is 6.7%, just inside the 7% ceiling. In the saas demo 24% of accounts end up above the index, close to the 24% of companies that plan increases above inflation (Simon-Kucher). |
+| Discount target 30%, recover a third, at most 3 points | Benchmark-informed target, design-choice pace | 30% is the top of McKinsey's healthy 10% to 30% band and about where Vertice's category averages sit (24% to 42%), so only discounts deeper than the market norm are stepped down. Recovering a third at a time, at most 3 points, follows the "smaller and more frequent" advice (Paddle) and keeps the step-down near 5%. |
 | Catch-up, half the index per missed year | Design choice | Recovers some skipped inflation without a jump the customer reads as punitive. |
-| Hold critical and high, index only for watch | Design choice | Follows the advice not to raise on accounts already at risk (SaaStr); no source gives tier rules. |
+| Hold critical and high, index only for watch | Design choice | Follows the advice not to raise on accounts already at risk (SaaStr, Custify); no source gives tier rules. |
 | 1% minimum | Design choice | Below that, the conversation costs more than it brings. |
-| 90-day notice | Benchmark-informed | Contracts commonly ask 30 to 90 days (Tropic); practitioners advise three to four months (SaaStr). |
-| Multi-year: 3 years at 3% a year | Benchmark-informed | Three-year terms and 3% escalators are the common pattern (UpperEdge, Rework). |
+| 90-day notice | Benchmark-informed | Contract minimums run 15 to 90 days, most often 30 (Cledara, Zylo, Tropic); practitioners advise three to four months (SaaStr) and plan renewals 90 to 120 days out (HubSpot). 90 days is above most contract minimums on purpose. |
+| Multi-year: 3 years at 3% a year | Benchmark-informed | Three-year terms and 3% escalators are the common pattern (UpperEdge, Rework, Redress). |
 | Model check | Design choice | Uses this repo's trained model, so it is only as good as the model's read of past increases. See [evaluation.md](evaluation.md). |
 
 ### Where the evidence is thin
 
 - **No published per-account rule set exists.** The sources describe ranges, caps and buyer tactics; none says how a seller should vary an increase by risk or value. The guard and premium rules are judgment, written down so you can change them.
-- **The inflation figures come from vendors that sell to buyers**, use unpublished methods, and mostly measure list-price moves, not what was negotiated. Tropic's 3% to 9% is closer to what actually lands, but it is stated without a source.
+- **The inflation figures come from vendors that sell to buyers**, use unpublished methods, and mostly measure list-price moves, not what was negotiated. Tropic's 3% to 9% is closer to what actually lands, and Simon-Kucher's finding that about half of a planned increase is realized points the same way.
+- **Simon-Kucher's survey is cross-industry**, not software only, and dates from early 2025. Its 9% average is a planned figure before discounts.
+- **The discount figures don't share a baseline.** Vertice reports "savings" without defining what they are measured against, and McKinsey's study is from 2014. The 30% target is a reasonable middle, not a measured norm.
+- **The catch-up has no published benchmark.** It is a judgment about recovering skipped inflation without a jump the customer reads as punitive.
 - **How much an increase raises churn depends on your history.** The model check learns it from your renewals; in the synthetic demo it is learned from planted behavior, so treat the demo's model check as an illustration.
 - **The risk tier already reflects the planned increase** in the saas, hardware and services profiles, because those models read `price_increase_pct`. A large planned increase can push an account into a tier the plan then holds. That is deliberate, and conservative: the model check shows what the account would look like at the recommended increase instead.
-- **Synthetic contract terms** (caps, locks, last increase) in the demo are illustrative: about half of the demo contracts carry a cap, most of them a fixed 3% to 7%.
+- **Synthetic contract terms** (caps, locks, last increase) in the demo are illustrative: about half of the demo contracts carry a cap, most of them a fixed 3% to 7%. Demo signing discounts are shallower than Vertice's averages, so only about 3% of demo accounts get a discount step-down.

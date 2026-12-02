@@ -42,9 +42,12 @@ value:
 discount:
   # Step a signing discount down toward the target, a share of the gap at each renewal, so an intro
   # discount does not quietly become the permanent price.
-  target_pct: 20        # discounts at or below this are left alone
+  # Buyer-side data puts average discounts off list at 24% to 42% depending on the category, and the
+  # strongest growth came from deals discounted 10% to 30%. A target below what the market gives as normal
+  # would treat ordinary discounts as excessive, so the default only steps down discounts deeper than 30%.
+  target_pct: 30        # discounts at or below this are left alone
   recover_share: 0.33   # share of the points above target to recover at this renewal
-  max_points: 5         # most discount points recovered in one renewal
+  max_points: 3         # most discount points recovered in one renewal (40% to 37% off is a 5% increase)
 
 catch_up:
   # Accounts whose price has not moved for a while: recover part of the index for the missed years.
@@ -53,7 +56,9 @@ catch_up:
   max_pct: 3.0
 
 limits:
-  max_total_pct: 10.0   # above this it is a repricing conversation, not a renewal uplift
+  # The routine renewal increase buyers report is 5% to 7%, and common caps top out at 7%. Larger asks are
+  # usually list-price moves by big vendors, and only about half of a planned increase is realized.
+  max_total_pct: 7.0    # above this it is a repricing conversation, not a renewal uplift
   min_raise_pct: 1.0    # below this, hold flat: the conversation costs more goodwill than it brings
   round_to: 0.1
 
