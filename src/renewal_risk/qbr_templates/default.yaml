@@ -1,0 +1,384 @@
+# What the QBR builder says, and what it keeps off the slides.
+#
+# A QBR deck goes in front of the customer, so it only ever shows the measures listed under `measures`,
+# in the customer-friendly words below. Everything else the scorer knows (churn odds, tiers, alerts,
+# competitor evaluations, late invoices, the CSM's own read) stays in the internal prep sheet.
+# A measure that is in neither list never reaches the deck: unknown fields are internal by default.
+#
+# Override any part with your own YAML:  renewal-risk qbr book.csv --qbr-config my_qbr.yaml
+# Entries in your file replace the built-in entry with the same key; everything else is kept.
+
+# Customer-facing measures. `section` groups them on the slides; `unit` sets how the value reads.
+# `win` is said when the measure scores well (80+ of 100 on the scorecard), `opportunity` and `goal`
+# when it scores poorly (under 55). Goals become rows of next quarter's success plan, with an owner:
+# "Us", "You" or "Together".
+measures:
+  # Usage and value
+  projected_commit_use_pct:
+    label: Projected use of your commit
+    section: usage
+    unit: pct
+    win: You're on track to use your full commitment this term.
+    opportunity: You're on track to use less of your commitment than planned. We'd like to point that capacity at new use cases.
+    goal: Agree two new use cases that put the unused commitment to work
+    owner: Together
+  consumption_trend_pct:
+    label: Usage trend
+    section: usage
+    unit: trend
+    win: Usage is growing quarter over quarter.
+    opportunity: Usage has dipped this quarter. Let's find out what changed and what would bring it back.
+    goal: Review the usage dip together and agree a plan to restore it
+    owner: Together
+  usage_trend_pct:
+    label: Active-user trend
+    section: usage
+    unit: trend
+    win: More of your people are using the product than last quarter.
+    opportunity: Fewer people used the product this quarter than last. A short re-launch with your team leads usually turns this around.
+    goal: Run a re-launch session with team leads
+    owner: Together
+  commit_pacing_pct:
+    label: Commit pacing
+    section: usage
+    unit: pct
+    win: Your consumption is pacing with your commitment.
+    opportunity: Consumption is pacing behind your commitment. We can help bring planned workloads forward.
+    goal: Map which planned workloads can start next quarter
+    owner: Together
+  run_rate_vs_commit_pct:
+    label: Run rate against commit
+    section: usage
+    unit: pct
+    win: Your current run rate covers your commitment.
+    opportunity: Your current run rate sits below your commitment. Let's plan the workloads that close the gap.
+    goal: Agree a run-rate target for next quarter and the workloads behind it
+    owner: Together
+  hours_pacing_pct:
+    label: Hours used against plan
+    section: usage
+    unit: pct
+    win: Contracted hours are being used on plan.
+    opportunity: Contracted hours are running behind plan. Let's line up the next pieces of work so the hours deliver value.
+    goal: Schedule the next two engagements against remaining hours
+    owner: Together
+
+  # Adoption and deployment
+  seat_utilization:
+    label: Seat activation
+    section: adoption
+    unit: ratio
+    win: Most of your licensed seats are in active use.
+    opportunity: A share of your licensed seats aren't active yet. Targeted enablement for those teams usually closes the gap fast.
+    goal: Run enablement for teams with inactive seats and lift activation by 15 points
+    owner: Us
+  feature_adoption_pct:
+    label: Feature adoption
+    section: adoption
+    unit: pct
+    win: Your teams use a broad set of features.
+    opportunity: Your teams lean on a few features. There's more value in the ones they haven't picked up yet.
+    goal: Introduce two features matched to your goals
+    owner: Us
+  days_since_last_login:
+    label: Days since last login
+    section: adoption
+    unit: days
+    win: Your teams are in the product every week.
+    opportunity: Logins have slowed. Let's make the product part of a weekly routine for your teams.
+    goal: Build the product into one weekly team routine
+    owner: Together
+  production_usage_pct:
+    label: Share of usage in production
+    section: adoption
+    unit: pct
+    win: Most of your usage runs in production.
+    opportunity: Much of your usage is still in testing. Moving it to production is where the business value shows up.
+    goal: Move the leading use case into production
+    owner: Together
+  is_pilot:
+    label: Deployment stage
+    section: adoption
+    unit: stage
+    win: You're live in production.
+    opportunity: You're still in a pilot. Let's agree what success looks like and the path to production.
+    goal: Agree pilot success criteria and a production go-live date
+    owner: Together
+  active_integrations:
+    label: Active integrations
+    section: adoption
+    unit: count
+    win: The product is connected to the systems your teams already use.
+    opportunity: The product isn't connected to many of your systems yet. Integrations make it part of daily work.
+    goal: Connect one more core system
+    owner: Us
+  active_workloads:
+    label: Workloads running
+    section: adoption
+    unit: count
+    win: You run several workloads on the platform.
+    opportunity: You run a small number of workloads today. There's room to bring more teams on board.
+    goal: Identify the next workload and its owner
+    owner: Together
+  deprecated_model_usage_pct:
+    label: Usage on retiring models
+    section: adoption
+    unit: pct
+    lower_is_better: true
+    win: Your usage runs on current models.
+    opportunity: Part of your usage runs on models that are being retired. We'll plan the move with you so nothing breaks.
+    goal: Complete the migration off retiring models
+    owner: Us
+  throttle_events_90d:
+    label: Rate-limit events (90 days)
+    section: adoption
+    unit: count
+    lower_is_better: true
+    win: Your workloads run without hitting rate limits.
+    opportunity: Your workloads hit rate limits this quarter. Let's right-size limits and plan capacity together.
+    goal: Right-size limits so rate-limit events drop to zero
+    owner: Us
+  reserved_capacity_utilization_pct:
+    label: Reserved capacity in use
+    section: adoption
+    unit: pct
+    win: You're making full use of your reserved capacity.
+    opportunity: Some reserved capacity sits idle. We can help move workloads onto it.
+    goal: Move one workload onto idle reserved capacity
+    owner: Together
+
+  # Installed base and product health (hardware)
+  contract_coverage_pct:
+    label: Units under support
+    section: adoption
+    unit: pct
+    win: Your installed base is covered by support.
+    opportunity: Part of your installed base isn't covered by support. Let's review which units need cover.
+    goal: Review uncovered units and agree what needs cover
+    owner: Together
+  eosl_exposure_pct:
+    label: Units past end of service life
+    section: reliability
+    unit: pct
+    lower_is_better: true
+    win: Your fleet is on supported hardware.
+    opportunity: Some units are past end of service life. A refresh plan keeps you supported and secure.
+    goal: Agree a refresh plan for end-of-life units
+    owner: Together
+  avg_asset_age_years:
+    label: Average fleet age
+    section: reliability
+    unit: years
+    lower_is_better: true
+    win: Your fleet is relatively new.
+    opportunity: Your fleet is ageing. Planning refreshes now avoids surprises later.
+    goal: Build a two-year refresh roadmap
+    owner: Together
+  rma_rate_pct:
+    label: Unit return rate
+    section: reliability
+    unit: pct1
+    lower_is_better: true
+    win: Very few units needed replacing.
+    opportunity: More units needed replacing than we'd like. We're looking into the root cause.
+    goal: Share a root-cause review of replaced units
+    owner: Us
+  supported_firmware_pct:
+    label: Units on supported firmware
+    section: reliability
+    unit: pct
+    win: Your fleet is on supported firmware.
+    opportunity: Some units run older firmware. Updating them closes security gaps and fixes known issues.
+    goal: Update units still on older firmware
+    owner: Together
+  connected_units_pct:
+    label: Units reporting telemetry
+    section: reliability
+    unit: pct
+    win: Most of your fleet reports health data, so we can spot issues early.
+    opportunity: Many units don't report health data yet. Connecting them lets us catch issues before they hit you.
+    goal: Connect more units to health monitoring
+    owner: Us
+
+  # Delivery (services)
+  sla_attainment_pct:
+    label: SLA attainment
+    section: delivery
+    unit: pct1
+    win: We met our service levels this quarter.
+    opportunity: We missed some service levels this quarter. Here's what we're changing.
+    goal: Bring SLA attainment back above target, with a monthly report
+    owner: Us
+  milestones_on_time_pct:
+    label: Milestones on time
+    section: delivery
+    unit: pct
+    win: Project milestones landed on time.
+    opportunity: Some milestones slipped this quarter. We'll reset the plan with you.
+    goal: Reset the delivery plan and confirm dates for the next milestones
+    owner: Us
+
+  # Support
+  p1_tickets_90d:
+    label: Urgent (P1) tickets
+    section: support
+    unit: count
+    lower_is_better: true
+    win: No urgent issues this quarter.
+    opportunity: You had urgent issues this quarter. We'll walk through what happened and what we fixed.
+    goal: Share the review of this quarter's urgent issues and the fixes
+    owner: Us
+  csat:
+    label: Support satisfaction (CSAT)
+    section: support
+    unit: pct
+    win: Your team rates our support highly.
+    opportunity: Support satisfaction dipped. We want to hear what would make support better for you.
+    goal: Agree two support improvements and check CSAT next quarter
+    owner: Us
+  tickets_per_100_seats:
+    label: Tickets per 100 seats
+    section: support
+    unit: number
+    lower_is_better: true
+    win: Your teams rarely need support.
+    opportunity: Your teams contact support often. Targeted training could save them time.
+    goal: Run training on the top three ticket topics
+    owner: Us
+  ticket_reopen_rate_pct:
+    label: Tickets reopened
+    section: support
+    unit: pct
+    lower_is_better: true
+    win: Issues stay fixed the first time.
+    opportunity: Too many tickets were reopened. We're tightening how we confirm fixes.
+    goal: Halve the share of reopened tickets
+    owner: Us
+  ticket_resolution_hours:
+    label: Average time to resolve
+    section: support
+    unit: hours
+    lower_is_better: true
+    win: Issues get resolved quickly.
+    opportunity: Issues took longer to resolve than they should. We're working to speed that up.
+    goal: Cut average resolution time
+    owner: Us
+
+  # Partnership
+  tenure_months:
+    label: Time as a customer
+    section: partnership
+    unit: months
+    win: Thank you for a long partnership.
+
+# Fields that never appear in the deck. If one of them flags something, the prep sheet says how to
+# handle it. {value} is the account's value, formatted.
+internal_only:
+  champion_change_90d:
+    when: true
+    note: Your main contact changed in the last 90 days. Confirm who attends and who signs before you send the invite.
+  competitor_eval:
+    when: true
+    note: They're evaluating a competitor. Keep it off the slides; ask what they're comparing on and lead with the value slide.
+  days_past_due:
+    when: "> 0"
+    note: An invoice is {value} days past due. Settle it with finance before the meeting, not in it.
+  price_increase_pct:
+    when: ">= 7"
+    note: A {value}% price increase is planned for the renewal. Land the value story here; price comes later.
+  innovation_budget:
+    when: true
+    note: They pay from an experimental budget. Find out who owns the production budget and invite them.
+  exec_sponsor:
+    when: false
+    note: No executive sponsor. Invite one of their executives, and bring one of yours.
+  days_since_last_meeting:
+    when: "> 60"
+    note: No meeting in {value} days. Expect some catching up, and confirm the goals on the success plan are still theirs.
+  nps:
+    when: "<= 6"
+    note: Their last NPS response was {value} (a detractor). Ask what drove it early in the meeting.
+  csm_sentiment:
+    when: "<= 2"
+    note: Your own read of the account is {value} of 5. Bring your manager.
+  signer_departed:
+    when: true
+    note: The person who signed the contract has left. Find out who signs this time.
+  discount_pct:
+    when: ">= 25"
+    note: The contract was signed at a {value}% discount. Prepare for a pricing conversation at renewal.
+  qbr_last_180d:
+    when: false
+    note: No business review in the last six months. Treat this one as a reset and keep it short.
+  delivery_lead_change_90d:
+    when: true
+    note: Their delivery lead changed in the last 90 days. Introduce the new lead in the meeting.
+  auto_renew:
+    when: false
+  multi_year:
+    when: false
+
+# The question to ask in the meeting when an alert is up (internal prep sheet only).
+questions:
+  champion_left: Who now owns the outcomes we agreed with your previous lead, and what matters most to them?
+  competitor_eval: What would a new option need to do better than we do today?
+  critical_support: Is the fix plan working for your team, and is there anything still blocking you?
+  support_strain: Which open issues are slowing your team down most right now?
+  engineering_escalations: Which open engineering issue matters most to you, and by when?
+  aging_bugs: Which of the open bugs would you most like fixed this quarter?
+  support_gone_quiet: We've heard less from your team lately. Has the way you use the product changed?
+  signer_gone: Who will own the renewal decision on your side this time?
+  discount_cliff: How is the budget for next year looking, and who sets it?
+  payment_risk: Is anything holding up invoices on your side that we can help with?
+  detractor: What's the one thing we could do better that would change how you rate us?
+  dark_account: What changed on your side since we last spoke?
+  no_exec_sponsor_enterprise: Which of your leaders should see these results, and could we brief them?
+  first_renewal: Looking back on the first term, did you get what you bought this for?
+  stalled_pilot: What has to be true for this to move into production before the renewal?
+  under_burn: Which planned use cases haven't started yet, and what's holding them back?
+  bill_shock: Are the usage costs predictable enough for your budget owner?
+  seat_compression: Is AI changing how many people need a seat? Would a usage-based plan suit you better?
+  model_retirement: Who on your side owns the migration off the retiring models, and when can they start?
+  experimental_budget: Where would this sit in next year's budget, and who owns that line?
+  usage_decline: What changed in the teams or projects that used to drive usage?
+  under_consuming: Which planned workloads haven't started yet, and what would bring them forward?
+  consumption_decline: Did a project end or move elsewhere this quarter?
+  single_workload: Which other teams could use the platform, and who leads them?
+  idle_capacity: Should we move a workload onto the idle reserved capacity, or resize it at renewal?
+  coverage_erosion: Which uncovered units are critical to your operations?
+  eosl_cliff: What's your refresh budget and timeline for end-of-life units?
+  reliability: Have the replaced units affected your operations, and how?
+  blind_fleet: What would it take to connect more units to health monitoring?
+  usage_collapse: What changed in the teams that stopped using the product?
+  shelfware: Do the inactive seats belong to teams that still need the product?
+  uplift_without_value: What results would justify next year's price to your budget owner?
+  sla_breach: Which missed service levels hurt you most, and what would rebuild confidence?
+  underused_retainer: What work should the remaining hours go to this quarter?
+  delivery_slipping: Which milestone matters most to you, and what date does it need to hit?
+  delivery_lead_change: How is the handover to the new delivery lead going from your side?
+
+# Headline numbers for the "at a glance" slide, per profile. `prior` adds a change against the earlier
+# period; `history` names the metric in a quarterly history file (see docs/qbr.md), and `history_label`
+# its label on the trend slide when that should differ.
+headline:
+  ai_usage:
+    - {label: Usage (last 30 days), current: consumption_30d, prior: consumption_30d_prior, unit: money, history: usage, history_label: Monthly usage}
+    - {label: Licensed seats, current: licensed_seats, prior: licensed_seats_prior, unit: count, history: seats}
+    - {label: Active users, current: active_users, unit: count, history: active_users}
+    - {label: Share of usage in production, current: production_usage_pct, unit: pct}
+  saas:
+    - {label: Active users, current: active_users, prior: active_users_prior, unit: count, history: active_users}
+    - {label: Licensed seats, current: licensed_seats, unit: count, history: seats}
+    - {label: Feature adoption, current: feature_adoption_pct, unit: pct}
+  consumption:
+    - {label: Consumption (last 30 days), current: consumption_30d, prior: consumption_30d_prior, unit: money, history: usage, history_label: Monthly usage}
+    - {label: Annual commitment, current: committed_spend, unit: money}
+    - {label: Workloads running, current: active_workloads, unit: count, history: workloads}
+  hardware:
+    - {label: Installed units, current: installed_units, unit: count, history: units}
+    - {label: Units under support, current: units_under_contract, unit: count}
+    - {label: Units reporting telemetry, current: connected_units_pct, unit: pct}
+  services:
+    - {label: Contracted hours, current: contracted_hours, unit: hours}
+    - {label: SLA attainment, current: sla_attainment_pct, unit: pct1, history: sla}
+    - {label: Milestones on time, current: milestones_on_time_pct, unit: pct}

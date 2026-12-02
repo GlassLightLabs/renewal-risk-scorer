@@ -8,6 +8,8 @@ renewal-risk score book.csv --model model.json           rank, explain and dolla
 renewal-risk score book.csv --previous out/scored_accounts.csv   ...and say what changed since that run
 renewal-risk demo --profile ai_usage                     all of the above on synthetic data
 renewal-risk evaluate history.csv --profile saas         backtest on your history; writes evaluation.md
+renewal-risk qbr book.csv --model model.json --account A-1   QBR deck and internal prep sheet for an account
+renewal-risk qbr --demo                                  sample QBRs on synthetic data
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
 
@@ -22,6 +24,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
+
 from . import __version__
 from .changes import headline as changes_headline
 from .changes import load_previous
@@ -31,6 +35,7 @@ from .model import RiskModel, train
 from .narrate import narrate, to_markdown
 from .pipeline import ScoreResult, act_by_label, fmt_money, score
 from .playbook import load_playbook, missing_alert_plays
+from .qbr import QbrError, build_qbr, default_accounts, load_history, load_qbr_config, write_qbr
 from .report import write_outputs
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
 
@@ -138,7 +143,13 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def cmd_generate(args: argparse.Namespace) -> int:
-    from .synth import generate_book, generate_history, to_gainsight_export, to_salesforce_report
+    from .synth import (
+        generate_book,
+        generate_history,
+        generate_quarterly_history,
+        to_gainsight_export,
+        to_salesforce_report,
+    )
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -148,7 +159,9 @@ def cmd_generate(args: argparse.Namespace) -> int:
     )
     book = generate_book(args.book, profile=args.profile, as_of=as_of, seed=args.seed + 4)
     book.to_csv(out / f"{args.profile}_book.csv", index=False)
-    written = [f"{args.profile}_history.csv", f"{args.profile}_book.csv"]
+    quarterly = generate_quarterly_history(book, profile=args.profile, as_of=as_of, seed=args.seed)
+    quarterly.to_csv(out / f"{args.profile}_quarterly.csv", index=False)
+    written = [f"{args.profile}_history.csv", f"{args.profile}_book.csv", f"{args.profile}_quarterly.csv"]
     if args.profile == "saas":
         to_salesforce_report(book).to_csv(out / "salesforce_report.csv", index=False)
         to_gainsight_export(book).to_csv(out / "gainsight_export.csv", index=False)
@@ -277,6 +290,74 @@ def cmd_playbook(args: argparse.Namespace) -> int:
         else:
             print(f"  {cfg.profile}: every alert and group has a play")
     return 1 if gaps else 0
+
+
+DEMO_QBR_ACCOUNTS = ("A-90001", "A-90004")  # Halcyon Freight (the watermelon) and Ironleaf (healthy)
+
+
+def cmd_qbr(args: argparse.Namespace) -> int:
+    qbr_config = load_qbr_config(args.qbr_config)
+    note = ""
+    history: pd.DataFrame | None
+    if args.demo:
+        from .synth import generate_book, generate_history, generate_quarterly_history
+
+        args.profile = args.profile or "ai_usage"
+        cfg = load_config(args.profile)
+        as_of = _as_of(args) or date.today()
+        print(f"Generating synthetic {cfg.label} data as of {as_of}...")
+        hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
+        model: RiskModel | None = train(hist, cfg)
+        raw = generate_book(600, profile=args.profile, as_of=as_of)
+        book, report = ingest(raw, as_of=as_of)
+        book = _with_sources(args, book, as_of, report)
+        history = generate_quarterly_history(book, profile=args.profile, as_of=as_of)
+        Path(args.out).mkdir(parents=True, exist_ok=True)
+        history.to_csv(Path(args.out) / "sample_quarterly_history.csv", index=False)
+        result = score(
+            book,
+            cfg,
+            model,
+            as_of=as_of,
+            horizon_days=args.horizon_days,
+            quality=report,
+            playbook=load_playbook(args.playbook),
+        )
+        accounts = args.account or [*default_accounts(result, 1), *DEMO_QBR_ACCOUNTS]
+        note = "Prepared from synthetic sample data"
+    else:
+        if not args.book:
+            raise QbrError("Give a book CSV to score, or use --demo")
+        model = RiskModel.load(args.model) if args.model else None
+        if model is not None and not args.profile and not args.config:
+            args.profile = model.profile
+        cfg = _config(args)
+        book, report = ingest(args.book, as_of=_as_of(args), mapping=load_mapping(args.mapping))
+        book = _with_sources(args, book, _as_of(args), report)
+        result = score(
+            book,
+            cfg,
+            model,
+            as_of=_as_of(args),
+            horizon_days=args.horizon_days,
+            quality=report,
+            playbook=load_playbook(args.playbook),
+        )
+        history = load_history(args.history) if args.history else None
+        accounts = list(args.account or []) + default_accounts(result, args.top)
+        if not accounts:
+            raise QbrError("Name an account with --account (ID or name), or use --top N")
+    seen: set[str] = set()
+    for key in accounts:
+        q = build_qbr(result, book, key, history=history, config=qbr_config, note=note)
+        if q.account_id in seen:
+            continue
+        seen.add(q.account_id)
+        paths = write_qbr(q, args.out)
+        tier = q.prep.get("tier", "")
+        print(f"{q.account_name} ({q.account_id}, {tier}): {paths['deck_html'].parent}")
+    print("\nEach folder has qbr.html and qbr.md (the customer deck) and prep.md (internal: don't share).")
+    return 0
 
 
 def cmd_evaluate(args: argparse.Namespace) -> int:
@@ -434,6 +515,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out", default="evaluation.md")
     sp.set_defaults(func=cmd_evaluate)
 
+    sp = sub.add_parser("qbr", help="build a QBR deck and an internal prep sheet for accounts")
+    sp.add_argument("book", nargs="?", help="book of open renewals to score (omit with --demo)")
+    common(sp, profile_default=None)
+    sp.add_argument("--model", help="model.json from `train`; without it the scorecard prior is used")
+    sp.add_argument("--account", action="append", help="account ID or exact name; repeat for more accounts")
+    sp.add_argument("--top", type=int, default=0, metavar="N", help="also build for the top N accounts by priority")
+    sp.add_argument("--history", help="quarterly history CSV: account_id, quarter (2026-Q3), metric, value")
+    sp.add_argument("--qbr-config", help="your QBR wording YAML, layered on the built-in one (see docs/qbr.md)")
+    sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays")
+    sp.add_argument("--horizon-days", type=int, default=180, help=argparse.SUPPRESS)
+    sp.add_argument("--out", default="qbr_out", help="output directory (default: %(default)s)")
+    sp.add_argument("--demo", action="store_true", help="build sample QBRs on synthetic data")
+    sp.set_defaults(func=cmd_qbr)
+
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
     sp.add_argument("--playbook", help="your playbook YAML (default: the built-in one)")
     sp.add_argument("--config", help="check against this custom profile instead of every built-in one")
@@ -451,7 +546,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.func(args))
-    except (IngestError, ConfigError, SourceError, ValueError, FileNotFoundError) as exc:
+    except (IngestError, ConfigError, SourceError, QbrError, ValueError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
