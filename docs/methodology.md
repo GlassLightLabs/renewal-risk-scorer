@@ -55,7 +55,7 @@ A scorecard is a hypothesis about what matters. Renewal history tests it. The mo
 - **Native missing-value handling.** Gradient boosting learns what a missing survey means instead of imputing it.
 - **Exact reason codes.** Each prediction is decomposed with TreeSHAP (LightGBM's `pred_contrib`), so every account gets its top risk drivers and protective factors in plain English, with their contribution in log-odds.
 - **Calibration.** Raw boosted scores are not probabilities. A held-out calibration split fits Platt scaling (isotonic only when there are 500+ positives and negatives, where it is stable), so a 30% churn probability means about 3 in 10 accounts like it churned.
-- **Honest evaluation.** Metrics come from 5-fold stratified out-of-fold predictions, compared against the scorecard alone on the same rows: ROC AUC, PR AUC, Brier score, top-decile lift and the share of churned ARR captured in the top 20% of accounts.
+- **Honest evaluation.** Metrics come from 5-fold stratified out-of-fold predictions, compared against the scorecard alone on the same rows: ROC AUC, PR AUC, Brier score, top-decile lift and the share of churned ARR captured in the top 20% of accounts when they are ranked by expected churned ARR (probability × ARR), the order the scorer works in.
 - **No pickles.** Models are saved as JSON plus LightGBM's text format, so a model file can be inspected and loaded safely.
 
 ### Reconciling the scorecard and the model

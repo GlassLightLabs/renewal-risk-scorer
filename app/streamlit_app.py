@@ -46,6 +46,12 @@ def demo_book(profile: str, as_of: date) -> pd.DataFrame:
     return generate_book(600, profile=profile, as_of=as_of)
 
 
+def push_label(effect: float) -> str:
+    """How hard a driver pushes churn risk up, in words a rep reads rather than log-odds."""
+    size = abs(float(effect))
+    return "raises risk a lot" if size >= 1.0 else "raises risk" if size >= 0.4 else "raises risk a little"
+
+
 def money(x: float) -> str:
     return f"${x / 1e6:,.2f}M" if abs(x) >= 1e6 else f"${x / 1e3:,.0f}k"
 
@@ -395,7 +401,7 @@ def account_tab(
         st.subheader("Why")
         for d in row["risk_drivers"]:
             src = f", from {d['source']}" if d.get("source") else ""
-            st.markdown(f"- **{d['label']}**: {d['value']}  (+{d['effect']:.2f} log-odds{src})")
+            st.markdown(f"- **{d['label']}**: {d['value']}  ({push_label(d['effect'])}{src})")
         for al in row["alerts"]:
             src = f" _(from {al['source']})_" if al.get("source") else ""
             st.markdown(f"- :red[{al['severity']}] {al['message']}{src}")

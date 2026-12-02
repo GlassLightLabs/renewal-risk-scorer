@@ -54,7 +54,7 @@ export ZENDESK_EMAIL=admin@acme.com ZENDESK_API_TOKEN=...
 renewal-risk sources list                                    # what's installed
 renewal-risk sources test --sources sources.yaml             # check settings and credentials
 renewal-risk score book.csv --model model.json --sources sources.yaml
-renewal-risk demo --profile saas --sources examples/sources.demo.yaml   # simulated Zendesk, no account needed
+renewal-risk demo --profile saas                             # all five simulated, no account needed
 ```
 
 The four export-based add-ons need no credentials at all. `examples/sources.exports.yaml` points them at synthetic sample exports that match the accounts in `examples/salesforce_report.csv`:
@@ -62,7 +62,7 @@ The four export-based add-ons need no credentials at all. `examples/sources.expo
 ```bash
 renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.yaml \
   --as-of 2026-12-01 --sources examples/sources.exports.yaml
-renewal-risk demo --profile saas --sources examples/sources.demo.yaml   # all five simulated
+renewal-risk demo --profile saas --no-add-ons                # the same demo without any add-on
 ```
 
 `score`, `inspect` and `demo` print one line per add-on (accounts matched, records read) and any notes, and `score` and `demo` repeat them under Data quality in `report.md`, with field coverage measured after the add-ons ran. An add-on that fails is reported and skipped: scoring always finishes.

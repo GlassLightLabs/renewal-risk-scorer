@@ -559,7 +559,6 @@ def score(
     out["scorecard_gaps"] = gaps
     out["alerts"] = alerts
     out["alert_count"] = sc.alerts.map(len)
-    out["top_reason"] = [_headline(d, a) for d, a in zip(out["risk_drivers"], out["alerts"], strict=True)]
 
     pb = playbook or default_playbook()
     plays = [
@@ -576,6 +575,13 @@ def score(
     ]
     for col, key in PLAY_COLUMNS.items():
         out[col] = [pl[key] for pl in plays]
+    # The headline reason is the one the play answers, so "why" and "what to do" read as one story.
+    out["top_reason"] = [
+        _headline(d, a, pid, ds)
+        for d, a, pid, ds in zip(
+            out["risk_drivers"], out["alerts"], out["play_id"], out["expected_downsell"], strict=True
+        )
+    ]
 
     out = out.sort_values(["priority_arr", "expected_arr_loss"], ascending=False).reset_index(drop=True)
     out.insert(0, "rank", np.arange(1, len(out) + 1))
@@ -642,7 +648,26 @@ def alert_fields(config: ScorecardConfig) -> dict[str, tuple[str, ...]]:
     return {a.id: tuple(f for f, _, _ in a.when if f != "days_to_renewal") for a in config.alerts}
 
 
-def _headline(drivers: list[dict[str, Any]], alerts: list[dict[str, str]]) -> str:
+def _headline(
+    drivers: list[dict[str, Any]],
+    alerts: list[dict[str, str]],
+    play_id: str = "",
+    downsell: float = 0.0,
+) -> str:
+    """The account's one-line reason: the signal its play was chosen for, else its strongest signal."""
+    kind, _, key = play_id.partition(":")
+    if kind == "alert":
+        hit = [a for a in alerts if a.get("id") == key]
+        if hit:
+            return with_source(hit[0]["message"], hit[0])
+    if kind == "special" and key == "watermelon":
+        return "Green on the scorecard, but the model sees risk the scorecard is missing"
+    if kind == "special" and key == "downsell":
+        return f"Likely downsell: about {fmt_money(downsell)} of this renewal could shrink even if the account stays"
+    if kind == "group":
+        for d in drivers:
+            if d.get("group") == key:
+                return with_source(f"{d['label']}: {d['value']}", d)
     high = [a for a in alerts if a["severity"] == "high"]
     if high:
         return with_source(high[0]["message"], high[0])

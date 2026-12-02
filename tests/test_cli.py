@@ -98,3 +98,22 @@ def test_evaluate_on_a_history_file(tmp_path, capsys):
     assert main(["evaluate", str(f), "--profile", "saas", "--as-of", "2026-12-01", "--out", str(out)]) == 0
     assert "How accurate is it?" in out.read_text()
     assert "ROC AUC" in capsys.readouterr().out
+
+
+def test_demo_runs_the_simulated_add_ons_like_the_app(tmp_path, capsys):
+    args = ["demo", "--profile", "saas", "--history", "1200", "--book", "120", "--as-of", "2026-12-01"]
+    assert main([*args, "--out", str(tmp_path / "on")]) == 0
+    out = capsys.readouterr().out
+    assert "Zendesk: matched" in out and "simulated demo data" in out
+    assert main([*args, "--no-add-ons", "--out", str(tmp_path / "off")]) == 0
+    assert "Zendesk: matched" not in capsys.readouterr().out
+
+
+def test_clip_cuts_at_a_word_boundary():
+    from renewal_risk.cli import _clip
+
+    assert _clip("short", 10) == "short"
+    clipped = _clip("Pilot with under 40% of usage in production; it ends without a business case", 40)
+    assert (
+        len(clipped) <= 40 and clipped.endswith("…") and clipped[:-1] in "Pilot with under 40% of usage in production"
+    )
