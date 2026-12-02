@@ -68,3 +68,10 @@ def test_previous_run_upload_shows_what_changed(tmp_path) -> None:
     assert not at.exception, at.exception
     # Without an upload the app shows no comparison.
     assert not any(s.value == "What changed since the last run" for s in at.subheader)
+
+
+def test_account_detail_offers_a_qbr() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any(s.value == "QBR" for s in at.subheader), "expected the QBR panel on the account tab"

@@ -26,9 +26,10 @@ from renewal_risk.ingest import ingest
 from renewal_risk.model import RiskModel, train
 from renewal_risk.narrate import narrate_one
 from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, score
+from renewal_risk.qbr import QbrError, build_qbr, prep_markdown, qbr_html, qbr_markdown, validate_history
 from renewal_risk.report import accounts_table, markdown_report
 from renewal_risk.sources import DataSource, SourceError, SourceRun, apply_sources, discover
-from renewal_risk.synth import generate_book, generate_history
+from renewal_risk.synth import generate_book, generate_history, generate_quarterly_history
 from renewal_risk.worklists import worklists_markdown
 
 st.set_page_config(page_title="Renewal Risk Scorer", layout="wide")
@@ -340,7 +341,28 @@ def plays_panel(plays: list[dict]) -> None:
     st.caption("Accounts above the low tier. Each account's tier sets how hard to run its play.")
 
 
-def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
+def qbr_panel(r: ScoreResult, book: pd.DataFrame, account_id: str, history: pd.DataFrame | None, demo: bool) -> None:
+    st.subheader("QBR")
+    st.caption(
+        "A ready-to-present quarterly business review for this account, plus an internal prep sheet. The deck "
+        "shows only customer-friendly measures; risk, alerts and the play stay in the prep sheet."
+    )
+    try:
+        q = build_qbr(r, book, account_id, history=history, note="Prepared from synthetic sample data" if demo else "")
+    except QbrError as exc:
+        st.error(f"Couldn't build the QBR: {exc}")
+        return
+    slug = q.slug
+    st.download_button("Download QBR deck (HTML, print to PDF)", qbr_html(q), f"{slug}_qbr.html", mime="text/html")
+    st.download_button("Download QBR deck (Markdown)", qbr_markdown(q), f"{slug}_qbr.md")
+    st.download_button("Download prep sheet (internal)", prep_markdown(q), f"{slug}_prep.md")
+    if q.opportunities:
+        st.caption("The deck raises: " + ", ".join(m["label"] for m in q.opportunities))
+
+
+def account_tab(
+    r: ScoreResult, book: pd.DataFrame, run: SourceRun, history: pd.DataFrame | None = None, demo: bool = False
+) -> None:
     a = r.accounts
     labels = (a["rank"].astype(str) + ". " + a["account_name"].fillna(a["account_id"])).tolist()
     pick = st.selectbox("Account", range(len(a)), format_func=lambda i: labels[i])
@@ -395,6 +417,7 @@ def account_tab(r: ScoreResult, book: pd.DataFrame, run: SourceRun) -> None:
             if brief.get("done_when"):
                 st.markdown(f"**Done when:** {brief['done_when']}")
             st.caption(f"Source: {brief.get('source')}" + (f" ({brief['note']})" if brief.get("note") else ""))
+        qbr_panel(r, book, str(row["account_id"]), history, demo)
 
 
 def changes_panel(ch: dict) -> None:
@@ -517,6 +540,21 @@ def main() -> None:
         except Exception as exc:  # a bad upload should never stop the app
             st.sidebar.error(f"Couldn't use that file: {exc}")
             previous = None
+    history = None
+    if source == "Synthetic demo":
+        history = generate_quarterly_history(book, profile=profile, as_of=as_of)
+    else:
+        hist_q = st.sidebar.file_uploader(
+            "Quarterly history for QBRs (CSV, optional)",
+            type="csv",
+            key="quarterly_history",
+            help="Columns: account_id, quarter (2026-Q3), metric, value. Adds a four-quarter trend to each QBR.",
+        )
+        if hist_q is not None:
+            try:
+                history = validate_history(pd.read_csv(hist_q))
+            except Exception as exc:  # a bad upload should never stop the app
+                st.sidebar.error(f"Couldn't use that history file: {exc}")
     result = score(
         book,
         load_config(profile),
@@ -542,7 +580,7 @@ def main() -> None:
     with tabs[0]:
         priority_tab(result)
     with tabs[1]:
-        account_tab(result, book, run)
+        account_tab(result, book, run, history, demo=source == "Synthetic demo")
     with tabs[2]:
         portfolio_tab(result)
     with tabs[3]:
