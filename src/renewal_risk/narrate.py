@@ -3,7 +3,9 @@
 Each at-risk account gets a short brief a CSM or renewals rep can act on: a headline, why it is at risk, a
 save plan with owners and dates, and a talk track for the next customer call. Claude only sees the facts the
 scorer computed (scores, drivers, alerts, the rule-based play), is told to use nothing else, and returns
-JSON that is validated against a schema.
+JSON that is validated against a schema. Every dollar amount, percentage and count in Claude's brief is
+then checked against those facts (:func:`unsupported_figures`); a brief that uses a number the data doesn't
+hold is replaced by the rules-based brief, with a note naming the figure.
 
 Without an API key, or if a call fails, every account still gets a deterministic narrative built from the
 same facts and the rule-based play, so the tool never depends on the API to be useful.
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Iterable
 from typing import Any
 
@@ -21,12 +24,21 @@ import pandas as pd
 from .provenance import with_source
 
 MODEL = "claude-opus-5-5"
+MODEL_ENV = "RENEWAL_RISK_CLAUDE_MODEL"
+
+
+def default_model() -> str:
+    """The Claude model for briefs: ``RENEWAL_RISK_CLAUDE_MODEL`` if set, else :data:`MODEL`."""
+    return os.environ.get(MODEL_ENV, "").strip() or MODEL
+
 
 SYSTEM_PROMPT = """You are a senior customer success and renewals strategist at a B2B technology company.
 You write short, specific account briefs for CSMs and renewals reps from scored account data.
 
 Rules:
 - Use only the facts in the account JSON. Never invent numbers, names, dates, products or events.
+- Write numbers as they appear in the facts (rounding is fine). Don't work out new ones: no sums, differences,
+  ratios or per-seat math. Every figure in the brief is checked against the facts.
 - Lead with what matters most for the renewal and what to do about it.
 - Tie every risk to a fact from the data (a driver, an alert or a score) and every action to a risk.
 - When a fact has a source, name it the first time you use that fact, for example "NPS of 6, from ChurnZero".
@@ -170,6 +182,72 @@ def fallback_narrative(row: pd.Series) -> dict[str, Any]:
     return out
 
 
+# A figure in prose: an optional $, a number with optional thousands commas and decimals, an optional k/M/B
+# scale, an optional %. Durations ("within 30 days", "2 weeks") are plan timing the prompt asks for, so a
+# number followed by a time unit is not checked.
+_FIGURE = re.compile(
+    r"(?<![\w.])(\$)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?!\d|,\d)\s?([kKmMbB](?![a-zA-Z]))?(\s?%)?"
+    r"(?!\s?(?:-\s?)?(?:days?|weeks?|months?|quarters?|years?|hours?|minutes?|mins?|business days)\b)"
+)
+_SCALE = {"k": 1e3, "m": 1e6, "b": 1e9}
+
+
+def _figures(text: str) -> list[tuple[str, float, float, bool, bool]]:
+    """(as written, value, rounding, is money, is percent) for each figure in ``text``.
+
+    Rounding is half a unit of the last digit written, so "$1.0M" covers $950k to $1.05M and "$289k" covers
+    $288.5k to $289.5k.
+    """
+    out = []
+    for m in _FIGURE.finditer(text):
+        dollar, whole, frac, scale, pct = m.groups()
+        factor = _SCALE[scale.lower()] if scale else 1.0
+        value = float(whole.replace(",", "") + (frac or "")) * factor
+        rounding = 0.5 * 10 ** -(len(frac) - 1 if frac else 0) * factor
+        out.append((m.group(0).strip(), value, rounding, bool(dollar) or bool(scale), bool(pct)))
+    return out
+
+
+def _fact_numbers(facts: Any, key: str = "") -> list[float]:
+    """Every number the facts hold, as the brief might write it (probabilities also as percentages)."""
+    if isinstance(facts, dict):
+        return [x for k, v in facts.items() for x in _fact_numbers(v, str(k))]
+    if isinstance(facts, (list, tuple)):
+        return [x for v in facts for x in _fact_numbers(v, key)]
+    if isinstance(facts, bool) or facts is None:
+        return []
+    if isinstance(facts, (int, float)):
+        v = float(facts)
+        return [v, round(v * 100, 1)] if key.endswith("probability") and 0 <= v <= 1 else [v]
+    return [value for _, value, _, _, _ in _figures(str(facts))]
+
+
+def _matches(value: float, rounding: float, known: list[float], *, pct: bool) -> bool:
+    """Whether a written figure is one of the facts, allowing for how it was rounded ("$1.03M", "88%")."""
+    slack = 1.0 if pct else 0.0  # a probability of 0.875 may be written 87% or 88%
+    return any(abs(value - k) <= rounding + slack + 0.01 * abs(k) * (not pct) for k in known)
+
+
+def unsupported_figures(brief: dict[str, Any], facts: dict[str, Any]) -> list[str]:
+    """Figures in the brief that none of the facts support, as written. Single digits are not checked.
+
+    A figure matches a fact within the rounding it was written with plus 1% ("$1.03M" and "$1.0M" both match
+    1,033,413), and a percentage within a point. A figure the model made up, or took from somewhere other
+    than the facts it was given, shows up here.
+    """
+    known = _fact_numbers(facts)
+    texts = [brief.get("headline", ""), *brief.get("why_at_risk", []), brief.get("talk_track", "")]
+    texts += [f"{s.get('action', '')} {s.get('when', '')}" for s in brief.get("save_plan", [])]
+    bad: list[str] = []
+    for text in texts:
+        for written, value, rounding, money, pct in _figures(str(text)):
+            if not money and not pct and value < 10:
+                continue
+            if not _matches(value, rounding, known, pct=pct) and written not in bad:
+                bad.append(written)
+    return bad
+
+
 def _client() -> Any | None:
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return None
@@ -180,11 +258,13 @@ def _client() -> Any | None:
     return anthropic.Anthropic()
 
 
-def narrate_one(row: pd.Series, client: Any | None = None, *, model: str = MODEL) -> dict[str, Any]:
+def narrate_one(row: pd.Series, client: Any | None = None, *, model: str | None = None) -> dict[str, Any]:
     """Claude-written brief for one account, or the rules-based fallback."""
+    model = model or default_model()
     client = client if client is not None else _client()
     if client is None:
         return fallback_narrative(row)
+    facts = account_facts(row)
     try:
         response = client.messages.create(
             model=model,
@@ -193,8 +273,7 @@ def narrate_one(row: pd.Series, client: Any | None = None, *, model: str = MODEL
             messages=[
                 {
                     "role": "user",
-                    "content": "Write the account brief for this account.\n\n"
-                    + json.dumps(account_facts(row), default=str),
+                    "content": "Write the account brief for this account.\n\n" + json.dumps(facts, default=str),
                 }
             ],
             output_config={"effort": "medium", "format": {"type": "json_schema", "schema": NARRATIVE_SCHEMA}},
@@ -203,6 +282,10 @@ def narrate_one(row: pd.Series, client: Any | None = None, *, model: str = MODEL
             return fallback_narrative(row) | {"note": "model declined; rules-based brief used"}
         text = next(b.text for b in response.content if getattr(b, "type", None) == "text")
         data = json.loads(text)
+        bad = unsupported_figures(data, facts)
+        if bad:
+            note = f"Claude's brief used figures not in the data ({', '.join(bad[:3])}); rules-based brief used"
+            return fallback_narrative(row) | {"note": note}
         done = row.get("play_exit_criteria")
         # The definition of done comes from the playbook word for word, not from the model.
         return {**data, **({"done_when": done} if done else {}), "source": model}
@@ -211,7 +294,7 @@ def narrate_one(row: pd.Series, client: Any | None = None, *, model: str = MODEL
 
 
 def narrate(
-    accounts: pd.DataFrame, *, top: int = 10, client: Any | None = None, model: str = MODEL
+    accounts: pd.DataFrame, *, top: int = 10, client: Any | None = None, model: str | None = None
 ) -> list[dict[str, Any]]:
     """Briefs for the top ``top`` accounts by priority."""
     client = client if client is not None else _client()
