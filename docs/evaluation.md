@@ -6,13 +6,13 @@ Each profile is backtested the way it would be used: trained on earlier renewals
 
 | Profile | ROC AUC: scorecard → scorer | Top-10% lift | Churned ARR in top 20% | Watermelon churn vs other green | Actual GRR vs forecast |
 |---|---|---|---|---|---|
-| AI products (credits, tokens, hybrid plans) | 0.924 → **0.939** | 5.3× | 83% | too few to judge (11 flagged) | 84.8% (inside range) |
-| Consumption and compute services | 0.907 → **0.920** | 5.7× | 63% | too few to judge (3 flagged) | 89.8% (inside range) |
-| Hardware and support contracts | 0.925 → **0.943** | 6.0× | 78% | too few to judge (3 flagged) | 88.5% (inside range) |
-| Seat-based SaaS | 0.876 → **0.898** | 5.3× | 83% | too few to judge (1 flagged) | 86.4% (inside range) |
-| Professional and managed services | 0.885 → **0.905** | 6.0× | 84% | too few to judge (19 flagged) | 91.8% (outside range) |
+| AI products (credits, tokens, hybrid plans) | 0.924 → **0.939** | 5.3× | 92% | too few to judge (11 flagged) | 84.8% (inside range) |
+| Consumption and compute services | 0.907 → **0.920** | 5.7× | 93% | too few to judge (3 flagged) | 89.8% (inside range) |
+| Hardware and support contracts | 0.925 → **0.943** | 6.0× | 90% | too few to judge (3 flagged) | 88.5% (inside range) |
+| Seat-based SaaS | 0.876 → **0.898** | 5.3× | 93% | too few to judge (1 flagged) | 86.4% (inside range) |
+| Professional and managed services | 0.885 → **0.905** | 6.0× | 85% | too few to judge (19 flagged) | 91.8% (outside range) |
 
-How to read it: ROC AUC is how often a churned account ranks above a renewed one (0.5 is a coin flip). Lift is how much more often the riskiest tenth churns than average. The watermelon column compares green accounts the scorer flagged with the green accounts it didn't.
+How to read it: ROC AUC is how often a churned account ranks above a renewed one (0.5 is a coin flip). Lift is how much more often the riskiest tenth churns than average. Churned ARR in top 20% ranks accounts by churn probability times ARR, the order the scorer works in, and reports the share of lost ARR in the first fifth. The watermelon column compares green accounts the scorer flagged with the green accounts it didn't.
 
 ## AI products (credits, tokens, hybrid plans)
 
@@ -20,9 +20,9 @@ Trained on 3,000 renewals (2023-12-04 to 2026-02-04). Tested on the next 1,000 (
 
 | Method | ROC AUC | PR AUC | Brier | Top-10% lift | Churned ARR in top 20% |
 |---|---|---|---|---|---|
-| Scorecard alone (rules, as most CS platforms score) | 0.924 | 0.717 | 0.0963 | 4.90 | 82% |
-| Model alone | 0.940 | 0.768 | 0.0657 | 5.16 | 78% |
-| Model + scorecard (what the scorer uses) | 0.939 | 0.775 | 0.0656 | 5.29 | 83% |
+| Scorecard alone (rules, as most CS platforms score) | 0.924 | 0.717 | 0.0963 | 4.90 | 86% |
+| Model alone | 0.940 | 0.768 | 0.0657 | 5.16 | 91% |
+| Model + scorecard (what the scorer uses) | 0.939 | 0.775 | 0.0656 | 5.29 | 92% |
 | Everyone at the historical churn rate | 0.500 | n/a | 0.1310 | 1.00 | 20% |
 
 **Calibration** (accounts split into fifths by predicted risk):
@@ -49,9 +49,9 @@ Trained on 3,000 renewals (2023-12-03 to 2026-01-30). Tested on the next 1,000 (
 
 | Method | ROC AUC | PR AUC | Brier | Top-10% lift | Churned ARR in top 20% |
 |---|---|---|---|---|---|
-| Scorecard alone (rules, as most CS platforms score) | 0.907 | 0.596 | 0.0618 | 5.53 | 79% |
-| Model alone | 0.920 | 0.664 | 0.0568 | 5.63 | 60% |
-| Model + scorecard (what the scorer uses) | 0.920 | 0.672 | 0.0562 | 5.73 | 63% |
+| Scorecard alone (rules, as most CS platforms score) | 0.907 | 0.596 | 0.0618 | 5.53 | 90% |
+| Model alone | 0.920 | 0.664 | 0.0568 | 5.63 | 92% |
+| Model + scorecard (what the scorer uses) | 0.920 | 0.672 | 0.0562 | 5.73 | 93% |
 | Everyone at the historical churn rate | 0.500 | n/a | 0.0925 | 1.00 | 20% |
 
 **Calibration** (accounts split into fifths by predicted risk):
@@ -78,9 +78,9 @@ Trained on 3,000 renewals (2023-12-03 to 2026-02-10). Tested on the next 1,000 (
 
 | Method | ROC AUC | PR AUC | Brier | Top-10% lift | Churned ARR in top 20% |
 |---|---|---|---|---|---|
-| Scorecard alone (rules, as most CS platforms score) | 0.925 | 0.666 | 0.0706 | 5.88 | 90% |
-| Model alone | 0.939 | 0.719 | 0.0582 | 6.05 | 61% |
-| Model + scorecard (what the scorer uses) | 0.943 | 0.729 | 0.0579 | 6.05 | 78% |
+| Scorecard alone (rules, as most CS platforms score) | 0.925 | 0.666 | 0.0706 | 5.88 | 82% |
+| Model alone | 0.939 | 0.719 | 0.0582 | 6.05 | 92% |
+| Model + scorecard (what the scorer uses) | 0.943 | 0.729 | 0.0579 | 6.05 | 90% |
 | Everyone at the historical churn rate | 0.500 | n/a | 0.1054 | 1.00 | 20% |
 
 **Calibration** (accounts split into fifths by predicted risk):
@@ -107,9 +107,9 @@ Trained on 3,000 renewals (2023-12-03 to 2026-02-10). Tested on the next 1,000 (
 
 | Method | ROC AUC | PR AUC | Brier | Top-10% lift | Churned ARR in top 20% |
 |---|---|---|---|---|---|
-| Scorecard alone (rules, as most CS platforms score) | 0.876 | 0.434 | 0.0725 | 4.70 | 79% |
-| Model alone | 0.897 | 0.546 | 0.0619 | 5.40 | 82% |
-| Model + scorecard (what the scorer uses) | 0.898 | 0.534 | 0.0627 | 5.30 | 83% |
+| Scorecard alone (rules, as most CS platforms score) | 0.876 | 0.434 | 0.0725 | 4.70 | 91% |
+| Model alone | 0.897 | 0.546 | 0.0619 | 5.40 | 94% |
+| Model + scorecard (what the scorer uses) | 0.898 | 0.534 | 0.0627 | 5.30 | 93% |
 | Everyone at the historical churn rate | 0.500 | n/a | 0.0900 | 1.00 | 20% |
 
 **Calibration** (accounts split into fifths by predicted risk):
@@ -136,9 +136,9 @@ Trained on 3,000 renewals (2023-12-03 to 2026-02-08). Tested on the next 1,000 (
 
 | Method | ROC AUC | PR AUC | Brier | Top-10% lift | Churned ARR in top 20% |
 |---|---|---|---|---|---|
-| Scorecard alone (rules, as most CS platforms score) | 0.885 | 0.516 | 0.0643 | 5.39 | 83% |
-| Model alone | 0.907 | 0.596 | 0.0531 | 6.29 | 88% |
-| Model + scorecard (what the scorer uses) | 0.905 | 0.576 | 0.0540 | 5.96 | 84% |
+| Scorecard alone (rules, as most CS platforms score) | 0.885 | 0.516 | 0.0643 | 5.39 | 80% |
+| Model alone | 0.907 | 0.596 | 0.0531 | 6.29 | 85% |
+| Model + scorecard (what the scorer uses) | 0.905 | 0.576 | 0.0540 | 5.96 | 85% |
 | Everyone at the historical churn rate | 0.500 | n/a | 0.0811 | 1.00 | 20% |
 
 **Calibration** (accounts split into fifths by predicted risk):

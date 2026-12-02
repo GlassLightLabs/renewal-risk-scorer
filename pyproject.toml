@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "renewal-risk-scorer"
 version = "0.1.0"
-description = "Rank renewal risk across a SaaS book of business: a transparent health scorecard, a calibrated ML model with reason codes, a GRR forecast, and save plays."
+description = "Explainable renewal risk scoring for CS and renewals teams: a transparent health scorecard, a calibrated churn and downsell model with reasons, a GRR forecast, plays and QBRs. Profiles for AI usage-based, SaaS, consumption, hardware and services."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"

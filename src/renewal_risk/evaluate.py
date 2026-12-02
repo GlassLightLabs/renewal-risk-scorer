@@ -5,7 +5,8 @@ earlier renewals in a history file, score the later renewals the model never saw
 happened. It checks the four claims the scorer makes:
 
 1. **Ranking.** Do the riskiest accounts churn most? (ROC AUC, PR AUC, lift in the top 10%, share of churned
-   ARR in the top 20%), against the scorecard alone, which is how most CS platforms score health.
+   ARR in the 20% of accounts with the highest expected churned ARR), against the scorecard alone, which is how
+   most CS platforms score health.
 2. **Calibration.** When it says 30%, do about 30% churn? (Brier score and a predicted-vs-actual table.)
 3. **Watermelons.** Do green accounts it flags really churn more than other green accounts?
 4. **The GRR forecast.** Does actual gross revenue retention land inside the P10 to P90 range?
@@ -193,7 +194,9 @@ def to_markdown(results: list[Backtest], *, title: str = "How accurate is it?", 
         *[summary_row(b) for b in results],
         "",
         "How to read it: ROC AUC is how often a churned account ranks above a renewed one (0.5 is a coin flip). "
-        "Lift is how much more often the riskiest tenth churns than average. The watermelon column compares green "
+        "Lift is how much more often the riskiest tenth churns than average. Churned ARR in top 20% ranks accounts by "
+        "churn probability times ARR, the order the scorer works in, and reports the share of lost ARR in the first "
+        "fifth. The watermelon column compares green "
         "accounts the scorer flagged with the green accounts it didn't.",
         "",
     ]

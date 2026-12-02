@@ -2,7 +2,59 @@
 
 **Find the renewals you're about to lose, know why, and know what to do this week.** Built first for AI companies, whose renewals break in ways classic SaaS health scores miss, with profiles for seat-based SaaS, consumption and compute, hardware and services too.
 
-Feed it a Salesforce or Gainsight export of open renewals. It returns every account ranked by dollars at risk and how soon it renews, with:
+Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, and builds the QBR deck. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
+
+Built by [Peter Inglehart](https://www.linkedin.com/in/peter-i-059a57190/) at GlassLight Labs, from 9+ years in enterprise renewals and customer success. I also build [renewals dashboards](https://www.upwork.com/services/product/2115172707765207465), [renewal playbooks](https://www.upwork.com/services/product/2115171681721008553) and [AI account summaries](https://www.upwork.com/services/product/2115173762599004801) for renewal teams.
+
+[Quick start](#quick-start) · [What you get](#what-you-get) · [Why another churn tool](#why-another-churn-tool) · [How a rep uses it](#how-a-rep-uses-it) · [Accuracy](#results-on-synthetic-data) · [How it works](#how-it-works)
+
+> All numbers in this README come from the bundled synthetic data. They show the method works end to end. Train on your own history before trusting the accuracy.
+
+## Quick start
+
+```bash
+git clone https://github.com/GlassLightLabs/renewal-risk-scorer && cd renewal-risk-scorer
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[app,dev]"
+
+renewal-risk demo                         # AI profile, five add-ons simulated: train, score, write demo_out/report.md
+streamlit run app/streamlit_app.py        # the app, on synthetic data by default
+```
+
+Install takes under a minute and the demo about 10 seconds. The app and `renewal-risk demo` score the same synthetic book with the same simulated add-ons, so their numbers match. Sample output (AI profile, as of 2026-12-01):
+
+```
+                        ROC AUC   PR AUC    Brier  Lift@10%  ARR@20%
+Scorecard alone           0.911    0.712   0.1043      4.70      82%
+Model alone               0.923    0.762   0.0716      5.01      88%
+Model + scorecard         0.925    0.769   0.0705      5.04      88%
+ChurnZero: matched 565 of 600 accounts, 570 ChurnZero accounts read, ChurnZero records with no matching account: 5 (simulated demo data)
+HubSpot: matched 564 of 600 accounts, 1,415 companies and deals read, HubSpot companies with no matching account: 2 (simulated demo data)
+Jira: matched 369 of 600 accounts, 955 issues read, customers named in Jira with no matching account: 4 (simulated demo data)
+Pendo: matched 540 of 600 accounts, 547 Pendo accounts read, Pendo records with no matching account: 7 (simulated demo data)
+Zendesk: matched 579 of 600 accounts, 17,503 tickets read, organizations with no matching account: 3 (simulated demo data)
+
+This week
+  Forecast: expected GRR 87.8% on 316 renewals in the next 180 days (84.8% in a bad quarter), about $9.28M lost.
+  Most at risk: Oakmont Supply ($1.03M expected loss), Copperline Cloudworks ($289k) and Stonebridge Labs ($273k).
+  Needs a plan now: 110 renewals inside 90 days sit above the low tier, $36.20M ARR with $4.79M expected loss, 22 already overdue.
+
+AI products (credits, tokens, hybrid plans): 600 accounts, $139,469,100 ARR, expected ARR loss $15,775,005
+Tiers: critical 34, high 46, watch 279, low 241 | watermelons 14 | overdue 35
+Watch by renewal window: inside 90 days 77, 91 to 180 days 66, after 180 days 136
+GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
+
+  #  Act by     Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why
+  1  now        Oakmont Supply                 1,154,800   167    88%      42%   1,033,413  critical Pilot with under 40% of usage in production; it ends without a…
+  2  now        Copperline Cloudworks          1,340,700     8    13%      38%     289,494  watch    Invoice 60+ days past due (from CRM export)
+  3  now        Stonebridge Labs                 391,000    44    66%      44%     273,298  critical Three or more P1 tickets or escalations in the last 90 days (from…
+```
+
+**ARR@20%** is the share of churned ARR caught in the fifth of accounts with the highest expected loss, the order the list is worked in. Ranked by churn probability alone, the scorecard and the model are close (66% and 64%); weighting each account by its dollars is where the model pulls ahead.
+
+## What you get
+
+What the scorer returns:
 
 - a **health scorecard** CS teams can read and tune (Gainsight-style weighted measures and groups),
 - a **calibrated churn and downsell model** trained on your renewal history, with plain-English reason codes for every account,
@@ -14,13 +66,9 @@ Feed it a Salesforce or Gainsight export of open renewals. It returns every acco
 - a **QBR builder**: a ready-to-present quarterly business review deck for any account (HTML to present or print, and Markdown), with only customer-friendly measures on the slides, plus an internal prep sheet with the risk, the play and the questions to ask,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
-It runs as a Streamlit app for reps and leaders, and as a CLI for RevOps and scheduled runs.
-
-> All numbers in this README come from the bundled synthetic data. They show the method works end to end. Train on your own history before trusting the accuracy.
-
 ## Why another churn tool
 
-Most open-source churn projects predict whether a subscriber cancels, from event logs, as a single number. Renewal teams need something else: which contracts, in dollars, by renewal date, for what reason, and what to do about it. No public project we found models the things that decide AI renewals:
+Most open-source churn projects predict whether a subscriber cancels, from event logs, as a single number. Renewal teams need something else: which contracts, in dollars, by renewal date, for what reason, and what to do about it. No public project I found models the things that decide AI renewals:
 
 | AI renewal risk | What the scorer does |
 |---|---|
@@ -31,41 +79,6 @@ Most open-source churn projects predict whether a subscriber cancels, from event
 | **Weak, commitment-driven retention.** Median GRR for AI-native companies was 40%, but 70% on plans over $250 a month ([ChartMogul and Kyle Poyar, Dec 2025](https://chartmogul.com/reports/saas-retention-the-ai-churn-wave/)). | Weights commitment and depth of embedding, forecasts GRR as a range, not a point, and splits it by monthly spend against the same benchmark. |
 
 Beyond AI, three things are uncommon in public tools: the scorecard and the model are **reconciled** rather than competing (a logistic stack of both, plus watermelons where they disagree), risk is **dollarized and time-weighted** (expected ARR loss × renewal urgency), and every score comes with its **reasons and a play**.
-
-## Quick start
-
-```bash
-git clone https://github.com/GlassLightLabs/renewal-risk-scorer && cd renewal-risk-scorer
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[app,dev]"
-
-renewal-risk demo                         # AI profile: generate, train, score, write demo_out/report.md
-streamlit run app/streamlit_app.py        # the app, on synthetic data by default
-```
-
-The demo takes about 10 seconds. Sample output (AI profile, as of 2026-12-01):
-
-```
-                        ROC AUC   PR AUC    Brier  Lift@10%  ARR@20%
-Scorecard alone           0.911    0.712   0.1043      4.70      66%
-Model alone               0.923    0.762   0.0716      5.01      64%
-Model + scorecard         0.925    0.769   0.0705      5.04      64%
-
-This week
-  Forecast: expected GRR 87.6% on 316 renewals in the next 180 days (84.7% in a bad quarter), about $9.41M lost.
-  Most at risk: Oakmont Supply ($1.04M expected loss), Stonebridge Labs ($290k) and Copperline Cloudworks ($280k).
-  Needs a plan now: 110 renewals inside 90 days sit above the low tier, $35.81M ARR with $4.87M expected loss, 21 already overdue.
-
-AI products (credits, tokens, hybrid plans): 600 accounts, $139,469,100 ARR, expected ARR loss $15,996,151
-Tiers: critical 34, high 48, watch 277, low 241 | watermelons 13 | overdue 35
-Watch by renewal window: inside 90 days 76, 91 to 180 days 64, after 180 days 137
-GRR forecast (316 renewals): expected 87.6%, P10 84.7% to P90 90.4%
-
-  #  Act by     Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why
-  1  now        Oakmont Supply                 1,154,800   167    89%      42%   1,037,908  critical Pilot with under 40% of usage in production; it ends without a busines
-  2  now        Stonebridge Labs                 391,000    44    70%      46%     289,634  critical Three or more P1 tickets or escalations in the last 90 days
-  3  now        Copperline Cloudworks          1,340,700     8    12%      37%     280,279  watch    Invoice 60+ days past due
-```
 
 ## How a rep uses it
 
@@ -124,7 +137,7 @@ and in its prep sheet: "Your main contact changed in the last 90 days. Confirm w
 
 ## Data add-ons
 
-A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The synthetic demo has simulated versions of all five switched on, so you can see them without any account. On the command line:
+A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The demo, in the app and from `renewal-risk demo`, runs simulated versions of all five, so you can see them without any account (`--no-add-ons` turns them off). On the command line:
 
 ```bash
 renewal-risk sources test --sources examples/sources.yaml
@@ -167,6 +180,8 @@ Five-fold out-of-fold evaluation on 4,000 synthetic past renewals per profile.
 | Professional services | 0.864 / 0.873 / **0.876** | 0.074 / **0.064** |
 
 The model adds the most where interactions matter (hardware fleets, AI burn) and the least where the scorecard already captures the story. The stack keeps the scorecard's transparency and the model's calibration: Brier score, which measures whether a 30% probability really means 30%, improves on every profile.
+
+**Why these numbers are high, and what to expect on yours.** The synthetic generator draws each outcome from the same kinds of signals the model reads, plus noise and random shocks. Real books also churn for reasons no export records, such as a reorganization, a new CFO or a budget freeze, so expect noticeably lower accuracy on your own history. Judge it the way the backtest below does: against the health score you use today, on renewals the model never saw.
 
 **Backtest.** Cross-validation can flatter a model, so `renewal-risk evaluate` also trains on the earlier 75% of renewals and scores the later 25% it never saw, the way it would be used. It reports ranking against the scorecard alone, calibration, churn by health band, whether flagged watermelons really churned more than other green accounts, and whether actual GRR landed inside the forecast range. The full synthetic report, including where it falls short (one profile's GRR landed outside its range, and no profile flags enough watermelons to judge them on a 1,000-renewal test set), is in [docs/evaluation.md](docs/evaluation.md). Run it on your own history:
 
