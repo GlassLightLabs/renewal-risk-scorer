@@ -14,6 +14,7 @@ renewal-risk sources list                                show installed data add
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
 
 score, inspect and demo take --sources sources.yaml to pull add-on signals into the book before scoring.
+demo and qbr --demo run every add-on simulated unless you pass --sources or --no-add-ons, as the app does.
 """
 
 from __future__ import annotations
@@ -40,17 +41,40 @@ from .report import write_outputs
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
 
 
-def _with_sources(args: argparse.Namespace, df: Any, as_of: date | None, quality: Any = None) -> Any:
-    """Run the add-ons named in --sources and merge their signals; report what matched and what failed."""
+def simulated_sources() -> dict[str, dict[str, Any]]:
+    """Every installed add-on that can simulate, switched on with simulated data: what the app opens with."""
+    sources, _ = discover()
+    return {name: {"simulate": True} for name, cls in sorted(sources.items()) if cls.supports_simulation}
+
+
+def _with_sources(
+    args: argparse.Namespace, df: Any, as_of: date | None, quality: Any = None, *, simulate: bool = False
+) -> Any:
+    """Run the add-ons named in --sources and merge their signals; report what matched and what failed.
+
+    With ``simulate`` and no --sources file, the demo add-ons run simulated, so the demo matches the app.
+    """
     path = getattr(args, "sources", None)
-    if not path:
+    if path:
+        sources = load_sources_config(path)
+    elif simulate and not getattr(args, "no_add_ons", False):
+        sources = simulated_sources()
+    else:
         return df
-    out, run = apply_sources(df, load_sources_config(path), as_of=as_of or date.today())
+    out, run = apply_sources(df, sources, as_of=as_of or date.today())
     for line in run.lines():
         print(line)
     if quality is not None:
         run.record(quality, out)
     return out
+
+
+def _clip(text: str, width: int) -> str:
+    """Fit text to a column at a word boundary, marking the cut with an ellipsis."""
+    if len(text) <= width:
+        return text
+    cut = text[: width - 1].rsplit(" ", 1)[0].rstrip(" ,;:(")
+    return (cut or text[: width - 1]) + "…"
 
 
 def _config(args: argparse.Namespace) -> ScorecardConfig:
@@ -108,14 +132,14 @@ def _print_top(result: ScoreResult, n: int) -> None:
         + f"{'Exp. loss':>12}  {'Tier':9}Why"
     )
     for _, r in result.accounts.head(n).iterrows():
-        name = str(r.get("account_name") or r["account_id"])[:27] + ("*" if r["watermelon"] else "")
+        name = _clip(str(r.get("account_name") or r["account_id"]), 26) + ("*" if r["watermelon"] else "")
         act = act_by_label(r["act_by"], r["days_to_renewal"], s["as_of"])
         print(
             f"{r['rank']:>3}  {act:11}{name:28}{r['arr']:>12,.0f}{r['days_to_renewal']:>6.0f}"
             f"{r['churn_probability']:>7.0%}"
             + (f"{r['contraction_probability']:>9.0%}" if downsell else "")
             + f"{r['expected_arr_loss']:>12,.0f}  "
-            f"{r['risk_tier']:9}{str(r['top_reason'])[:70]}"
+            f"{r['risk_tier']:9}{_clip(str(r['top_reason']), 70)}"
         )
     if result.summary["watermelons"]:
         print("* watermelon: green on the scorecard, high risk in the model")
@@ -257,7 +281,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
     m = model.churn.metrics
     print(_metrics_table(m, model.blend.metrics if model.blend else None))
     book, report = ingest(generate_book(args.book, profile=args.profile, as_of=as_of), as_of=as_of)
-    book = _with_sources(args, book, as_of, report)
+    book = _with_sources(args, book, as_of, report, simulate=True)
     result = score(
         book,
         cfg,
@@ -310,7 +334,7 @@ def cmd_qbr(args: argparse.Namespace) -> int:
         model: RiskModel | None = train(hist, cfg)
         raw = generate_book(600, profile=args.profile, as_of=as_of)
         book, report = ingest(raw, as_of=as_of)
-        book = _with_sources(args, book, as_of, report)
+        book = _with_sources(args, book, as_of, report, simulate=True)
         history = generate_quarterly_history(book, profile=args.profile, as_of=as_of)
         Path(args.out).mkdir(parents=True, exist_ok=True)
         history.to_csv(Path(args.out) / "sample_quarterly_history.csv", index=False)
@@ -501,7 +525,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--history", type=int, default=4000)
     sp.add_argument("--book", type=int, default=600)
     sp.add_argument("--as-of")
-    sp.add_argument("--sources", help="YAML file of data add-ons (examples/sources.demo.yaml simulates Zendesk)")
+    sp.add_argument("--sources", help="YAML file of data add-ons (default: every add-on simulated, as in the app)")
+    sp.add_argument("--no-add-ons", action="store_true", help="score the synthetic book without any data add-ons")
     outputs(sp)
     sp.set_defaults(func=cmd_demo, out="demo_out")
 
@@ -527,6 +552,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--horizon-days", type=int, default=180, help=argparse.SUPPRESS)
     sp.add_argument("--out", default="qbr_out", help="output directory (default: %(default)s)")
     sp.add_argument("--demo", action="store_true", help="build sample QBRs on synthetic data")
+    sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
     sp.set_defaults(func=cmd_qbr)
 
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
