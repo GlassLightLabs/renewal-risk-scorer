@@ -1112,32 +1112,44 @@ def generate_quarterly_history(
     rows: list[dict[str, Any]] = []
     n = len(book)
     ids = book["account_id"].astype(str).to_numpy()
+    series: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    fixed: dict[str, set[int]] = {}  # quarters that come straight from the book
     for metric, cur_col, prior_col in QUARTERLY_METRICS[profile]:
         if cur_col not in book.columns:
             continue
         cur = pd.to_numeric(book[cur_col], errors="coerce").to_numpy(dtype=float)
-        if prior_col and prior_col in book.columns:
-            prior = pd.to_numeric(book[prior_col], errors="coerce").to_numpy(dtype=float)
-            growth = np.where((prior > 0) & (cur > 0), cur / np.where(prior > 0, prior, 1), 1.0)
-            growth = np.clip(growth, 0.4, 2.5)
-        else:
-            prior = None
-            growth = np.exp(rng.normal(0.02, 0.03, n))
         values: np.ndarray = np.empty((quarters, n))
         values[-1] = cur
-        for k in range(1, quarters):
-            if k == 1 and prior is not None:
-                values[-2] = prior
-                continue
-            # Earlier quarters: the same quarter-on-quarter change, damped, with some noise.
-            step = growth ** (1.0 if k == 1 else 0.6) * np.exp(rng.normal(0, 0.04, n))
-            values[-1 - k] = values[-k] / step
+        has_prior = bool(prior_col and prior_col in book.columns)
+        if has_prior:
+            prior = pd.to_numeric(book[prior_col], errors="coerce").to_numpy(dtype=float)
+            # Where the book has no earlier value, drift from today's instead of leaving a gap.
+            values[-2] = np.where(np.isnan(prior), cur / np.exp(rng.normal(0.02, 0.05, n)), prior)
+        # Earlier quarters drift gently around the one after them, so a recent change in the book
+        # reads as a change this quarter rather than a trend running all year.
+        for k in range(2 if has_prior else 1, quarters):
+            values[-1 - k] = values[-k] / np.exp(rng.normal(0.02, 0.05, n))
         if metric in _PCT_METRICS:
             noise = rng.normal(0, 0.8, (quarters, n))
             noise[-1] = 0.0
             values = np.clip(cur + noise, 0, 100).round(1)
         else:
             values = np.maximum(0, values).round(0)
+        series[metric] = (cur, values)
+        fixed[metric] = {quarters - 1, quarters - 2} if has_prior else {quarters - 1}
+    if "active_users" in series and "seats" in series:
+        # Keep active users within licensed seats (or within today's ratio, where the book already runs
+        # over), adjusting whichever of the two was generated rather than taken from the book.
+        active, seats = series["active_users"][1], series["seats"][1]
+        ratio = np.where(seats[-1] > 0, active[-1] / np.where(seats[-1] > 0, seats[-1], 1), 1.0)
+        cap = np.maximum(1.0, np.nan_to_num(ratio, nan=1.0))
+        for q in range(quarters - 1):
+            over = active[q] > seats[q] * cap
+            if q not in fixed["active_users"]:
+                active[q] = np.where(over, np.floor(seats[q] * cap), active[q])
+            elif q not in fixed["seats"]:
+                seats[q] = np.where(over, np.ceil(active[q] / cap), seats[q])
+    for metric, (cur, values) in series.items():
         for j in range(n):
             if np.isnan(cur[j]):
                 continue
