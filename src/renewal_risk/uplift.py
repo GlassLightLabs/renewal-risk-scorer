@@ -330,7 +330,7 @@ class ModelCheck:
         return model is not None and any(f.name == PLANNED_UPLIFT_FIELD for f in model.features)
 
     def risk(self, uplift: float | np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        key = float(uplift) if np.isscalar(uplift) else None
+        key = None if isinstance(uplift, np.ndarray) else float(uplift)
         if key is not None and key in self.cache:
             return self.cache[key]
         b = self.book.copy()
@@ -510,6 +510,8 @@ def plan_uplift(
         flat, p0 = (x.copy() for x in checker.expected_arr(arr, 0.0))
         at, p1 = (x.copy() for x in checker.expected_arr(arr, rec_u))
         grid = np.round(np.arange(0, cfg.max_total_pct + 1e-9, 0.5), 2)
+        new_u, cut_from = rec_u.copy(), plan["model_cut_from"].to_numpy(float).copy()
+        action, binding = plan["action"].to_numpy(object).copy(), plan["binding"].to_numpy(object).copy()
         for j in np.flatnonzero((rec_u > 0) & (at < flat)):
             best, best_e, best_p = 0.0, flat[j], p0[j]
             for g in grid[(grid > 0) & (grid < rec_u[j])][::-1]:
@@ -520,12 +522,12 @@ def plan_uplift(
             before = rec_u[j]
             if best < cfg.min_raise_pct:
                 best, best_e, best_p = 0.0, flat[j], p0[j]
-            plan.iat[j, plan.columns.get_loc("uplift_pct")] = best
+            new_u[j], cut_from[j] = best, before
             at[j], p1[j] = best_e, best_p
-            plan.iat[j, plan.columns.get_loc("model_cut_from")] = before
             if best == 0:
-                plan.iat[j, plan.columns.get_loc("action")] = HOLD
-                plan.iat[j, plan.columns.get_loc("binding")] = "model"
+                action[j], binding[j] = HOLD, "model"
+        plan["uplift_pct"], plan["model_cut_from"] = new_u, cut_from
+        plan["action"], plan["binding"] = action, binding
         plan["model_churn_flat"] = p0.round(4)
         plan["model_churn_at_uplift"] = p1.round(4)
         plan["expected_gain_vs_flat"] = (at - flat).round(0)
