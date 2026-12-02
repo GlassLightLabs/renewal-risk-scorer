@@ -17,9 +17,13 @@ def lift_at(y: np.ndarray, p: np.ndarray, frac: float) -> float:
 
 
 def arr_capture_at(y: np.ndarray, p: np.ndarray, arr: np.ndarray, frac: float) -> float:
-    """Share of all churned ARR that sits in the riskiest `frac` of accounts."""
+    """Share of all churned ARR that sits in the `frac` of accounts with the highest expected churned ARR.
+
+    Accounts are ranked by churn probability times ARR, the dollar order a renewals team works in. Ranking by
+    probability alone would ask whether the riskiest small accounts hold the lost dollars, which they rarely do.
+    """
     n = max(1, int(round(len(p) * frac)))
-    top = np.argsort(-p, kind="stable")[:n]
+    top = np.argsort(-(p * arr), kind="stable")[:n]
     lost = (arr * y).sum()
     return float((arr[top] * y[top]).sum() / lost) if lost > 0 else float("nan")
 

@@ -88,3 +88,15 @@ def test_training_needs_enough_outcomes(trained):
     tiny["outcome"] = "renewed"
     with pytest.raises(ValueError, match="churned"):
         train(tiny, load_config("saas"))
+
+
+def test_arr_capture_ranks_by_expected_churned_arr():
+    import numpy as np
+
+    from renewal_risk.metrics import arr_capture_at
+
+    # One big account at modest risk churns; small accounts at high risk renew.
+    y = np.array([1, 0, 0, 0, 0])
+    p = np.array([0.3, 0.9, 0.8, 0.7, 0.1])
+    arr = np.array([1_000_000.0, 10_000.0, 10_000.0, 10_000.0, 10_000.0])
+    assert arr_capture_at(y, p, arr, 0.2) == 1.0

@@ -249,7 +249,10 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
     )
     lines += [
         "",
-        f"## Top {len(view)} accounts to act on",
+        f"## Top {len(view)} accounts by priority",
+        "",
+        "Ranked by expected loss, weighted by how soon each account renews. Act by is when work should start, so a "
+        "large renewal later in the year can rank high before its date arrives.",
         "",
         _md_table(
             view[

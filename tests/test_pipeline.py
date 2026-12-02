@@ -118,3 +118,18 @@ def test_deal_signals_from_the_crm_raise_alerts_and_plays(books, as_of):
     assert play["play"] == "Find the new economic buyer"
     play = recommend("saas", [], [{"id": "discount_cliff", "severity": "medium", "message": ""}], 120)
     assert play["play"] == "Plan the discount step-down"
+
+
+def test_headline_reason_is_the_one_the_play_answers(trained, books, as_of):
+    _, model = trained["ai_usage"]
+    a = score(books["ai_usage"], load_config("ai_usage"), model, as_of=as_of).accounts
+    by_alert = a[a["play_id"].str.startswith("alert:")]
+    assert len(by_alert) > 0
+    for _, r in by_alert.iterrows():
+        alert = next(x for x in r["alerts"] if x["id"] == r["play_id"].split(":", 1)[1])
+        assert r["top_reason"].startswith(alert["message"])
+    downsell = a[a["play_id"] == "special:downsell"]
+    assert downsell["top_reason"].str.startswith("Likely downsell").all()
+    for _, r in a[a["play_id"].str.startswith("group:")].iterrows():
+        group = r["play_id"].split(":", 1)[1]
+        assert any(r["top_reason"].startswith(f"{d['label']}:") for d in r["risk_drivers"] if d.get("group") == group)
