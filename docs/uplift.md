@@ -26,7 +26,7 @@ Every recommendation goes through the same three steps, in order. Every number b
 
 | Part | Default | What it does |
 |---|---|---|
-| **Index base** | CPI-U, 12 months to September 2026: 3.7%, never below a 3% floor | Every account that is raised starts here. It is the least contentious part of any increase: buyers and their procurement teams expect an inflation adjustment and most cap clauses are written against CPI. |
+| **Index base** | CPI-U, all items, not seasonally adjusted, 12 months ended September 2026: 3.7% (BLS, published October 14, 2026), never below a 3% floor | Every account that is raised starts here. It is the least contentious part of any increase: buyers and their procurement teams expect an inflation adjustment and most cap clauses are written against CPI. |
 | **Value premium** | Up to 3 points | Added where the customer is visibly getting more: a health score of 85+ (1.5 points) or 75+ (1 point), and half a point to a point each for seats 90%+ used, active users up 15%+, feature adoption 70%+, consumption up 15%+, 85%+ of usage in production, 6+ integrations, SLA attainment 98%+ and a promoter NPS response. A signal whose column isn't in your book never fires. |
 | **Discount step-down** | A third of the points above a 30% target, at most 3 points | An account signed at 40% off list moves to 37% off at this renewal, a 5% price increase. The planner converts points to a price change correctly: 20% off to 15% off is a 6.25% increase, not 5%. Discounts of 30% or less are left alone, because that is what buyers commonly get. |
 | **Catch-up** | Half the index per missed year, after 18 months without an increase, up to 3 points | Needs `last_price_increase_date`. An account whose price hasn't moved in over two years recovers part of the inflation it skipped. |
@@ -76,7 +76,7 @@ Write a YAML file with only the keys you want to change and pass it with `--upli
 
 ```yaml
 # my_rules.yaml: a more conservative policy
-index: {pct: 2.9, label: "CPI-U, 12 months to November 2026"}
+index: {pct: 2.9, label: "CPI-U, 12 months ended November 2026", released: 2026-12-10}
 limits: {max_total_pct: 5}
 tiers: {watch: hold}
 discount: {target_pct: 35}
@@ -86,7 +86,18 @@ alerts:
 
 `--index-pct` sets the index alone. Bad rules fail with a message naming the key.
 
-The default index is the 12-month CPI-U change to September 2026. BLS didn't publish a 12-month change for October 2026, because October 2025 prices were never collected during the 2025 shutdown. Update `index.pct` after each CPI release (the next is December 10, 2026), or set it to whatever index your contracts name.
+The default index is the headline CPI-U (U.S. city average, all items, not seasonally adjusted): up 3.7% in the 12 months ended September 2026, published by BLS on October 14, 2026. That is the latest 12-month figure BLS has published. The October 2026 release, on November 10, carried no 12-month change, because October 2025 prices were never collected during the 2025 shutdown. Core CPI (all items less food and energy) rose 2.6% over the same 12 months; use it only if your contracts name it.
+
+The index is dated in the rules file, so it can be refreshed:
+
+```yaml
+index:
+  label: "CPI-U, all items, not seasonally adjusted, 12 months ended November 2026"
+  pct: 2.9          # illustrative
+  released: 2026-12-10
+```
+
+The plan prints the publication date next to the index, and flags it when the figure is more than 60 days older than the plan's date, since BLS publishes monthly. Update it after each release (the next is December 10, 2026), or pass `--index-pct`, or set it to whatever index your contracts name.
 
 ## Your data
 
@@ -132,16 +143,16 @@ Published practice is thin and mostly comes from companies that sell procurement
 | Discounts | Deals discounted 10% to 30% grew revenue per customer best; deeper discounts grew it about half as much. Older study (2014). | [McKinsey](https://www.mckinsey.com/capabilities/growth-marketing-and-sales/our-insights/how-much-value-did-you-give-away-to-close-your-last-saas-deal) |
 | Multi-year | A fixed 3% escalator is the usual ask; a 5% escalator can cost the buyer more over five years than a smaller discount. Negotiation adviser, figures unsourced. | [Redress Compliance](https://redresscompliance.com/sap-uplift-cap-benchmark-what-buyers-get) |
 | Multi-year | A capped, index-linked escalator is the least contentious multi-year structure; ramped prices need a hard end date. | [Rework, multi-year deal framework](https://resources.rework.com/libraries/growth-frameworks/multi-year-deal-framework) |
-| The index | CPI-U, all items, up 3.7% in the 12 months to September 2026 (core 2.6%). | [BLS, Oct 14 2026 release](https://www.bls.gov/news.release/archives/cpi_10142026.htm) |
+| The index | CPI-U, all items, "increased 3.7 percent before seasonal adjustment" in the 12 months ended September 2026; all items less food and energy rose 2.6%. Released October 14, 2026. | [BLS, Oct 14 2026 release](https://www.bls.gov/news.release/archives/cpi_10142026.htm) |
 
 ### Benchmarks versus design choices
 
 | Default | Kind | Basis |
 |---|---|---|
-| Index base 3.7% | **Benchmark** | Published CPI-U. |
+| Index base 3.7% | **Benchmark** | Published CPI-U, the latest 12-month figure as of December 2, 2026. |
 | 3% floor | Benchmark-informed | The low end of the 3% to 5% cap range buyers accept (Tropic, Zylo, UpperEdge). |
 | 7% ceiling | Benchmark-informed | The top of the "routine 5% to 7%" increase (Zylo) and of the caps buyers accept ("CPI or 5% to 7%"), inside Tropic's 3% to 9%. The 8% to 12% averages (Cledara, SaaStr) are mostly list-price asks from large vendors, and only about half of a planned increase is realized (Simon-Kucher). |
-| Value premium, up to 3 points | Design choice | The sources agree an increase should be tied to visible value (SaaStr, Custify) but publish no size. The index plus the full 3 points is 6.7%, just inside the 7% ceiling. In the saas demo 24% of accounts end up above the index, close to the 24% of companies that plan increases above inflation (Simon-Kucher). |
+| Value premium, up to 3 points | Design choice | The sources agree an increase should be tied to visible value (SaaStr, Custify) but publish no size. The index plus the full 3 points is 6.7%, just inside the 7% ceiling. No source says what share of a book should be raised above inflation, so there is nothing to check the premium's reach against. |
 | Discount target 30%, recover a third, at most 3 points | Benchmark-informed target, design-choice pace | 30% is the top of McKinsey's healthy 10% to 30% band and about where Vertice's category averages sit (24% to 42%), so only discounts deeper than the market norm are stepped down. Recovering a third at a time, at most 3 points, follows the "smaller and more frequent" advice (Paddle) and keeps the step-down near 5%. |
 | Catch-up, half the index per missed year | Design choice | Recovers some skipped inflation without a jump the customer reads as punitive. |
 | Hold critical and high, index only for watch | Design choice | Follows the advice not to raise on accounts already at risk (SaaStr, Custify); no source gives tier rules. |
