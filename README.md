@@ -40,13 +40,13 @@ This week
   Needs a plan now: 110 renewals inside 90 days sit above the low tier, $36.20M ARR with $4.79M expected loss, 22 already overdue.
 
 AI products (credits, tokens, hybrid plans): 600 accounts, $139,469,100 ARR, expected ARR loss $15,775,005
-Tiers: critical 34, high 46, watch 279, low 241 | watermelons 14 | overdue 35
-Watch by renewal window: inside 90 days 77, 91 to 180 days 66, after 180 days 136
+Tiers: critical 34, high 63, watch 262, low 241 | watermelons 14 | overdue 35
+Watch by renewal window: inside 90 days 72, 91 to 180 days 60, after 180 days 130
 GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
 
   #  Act by     Account                              ARR  Days  Churn Downsell   Exp. loss  Tier     Why
   1  now        Oakmont Supply                 1,154,800   167    88%      42%   1,033,413  critical Pilot with under 40% of usage in production; it ends without a…
-  2  now        Copperline Cloudworks          1,340,700     8    13%      38%     289,494  watch    Invoice 60+ days past due (from CRM export)
+  2  now        Copperline Cloudworks          1,340,700     8    13%      38%     289,494  high     Invoice 60+ days past due (from CRM export)
   3  now        Stonebridge Labs                 391,000    44    66%      44%     273,298  critical Three or more P1 tickets or escalations in the last 90 days (from…
 ```
 

@@ -42,6 +42,16 @@ downsell_lift:
   min_contraction_probability: 0.35
   top_share_of_book: 0.10
 
+# A large expected loss lifts an account to at least this tier. Churn odds alone rank a $50k account at 46%
+# above a $1.3M account at 13%, though the second puts four times the dollars at risk. An account renewing
+# inside max_days_to_renewal is lifted when either holds:
+# - its expected ARR loss is in the top top_share_of_book of the book, or
+# - its expected ARR loss is at least min_expected_loss dollars (off by default; set it to your own floor).
+dollar_lift:
+  tier: high
+  top_share_of_book: 0.05
+  max_days_to_renewal: 270
+
 # A "watermelon" is green on the scorecard and red underneath. An account is flagged when its band is
 # green but the model's own churn probability is at least watermelon_lift times the churn rate that green
 # accounts showed in the training history, and never below the floor.
