@@ -4,7 +4,7 @@
 
 **Find the renewals you're about to lose, know why, and know what to do this week.** Built first for AI companies, whose renewals break in ways classic SaaS health scores miss, with profiles for seat-based SaaS, consumption and compute, hardware and services too.
 
-Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, and builds the QBR deck. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
+Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, builds the QBR deck, and recommends a price increase for every renewal with the reasoning behind it. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
 
 Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs, from 9+ years in enterprise renewals and customer success.
 
@@ -66,6 +66,7 @@ What the scorer returns:
 - **deal signals from the CRM**: a deep discount at signing and a contract signer who has left, each with its own alert and save play,
 - optional **Claude-written account briefs** for call prep, with every figure checked against the scored data and a rules-based fallback when no API key is set or a figure doesn't check out,
 - a **QBR builder**: a ready-to-present quarterly business review deck for any account (HTML to present or print, and Markdown), with only customer-friendly measures on the slides, plus an internal prep sheet with the risk, the play and the questions to ask,
+- a **price uplift planner**: a recommended increase for every renewal, built from the inflation index, the value the customer gets, a signing discount to step down and years without an increase, then held back by the risk tier, alerts, weak usage, contract caps and price locks, with the ARR it adds and the reasoning in plain words,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
 ## Why another churn tool
@@ -90,7 +91,8 @@ Beyond AI, three things are uncommon in public tools: the scorecard and the mode
 4. **Open an account.** Top risk drivers in plain English, alerts, group scores, the play from the playbook (steps, cadence, talk track, and what done looks like), and a one-click brief for call prep.
 5. **Run the one-on-ones.** Each CSM gets a worklist (`worklists.md`, or the download on the priority list): their accounts with an act-by date in the next 30 days, in priority order, each with its play, next step and what done looks like.
 6. **Prepare the QBR.** Download the account's QBR deck and its internal prep sheet from the account view, or build them for a list of accounts with `renewal-risk qbr`.
-7. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
+7. **Plan the price increase.** The Price uplift tab gives each renewal a recommended increase, why, and how to put it to the customer, and checks the increases you had planned against contract caps and risk.
+8. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
 
 Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, and the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set.
 
@@ -136,6 +138,31 @@ Each account gets `qbr.html` (a slide-style deck to present or print to PDF), `q
 ```
 
 and in its prep sheet: "Your main contact changed in the last 90 days. Confirm who attends and who signs before you send the invite." See [docs/qbr.md](docs/qbr.md) for the history file format and how to change the wording.
+
+## Price uplift
+
+```bash
+renewal-risk uplift --demo                                  # sample plan on synthetic data, into uplift_out/
+renewal-risk uplift my_renewals.csv --model model.json      # your book; add --uplift-config my_rules.yaml to change rules
+```
+
+Every renewal gets a recommended increase built in three steps. **Build up:** the headline CPI-U (3.7% over the 12 months ended September 2026, the latest BLS figure, with a 3% floor), up to 3 points for visible value (health, seat use, adoption, usage growth, NPS), a step-down of a signing discount deeper than 30%, and a partial catch-up after 18+ months without an increase. **Guard:** critical and high tiers hold flat, watch accounts and weak usage get the index only, and alerts such as a competitor in the deal or a late invoice hold the price. **Limit:** the contract's renewal cap (fixed, CPI, lesser of CPI or X%, CPI plus X), a price lock, a 7% ceiling and, for profiles whose model reads the uplift, a check that the increase still adds expected ARR after the churn it causes. It also checks the increases you had already planned. From the saas demo, shortened:
+
+```
+$2.78M ARR added if every recommendation lands ($2.72M after churn risk), on $99.51M ARR across 600 renewals.
+Raise: 198 accounts. Index only: 259. Held flat: 122, plus 21 locked by contract. Average increase where raised: 4.1%.
+Planned increases: 146 break a contract cap; 191 are above what the account's risk supports.
+
+Ironleaf Manufacturing: Raise 7.0% (+$64k ARR). Built from: Index base 3.7%; Value premium 3.0% (health score 97,
+seat utilization 90%, feature adoption 80%, latest NPS response 10/10); Catch-up 1.9% (last increase 26 months
+before this renewal). Trimmed to the 7% ceiling. Within the contract cap of 7%.
+
+Halcyon Freight: Hold flat. Risk tier is high (large expected loss). Also: the champion left; usage has collapsed.
+  Check: The planned 12% breaks the contract cap of 5%.
+  Check: The planned 12% increase is itself one of this account's top risk drivers.
+```
+
+Every default is a setting, and [docs/uplift.md](docs/uplift.md) cites the published practice behind each one (Simon-Kucher, Tropic, Zylo, Vertice, Cledara and others, 2025 to 2026), says which numbers are benchmarks and which are design choices, and flags where the evidence is thin.
 
 ## Data add-ons
 
@@ -225,6 +252,8 @@ src/renewal_risk/
   narrate.py     Claude account briefs with rules fallback
   qbr.py         QBR deck (HTML and Markdown) and internal prep sheet per account
   qbr_templates/ customer-facing wording, internal-only fields and prep questions (YAML)
+  uplift.py      price uplift planner: build-up, guards, contract caps, model check, reasoning
+  uplift_rules/  the default uplift rules (YAML)
   provenance.py  which system each account's signals came from, so reasons can cite it
   report.py      CSV, JSON and Markdown outputs
   synth.py       synthetic history and books for every profile
@@ -232,7 +261,7 @@ src/renewal_risk/
   sources/       data add-ons: plug-in contract, HTTP client, CSV export helpers, registry,
                  Zendesk, Jira, HubSpot, ChurnZero, Pendo
 app/streamlit_app.py
-tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, CLI and app smoke tests
+tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, CLI and app smoke tests
 ```
 
 ## Host the demo
@@ -254,6 +283,7 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - Breakpoints and weights are informed defaults, not published standards. Tune them.
 - The GRR forecast treats accounts as independent, so it understates correlated shocks.
 - The model ranks risk. It doesn't prove a play works; track play outcomes for that.
+- The uplift rules are documented judgment, not a published standard: no source sets per-account increases by risk. Set them to your pricing policy.
 
 ## About
 

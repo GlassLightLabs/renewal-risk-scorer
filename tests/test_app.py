@@ -75,3 +75,14 @@ def test_account_detail_offers_a_qbr() -> None:
     at.run()
     assert not at.exception, at.exception
     assert any(s.value == "QBR" for s in at.subheader), "expected the QBR panel on the account tab"
+
+
+def test_price_uplift_tab_explains_each_number() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any(s.value == "Plan by account" for s in at.subheader), "expected the price uplift tab"
+    assert any(m.label == "ARR added" for m in at.metric)
+    assert any(m.value.startswith("**How to position it.**") for m in at.markdown)
+    at.number_input(key="uplift_index").set_value(5.0).run()
+    assert not at.exception, at.exception

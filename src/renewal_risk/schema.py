@@ -310,6 +310,41 @@ FIELDS: tuple[Field, ...] = (
             "buyer left",
         ),
     ),
+    # Pricing terms the uplift planner respects. All optional.
+    Field(
+        "uplift_cap_pct",
+        "float",
+        "Renewal increase cap",
+        (
+            "uplift cap",
+            "uplift cap %",
+            "price cap",
+            "price increase cap",
+            "renewal cap",
+            "renewal increase cap",
+            "escalator cap",
+            "max uplift",
+            "max price increase",
+        ),
+    ),
+    Field(
+        "uplift_cap_basis",
+        "category",
+        "Renewal cap basis",
+        ("uplift cap basis", "cap basis", "price cap basis", "cap type", "price cap type", "escalator basis"),
+    ),
+    Field(
+        "price_locked_until",
+        "date",
+        "Price locked until",
+        ("price locked until", "price lock", "price lock until", "price protection until", "price hold until"),
+    ),
+    Field(
+        "last_price_increase_date",
+        "date",
+        "Last price increase",
+        ("last price increase", "last price increase date", "last uplift date", "last increase date"),
+    ),
     Field(
         "snapshot_date",
         "date",

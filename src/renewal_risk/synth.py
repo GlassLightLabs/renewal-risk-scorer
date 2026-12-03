@@ -583,7 +583,67 @@ def generate_book(
     if plant_stories:
         stories = _stories(profile, as_of)
         d = pd.concat([stories, d.iloc[: n - len(stories)]], ignore_index=True)
-    return d
+    return _contract_terms(d, seed)
+
+
+# Pricing terms for the uplift planner: renewal caps, price locks and when the price last moved. They come
+# from their own random stream so adding them leaves every other generated value, and every score, unchanged.
+# The mix is illustrative: roughly half of contracts carry a cap, most of them a fixed 3 to 7%.
+CAP_MIX: dict[tuple[str, float | None], float] = {
+    ("fixed", 3.0): 0.12,
+    ("fixed", 5.0): 0.16,
+    ("fixed", 7.0): 0.08,
+    ("lesser_of_cpi", 5.0): 0.08,
+    ("cpi", None): 0.05,
+    ("cpi_plus", 2.0): 0.04,
+    ("greater_of_cpi", 3.0): 0.02,
+    ("", None): 0.45,
+}
+STORY_TERMS: dict[str, dict[str, Any]] = {
+    # Halcyon's planned 12% breaks its 5% cap; Ironleaf hasn't had an increase in over two years.
+    "A-90001": {"uplift_cap_pct": 5.0, "uplift_cap_basis": "fixed", "last_increase_months": 12},
+    "A-90002": {"uplift_cap_pct": None, "uplift_cap_basis": "", "last_increase_months": 12},
+    "A-90003": {"uplift_cap_pct": None, "uplift_cap_basis": "", "last_increase_months": None},
+    "A-90004": {"uplift_cap_pct": 7.0, "uplift_cap_basis": "fixed", "last_increase_months": 26},
+    "A-90005": {"uplift_cap_pct": 5.0, "uplift_cap_basis": "lesser_of_cpi", "last_increase_months": 12},
+}
+
+
+def _contract_terms(d: pd.DataFrame, seed: int) -> pd.DataFrame:
+    rng = np.random.default_rng(seed + 1000)
+    n = len(d)
+    keys = list(CAP_MIX)
+    pick = rng.choice(len(keys), size=n, p=list(CAP_MIX.values()))
+    basis = [keys[i][0] for i in pick]
+    cap = [keys[i][1] for i in pick]
+    renew = pd.to_datetime(d["renewal_date"])
+    # Most prices moved at the last renewal; some were skipped for one or two years; some are unknown.
+    months = rng.choice([12, 24, 36, -1], size=n, p=[0.68, 0.17, 0.05, 0.10]).astype(float)
+    months = np.where(months < 0, np.nan, months + rng.integers(-1, 2, n))
+    last = renew - pd.to_timedelta(np.nan_to_num(months, nan=0) * 30.44, unit="D")
+    last = last.where(~np.isnan(months))
+    # A few contracts carry price protection past this renewal (often a first-term promise).
+    locked = rng.random(n) < 0.04
+    lock = (renew + pd.to_timedelta(rng.integers(30, 400, n), unit="D")).where(locked)
+    out = d.copy()
+    out["uplift_cap_pct"] = pd.Series(cap, index=d.index, dtype=float)
+    out["uplift_cap_basis"] = basis
+    out["price_locked_until"] = lock.dt.date
+    out["last_price_increase_date"] = last.dt.date
+    for aid, t in STORY_TERMS.items():
+        m = out["account_id"] == aid
+        if not m.any():
+            continue
+        out.loc[m, "uplift_cap_pct"] = np.nan if t["uplift_cap_pct"] is None else t["uplift_cap_pct"]
+        out.loc[m, "uplift_cap_basis"] = t["uplift_cap_basis"]
+        out.loc[m, "price_locked_until"] = None
+        r = pd.to_datetime(out.loc[m, "renewal_date"])
+        mo = t["last_increase_months"]
+        out.loc[m, "last_price_increase_date"] = (
+            None if mo is None else (r - pd.to_timedelta(mo * 30.44, unit="D")).dt.date.iloc[0]
+        )
+    out["uplift_cap_basis"] = out["uplift_cap_basis"].replace("", np.nan)
+    return out
 
 
 # Five planted accounts give each demo concrete stories to find. Shared fields first, then each profile's

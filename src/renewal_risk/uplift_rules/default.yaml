@@ -1,0 +1,133 @@
+# Renewal price uplift rules. Every number here is a default to set to your own pricing policy.
+# docs/uplift.md explains each rule, the published practice behind it, and which numbers are benchmarks
+# and which are design choices. To change a rule, write a YAML file with just the keys you want to change
+# and pass it with --uplift-config. Mappings are merged key by key; lists replace the built-in list.
+#
+# How a recommendation is built, in order:
+#   1. Build up:  index base + value premium + discount step-down + catch-up for skipped increases.
+#   2. Guards:    contract price lock, risk tier, alerts, weak usage, downsell risk. A guard can only lower
+#                 the action: full -> index_only (the index base, no premiums) -> hold (flat).
+#   3. Limits:    the contract's renewal cap, the overall ceiling, the model check, rounding.
+
+# The inflation index the base tracks. Most index-linked SaaS clauses name the US CPI-U, all items (headline,
+# not core). This is the latest 12-month change BLS has published: September 2026, released October 14, 2026.
+# The October 2026 release (November 10) carried no 12-month change, because October 2025 prices were never
+# collected during the 2025 shutdown. Core CPI (all items less food and energy) was 2.6% over the same
+# 12 months; use it only if your contracts name it. Update pct, label and released after each CPI release
+# (the next is December 10, 2026), or pass --index-pct. The plan flags a figure more than 60 days old.
+index:
+  label: "CPI-U, all items, not seasonally adjusted, 12 months ended September 2026"
+  pct: 3.7
+  released: 2026-10-14
+  source: "https://www.bls.gov/news.release/archives/cpi_10142026.htm"
+
+base:
+  # Every account that is raised starts from the index. The floor keeps the ask at the low end of the
+  # 3 to 5% cap buyers commonly accept when inflation runs lower than that.
+  floor_pct: 3.0
+
+value:
+  # Extra points for value the customer is visibly getting, so the increase can be tied to it.
+  max_pct: 3.0
+  # Health score bands: the first band the account reaches applies.
+  health: [[85, 1.5], [75, 1.0]]
+  # Strong value signals. Each adds its points when every condition holds; a signal whose field is missing
+  # from the book never fires. unit says how to show the value: ratio, pct, trend, score10, number.
+  signals:
+    - {field: seat_utilization, op: ">=", value: 0.9, pct: 1.0, label: Seat utilization, unit: ratio}
+    - {field: usage_trend_pct, op: ">=", value: 15, pct: 0.5, label: Active users, unit: trend}
+    - {field: feature_adoption_pct, op: ">=", value: 70, pct: 0.5, label: Feature adoption, unit: pct}
+    - {field: consumption_trend_pct, op: ">=", value: 15, pct: 0.5, label: Consumption, unit: trend}
+    - {field: production_usage_pct, op: ">=", value: 85, pct: 0.5, label: Production share of usage, unit: pct}
+    - {field: active_integrations, op: ">=", value: 6, pct: 0.5, label: Active integrations, unit: number}
+    - {field: sla_attainment_pct, op: ">=", value: 98, pct: 0.5, label: SLA attainment, unit: pct}
+    - {field: nps, op: ">=", value: 9, pct: 0.5, label: Latest NPS response, unit: score10}
+
+discount:
+  # Step a signing discount down toward the target, a share of the gap at each renewal, so an intro
+  # discount does not quietly become the permanent price.
+  # Buyer-side data puts average discounts off list at 24% to 42% depending on the category, and the
+  # strongest growth came from deals discounted 10% to 30%. A target below what the market gives as normal
+  # would treat ordinary discounts as excessive, so the default only steps down discounts deeper than 30%.
+  target_pct: 30        # discounts at or below this are left alone
+  recover_share: 0.33   # share of the points above target to recover at this renewal
+  max_points: 3         # most discount points recovered in one renewal (40% to 37% off is a 5% increase)
+
+catch_up:
+  # Accounts whose price has not moved for a while: recover part of the index for the missed years.
+  after_months: 18      # no increase in this many months before the renewal date counts as skipped
+  share: 0.5            # share of the index recovered per missed year
+  max_pct: 3.0
+
+limits:
+  # The routine renewal increase buyers report is 5% to 7%, and common caps top out at 7%. Larger asks are
+  # usually list-price moves by big vendors, and only about half of a planned increase is realized.
+  max_total_pct: 7.0    # above this it is a repricing conversation, not a renewal uplift
+  min_raise_pct: 1.0    # below this, hold flat: the conversation costs more goodwill than it brings
+  round_to: 0.1
+
+# What each risk tier allows: full, index_only or hold.
+tiers:
+  critical: hold
+  high: hold
+  watch: index_only
+  low: full
+
+watermelon: index_only   # green scorecard, red underneath
+
+# Alerts that limit the action, with the reason shown to the rep. Alerts that read the planned uplift
+# itself (uplift_without_value) are ignored here: the planner replaces the planned number.
+alerts:
+  competitor_eval: {action: hold, why: "A competitor is in the deal; an increase hands them the opening."}
+  payment_risk: {action: hold, why: "An invoice is 60+ days late; settle the balance before asking for more."}
+  bill_shock: {action: hold, why: "The customer is already hitting spend caps; a higher rate compounds the shock."}
+  stalled_pilot: {action: hold, why: "A pilot renewal is decided on reaching production, not on price."}
+  experimental_budget: {action: hold, why: "Paid from an experimental budget that may not be renewed at all."}
+  usage_collapse: {action: hold, why: "Usage has collapsed; an increase invites a cut or a cancellation."}
+  consumption_decline: {action: index_only, why: "Consumption is falling; keep the ask to the index."}
+  usage_decline: {action: index_only, why: "Usage is falling; keep the ask to the index."}
+  champion_left: {action: index_only, why: "The champion left; nobody inside will defend a larger increase."}
+  signer_gone: {action: index_only, why: "The contract signer left; a new buyer will re-examine the price."}
+  critical_support: {action: index_only, why: "Recent P1 incidents; the customer is waiting on fixes, not a new price."}
+  engineering_escalations: {action: index_only, why: "Open engineering escalations; fix first, then price."}
+  sla_breach: {action: index_only, why: "SLAs were missed this term; a premium is hard to justify."}
+  reliability: {action: index_only, why: "Reliability problems this term; a premium is hard to justify."}
+  detractor: {action: index_only, why: "The latest NPS response is a detractor."}
+  seat_compression: {action: index_only, why: "Seats are being cut while usage grows: reprice the model, not the rate."}
+  shelfware: {action: index_only, why: "Most seats sit unused; an increase invites a seat cut."}
+  under_burn: {action: index_only, why: "The commit is under-used; a higher rate invites a smaller re-commit."}
+  under_consuming: {action: index_only, why: "The commit is under-used; a higher rate invites a smaller re-commit."}
+  idle_capacity: {action: index_only, why: "Reserved capacity sits idle; a higher rate invites a smaller reservation."}
+  underused_retainer: {action: index_only, why: "The retainer is under-used; a higher rate invites a smaller block."}
+  model_retirement: {action: index_only, why: "A forced model migration lands in the renewal window."}
+
+# Weak-value checks that cap an account at the index even when its tier is low.
+weak_value:
+  - {field: health_score, op: "<", value: 50, label: Health score, unit: number, why: "Red health score."}
+  - {field: seat_utilization, op: "<", value: 0.6, label: Seat utilization, unit: ratio, why: "Under 60% of seats in use."}
+  - {field: projected_commit_use_pct, op: "<", value: 70, label: Projected commit use, unit: pct, why: "On pace to use under 70% of the commit."}
+  - {field: hours_pacing_pct, op: "<", value: 60, label: Hours pacing, unit: pct, why: "Using hours well behind plan."}
+  - {field: usage_trend_pct, op: "<=", value: -15, label: Active users, unit: trend, why: "Active users falling."}
+  - {field: contraction_probability, op: ">=", value: 0.35, label: Downsell odds, unit: ratio, why: "A downsell is likely; an increase accelerates it."}
+
+# Usage past what was bought: grow the renewal through a true-up, not the rate. A note, not a change.
+expansion:
+  - {field: projected_commit_use_pct, op: ">=", value: 110, label: Projected commit use, unit: pct}
+  - {field: seat_utilization, op: ">=", value: 1.0, label: Seat utilization, unit: ratio}
+  - {field: hours_pacing_pct, op: ">=", value: 115, label: Hours pacing, unit: pct}
+
+notice:
+  # Written notice of a price change before renewal. Contracts commonly ask for 30 to 90 days; practitioners
+  # advise three months or more.
+  days: 90
+
+multi_year:
+  # The alternative offer for accounts that are raised and not already on a multi-year term: a smaller
+  # year-one increase and a fixed annual escalator in exchange for a longer term.
+  years: 3
+  escalator_pct: 3.0
+
+# Re-score each account at the recommended increase with the trained model, and lower the increase until
+# the expected renewed ARR is at least what holding flat would bring. Needs a model whose profile reads
+# the renewal uplift (saas, hardware, services). Off when no model is given.
+model_check: true

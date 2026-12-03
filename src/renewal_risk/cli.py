@@ -10,11 +10,14 @@ renewal-risk demo --profile ai_usage                     all of the above on syn
 renewal-risk evaluate history.csv --profile saas         backtest on your history; writes evaluation.md
 renewal-risk qbr book.csv --model model.json --account A-1   QBR deck and internal prep sheet for an account
 renewal-risk qbr --demo                                  sample QBRs on synthetic data
+renewal-risk uplift book.csv --model model.json          recommended renewal price increase per account, with why
+renewal-risk uplift --demo                               a sample uplift plan on synthetic data
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
 
 score, inspect and demo take --sources sources.yaml to pull add-on signals into the book before scoring.
-demo and qbr --demo run every add-on simulated unless you pass --sources or --no-add-ons, as the app does.
+demo, qbr --demo and uplift --demo run every add-on simulated unless you pass --sources or --no-add-ons,
+as the app does.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from .playbook import load_playbook, missing_alert_plays
 from .qbr import QbrError, build_qbr, default_accounts, load_history, load_qbr_config, write_qbr
 from .report import write_outputs
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
+from .uplift import load_uplift_config, plan_uplift, write_uplift
 
 
 def simulated_sources() -> dict[str, dict[str, Any]]:
@@ -385,6 +389,52 @@ def cmd_qbr(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_uplift(args: argparse.Namespace) -> int:
+    rules = load_uplift_config(args.uplift_config, index_pct=args.index_pct)
+    model: RiskModel | None
+    as_of: date | None
+    if args.demo:
+        from .synth import generate_book, generate_history
+
+        args.profile = args.profile or "saas"
+        cfg = load_config(args.profile)
+        as_of = _as_of(args) or date.today()
+        print(f"Generating synthetic {cfg.label} data as of {as_of}...")
+        hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
+        model = train(hist, cfg)
+        book, report = ingest(generate_book(600, profile=args.profile, as_of=as_of), as_of=as_of)
+        book = _with_sources(args, book, as_of, report, simulate=True)
+    else:
+        if not args.book:
+            raise ValueError("Give a book CSV to plan, or use --demo")
+        model = RiskModel.load(args.model) if args.model else None
+        if model is not None and not args.profile and not args.config:
+            args.profile = model.profile
+        args.profile = args.profile or "saas"
+        cfg = _config(args)
+        as_of = _as_of(args)
+        book, report = ingest(args.book, as_of=as_of, mapping=load_mapping(args.mapping))
+        book = _with_sources(args, book, as_of, report)
+    result = score(book, cfg, model, as_of=as_of, quality=report, playbook=load_playbook(args.playbook))
+    plan = plan_uplift(result, book, rules, model)
+    paths = write_uplift(plan, args.out, top=args.top)
+    s, ba = plan.summary, plan.summary["by_action"]
+    print(
+        f"\n{fmt_money(s['arr_added'])} ARR added across {s['accounts_raised']} increases "
+        f"(average {s['avg_uplift_raised_pct']:.1f}%), {fmt_money(s['risk_adjusted_arr_added'])} after churn risk."
+    )
+    print(
+        f"Raise {ba['full']['accounts']}, index only {ba['index_only']['accounts']}, "
+        f"hold flat {ba['hold']['accounts']}, price locked {ba['locked']['accounts']}."
+    )
+    mc = s["model_check"]
+    check = f"lowered {mc['lowered']} increases" if mc["used"] else f"not run, {mc['why_not']}"
+    print(f"Model check: {check}.")
+    for p in paths.values():
+        print(f"  wrote {p}")
+    return 0
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     from .evaluate import backtest
     from .evaluate import to_markdown as backtest_markdown
@@ -560,6 +610,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--demo", action="store_true", help="build sample QBRs on synthetic data")
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
     sp.set_defaults(func=cmd_qbr)
+
+    sp = sub.add_parser("uplift", help="recommend a renewal price increase per account, with the reasoning")
+    sp.add_argument("book", nargs="?", help="book of open renewals (omit with --demo)")
+    common(sp, profile_default=None)
+    sp.add_argument("--model", help="model.json from `train`; turns on the check that an increase still pays")
+    sp.add_argument("--uplift-config", help="your uplift rules YAML, layered on the built-in one (see docs/uplift.md)")
+    sp.add_argument("--index-pct", type=float, help="inflation index for the base, e.g. 2.9 (default: the rules file)")
+    sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays")
+    sp.add_argument("--top", type=int, default=15, metavar="N", help="accounts listed in uplift_plan.md")
+    sp.add_argument("--out", default="uplift_out", help="output directory (default: %(default)s)")
+    sp.add_argument("--demo", action="store_true", help="plan uplifts on synthetic data (saas profile by default)")
+    sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    sp.set_defaults(func=cmd_uplift)
 
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
     sp.add_argument("--playbook", help="your playbook YAML (default: the built-in one)")
