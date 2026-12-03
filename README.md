@@ -6,7 +6,7 @@
 
 Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, and builds the QBR deck. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
 
-Built by [Peter Inglehart](https://www.linkedin.com/in/peter-i-059a57190/) at GlassLight Labs, from 9+ years in enterprise renewals and customer success. I also build [renewals dashboards](https://www.upwork.com/services/product/2115172707765207465), [renewal playbooks](https://www.upwork.com/services/product/2115171681721008553) and [AI account summaries](https://www.upwork.com/services/product/2115173762599004801) for renewal teams.
+Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs, from 9+ years in enterprise renewals and customer success.
 
 [Quick start](#quick-start) · [What you get](#what-you-get) · [Why another churn tool](#why-another-churn-tool) · [How a rep uses it](#how-a-rep-uses-it) · [Accuracy](#results-on-synthetic-data) · [How it works](#how-it-works)
 
@@ -254,6 +254,10 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - Breakpoints and weights are informed defaults, not published standards. Tune them.
 - The GRR forecast treats accounts as independent, so it understates correlated shocks.
 - The model ranks risk. It doesn't prove a play works; track play outcomes for that.
+
+## About
+
+I also build [renewals dashboards](https://www.upwork.com/services/product/2115172707765207465), [renewal playbooks](https://www.upwork.com/services/product/2115171681721008553) and [AI account summaries](https://www.upwork.com/services/product/2115173762599004801) for renewal teams.
 
 ## License
 
