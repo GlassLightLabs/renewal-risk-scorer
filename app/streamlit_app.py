@@ -30,6 +30,7 @@ from renewal_risk.qbr import QbrError, build_qbr, prep_markdown, qbr_html, qbr_m
 from renewal_risk.report import accounts_table, markdown_report
 from renewal_risk.sources import DataSource, SourceError, SourceRun, apply_sources, discover
 from renewal_risk.synth import generate_book, generate_history, generate_quarterly_history
+from renewal_risk.uplift import load_uplift_config, plan_table, plan_uplift, uplift_markdown
 from renewal_risk.worklists import worklists_markdown
 
 st.set_page_config(page_title="Renewal Risk Scorer", layout="wide")
@@ -504,6 +505,62 @@ def plan_size_panel(bands: list[dict]) -> None:
         )
 
 
+def uplift_tab(r: ScoreResult, book: pd.DataFrame, model: RiskModel | None) -> None:
+    default = load_uplift_config()
+    index = st.number_input(
+        "Inflation index for the base (%)",
+        value=float(default.index_pct),
+        step=0.1,
+        key="uplift_index",
+        help=f"Default: {default.index_label}. Every rule is in uplift_rules/default.yaml; see docs/uplift.md.",
+    )
+    plan = plan_uplift(r, book, load_uplift_config(index_pct=index), model)
+    s, ba = plan.summary, plan.summary["by_action"]
+    c = st.columns(4)
+    c[0].metric("ARR added", money(s["arr_added"]), help="If every recommendation lands")
+    c[1].metric("After churn risk", money(s["risk_adjusted_arr_added"]))
+    c[2].metric("Accounts raised", f"{s['accounts_raised']}", help=f"Average {s['avg_uplift_raised_pct']:.1f}%")
+    c[3].metric("Held flat", f"{ba['hold']['accounts'] + ba['locked']['accounts']}")
+    mc = s["model_check"]
+    st.caption(
+        f"Index base {plan.config.base_pct:g}%. Model check: "
+        + (f"lowered {mc['lowered']} increases." if mc["used"] else f"not run ({mc['why_not']}).")
+    )
+    if "planned" in s:
+        p = s["planned"]
+        st.info(
+            f"Planned increases add {money(p['arr_added'])} against {money(p['recommended_arr_added'])} recommended. "
+            f"{p['above_cap']} break a contract cap and {p['above_risk']} are above what the account's risk supports."
+        )
+    st.subheader("Why accounts were held flat or kept to the index")
+    st.dataframe(
+        pd.DataFrame(
+            [{"Reason": k, "Accounts": v["accounts"], "ARR": money(v["arr"])} for k, v in s["held_reasons"].items()]
+        ),
+        hide_index=True,
+    )
+    st.subheader("Plan by account")
+    table = plan_table(plan)
+    actions = st.multiselect("Action", sorted(table["action"].unique()), key="uplift_actions")
+    shown = table[table["action"].isin(actions)] if actions else table
+    st.dataframe(
+        shown[["account_name", "risk_tier", "arr", "planned_uplift_pct", "action", "uplift_pct", "arr_added"]],
+        hide_index=True,
+    )
+    names = shown["account_name"].tolist()
+    if names:
+        pick = st.selectbox("Why this number", names, key="uplift_account")
+        row = plan.accounts[plan.accounts["account_name"] == pick].iloc[0]
+        st.markdown(f"**{row['action_label']}: {row['uplift_pct']:.1f}%.** {row['rationale']}")
+        st.markdown(f"**How to position it.** {row['position']}")
+        if row["multi_year_offer"]:
+            st.markdown(f"**Alternative offer.** {row['multi_year_offer']}")
+        for chk in row["checks"]:
+            st.warning(chk)
+    st.download_button("Download the plan (CSV)", table.to_csv(index=False), "uplift_plan.csv", "text/csv")
+    st.download_button("Download the summary (Markdown)", uplift_markdown(plan), "uplift_plan.md", "text/markdown")
+
+
 def model_tab(r: ScoreResult) -> None:
     m = r.model_metrics.get("churn")
     if not m:
@@ -587,7 +644,7 @@ def main() -> None:
             lines.append(changes_headline(result.summary["changes"], money))
         st.info("**This week**\n\n" + "\n".join(f"- {line}" for line in lines))
     kpis(result)
-    tabs = st.tabs(["Priority list", "Account detail", "Portfolio", "Model quality", "Data quality"])
+    tabs = st.tabs(["Priority list", "Account detail", "Portfolio", "Price uplift", "Model quality", "Data quality"])
     with tabs[0]:
         priority_tab(result)
     with tabs[1]:
@@ -595,8 +652,10 @@ def main() -> None:
     with tabs[2]:
         portfolio_tab(result)
     with tabs[3]:
-        model_tab(result)
+        uplift_tab(result, book, model)
     with tabs[4]:
+        model_tab(result)
+    with tabs[5]:
         st.subheader("Data add-ons")
         addons_report(run, book)
         st.subheader("Columns and coverage")
