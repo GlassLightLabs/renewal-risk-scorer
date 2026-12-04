@@ -42,6 +42,7 @@ from .expansion import find_expansion, load_expansion_config, write_expansion
 from .forecast import (
     REP_CALL_FIELD,
     build_forecast,
+    expansion_from_plan,
     load_expansion,
     load_forecast_config,
     simulated_rep_calls,
@@ -491,7 +492,8 @@ def cmd_expand(args: argparse.Namespace) -> int:
     )
     if s["nrr"]["expected_nrr"] is not None:
         print(
-            f"Expected GRR {s['nrr']['expected_grr']:.1%}; with expected expansion, NRR {s['nrr']['expected_nrr']:.1%}."
+            f"Expected GRR {s['nrr']['expected_grr']:.1%}; with expected expansion, NRR {s['nrr']['expected_nrr']:.1%} "
+            "(before price increases)."
         )
     for p in paths.values():
         print(f"  wrote {p}")
@@ -601,7 +603,16 @@ def cmd_forecast(args: argparse.Namespace) -> int:
         )
         print("Rep forecast calls simulated for the demo.")
     plan = None if args.no_uplift else plan_uplift(result, book, load_uplift_config(args.uplift_config), model)
+    if args.expansion and args.with_expansion:
+        raise ValueError("Use --expansion or --with-expansion, not both")
     expansion = load_expansion(args.expansion) if args.expansion else None
+    if args.with_expansion:
+        xplan = find_expansion(result, book, load_expansion_config(args.expansion_config))
+        expansion = expansion_from_plan(xplan)
+        print(
+            f"Expansion from the expansion finder: {fmt_money(xplan.summary['expected_arr'])} expected across "
+            f"{len(expansion)} accounts (fix-first accounts left out)."
+        )
     fc = build_forecast(result, book, uplift=plan, model=model, expansion=expansion, config=rules)
     paths = write_forecast(fc, args.out)
     print()
@@ -757,7 +768,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument(
         "--fiscal-year-start", type=int, choices=range(1, 13), metavar="MONTH", help="first month of the fiscal year"
     )
-    sp.add_argument("--expansion", help="CSV of expected expansion: account_id, expansion_arr, optional probability")
+    sp.add_argument(
+        "--expansion",
+        help="CSV of expected expansion: the expansion finder's expansion_plan.csv, or account_id, expansion_arr "
+        "and an optional probability",
+    )
+    sp.add_argument(
+        "--with-expansion",
+        action="store_true",
+        help="run the expansion finder on the same book and count its pipeline in most likely, best case and NRR",
+    )
+    sp.add_argument(
+        "--expansion-config", help="your expansion rules YAML, used with --with-expansion (see docs/expansion.md)"
+    )
     sp.add_argument("--uplift-config", help="uplift rules YAML for the price increases (see docs/uplift.md)")
     sp.add_argument("--no-uplift", action="store_true", help="leave price increases out of most likely and best case")
     sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays")

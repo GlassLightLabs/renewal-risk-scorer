@@ -28,12 +28,14 @@ Each motion reads its own signals and sizes the ARR it could add. A motion whose
 
 | Motion | Opens when | Sized as |
 |---|---|---|
-| **Seat true-up** | Every licensed seat is in use (100%+) | Enough seats that 85% are in use after one more quarter of the current active-user growth, at the account's current price per seat |
-| **Seat expansion** | 90%+ of seats in use, or 80%+ with active users up 10%+ over 90 days | Same as the true-up |
-| **Commit expansion** | Usage-based or consumption contract on pace to use 110%+ of the commit by term end | A new commit at 90% of the projected annual run rate (with one more quarter of consumption growth), minus today's commit |
+| **Seat true-up** | More seats in use than licensed | The seats already in use beyond the licensed count, at the account's current price per seat |
+| **Seat expansion** | 90%+ of seats in use, or 80%+ with active users up 10%+ over 90 days, or past the entitlement | Enough seats that 85% are in use after one more quarter of the current active-user growth, less any true-up |
+| **Commit expansion** | Usage-based or consumption contract on pace to use 110%+ of the commit by term end | A new commit at 90% of the projected annual run rate (with one more quarter of consumption growth), minus today's commit. Because the new commit sits below the run rate, a flat account needs to run at about 115% of its commit before the step clears the 3% floor below |
 | **Larger hours block** | Services retainer burning hours at 115%+ of plan | A block at 90% of the current pace for a full term, minus today's ARR |
 | **Coverage attach** | Hardware fleet under 85% covered by a support contract | Half of the uncovered units, at the account's current price per covered unit |
 | **Edition upgrade or new use case** | Deep adoption: feature adoption 75%+ with health 70+, or 85%+ of AI usage in production with 4+ integrations, or 6+ workloads with consumption growing, or SLAs and milestones on time | 20% of current ARR |
+
+A true-up and the headroom on top of it are kept apart on purpose. Seats already in use are a near-certain close (the customer is using them today); headroom for next quarter's users is a decision the customer still has to fund, so it carries the seat expansion's lower likelihood. An account at exactly 100% has nothing to true up, only headroom.
 
 Price per seat on a mixed contract (seats plus a usage commit) is worked out on the seat revenue only, so seats aren't priced as if they carried the commit.
 
@@ -68,7 +70,8 @@ Likelihood is capped at 85%. **Expected expansion = potential x likelihood.** Ta
 
 An expansion pitch to an account that is about to leave is worse than no pitch: it tells the customer you aren't listening, and it puts dollars in the pipeline that won't come. So the scorer's risk decides the status:
 
-- **Fix first.** The scorer rates the account critical or high, its churn odds are 25%+ (which catches risky accounts whose renewal is too far out to be tiered high), or it carries a blocking alert: a competitor in the deal, an invoice 60+ days late, collapsed usage, a stalled pilot, or an experimental budget. The account is listed with its signals and what to fix, and **its dollars stay out of the expected pipeline**. When a high tier comes from an expected downsell rather than churn odds, the caveat says to protect the renewal's size first.
+- **Fix first.** The scorer rates the account critical or high on its odds, its churn odds are 25%+ (which catches risky accounts whose renewal is too far out to be tiered high), or it carries a blocking alert: a competitor in the deal, an invoice 60+ days late, collapsed usage, a stalled pilot, or an experimental budget. The account is listed with its signals and what to fix, and **its dollars stay out of the expected pipeline**. When a high tier comes from an expected downsell rather than churn odds, the caveat says to protect the renewal's size first.
+- **High for its size only.** The scorer lifts the book's biggest dollar exposures to high so someone works them, whatever their odds. That says how much is at stake, not that the customer may leave, and those are often the best expansion accounts. So such an account is gated on its own odds and alerts like any other, and at worst goes to expand with care (x0.75) with a caveat to secure the renewal terms first. Set `fix_first.size_lift: true` to hold every high-tier account back instead.
 - **Expand with care.** Watch tier (x0.75), a watermelon (x0.7), downsell odds 35%+ (x0.7), or a caution alert such as a champion or signer who left, a detractor NPS, P1 incidents, open escalations, missed SLAs, no meeting in 90+ days, or a customer already hitting spend caps (x0.7 to x0.85 each). The account stays on the list with a lower likelihood and the caveat the rep needs to see.
 - **Target.** Everything else.
 
@@ -76,13 +79,15 @@ The tests hold this line: no account the scorer rates critical or high ever appe
 
 ## When it lands, and the play
 
-Each opportunity gets a timing: inside 180 days of the renewal, quote it with the renewal (one paper process, one budget conversation); further out, a mid-term add-on co-termed to the renewal date. A seat true-up is always now, because the seats are already in use. The summary rolls expected expansion up by when it lands (now, or the renewal quarter), by motion and by CSM.
+Each opportunity gets a timing: inside 180 days of the renewal, quote it with the renewal (one paper process, one budget conversation); further out, a mid-term add-on co-termed to the renewal date. A seat true-up further out than 180 days is quoted now, because the seats are already in use; inside 180 days it rides with the renewal. The summary rolls expected expansion up by when it lands (now, or the renewal quarter), by motion and by CSM.
 
 Each motion has a play with an owner and three steps, in `plays` in the rules file. Expansion is usually run by the AE and sourced by the CSM; the owners say so.
 
 ## Net retention
 
-The summary puts the two halves together: expected GRR on the book (from the scorer's churn and downsell odds) and, with the expected expansion from targets and expand-with-care accounts, expected NRR. Both are probability-weighted values for the whole book, not a forecast for one quarter. Fix-first potential is reported separately and not counted.
+The summary puts the two halves together: expected GRR on the book (from the scorer's churn and downsell odds) and, with the expected expansion from targets and expand-with-care accounts, expected NRR. Expansion only lands on an account that renews, so each account's expected expansion is weighted by its odds of renewing, the same way the renewal forecast weights it. Price increases aren't in this NRR. Both are probability-weighted values for the whole book, not a forecast for one quarter. Fix-first potential is reported separately and not counted.
+
+To see expansion and price increases together, by quarter, run `renewal-risk forecast --with-expansion`, or pass `expansion_plan.csv` to the forecast with `--expansion`. In the app, the Forecast tab counts the Expansion tab's pipeline by default. See [forecast.md](forecast.md#expansion).
 
 For scale: SaaS Capital's 2025 survey of private B2B SaaS companies put median NRR at 102% for companies with annual contract values of $25,000 to $50,000 ([SaaS Capital, September 18, 2025](https://www.saas-capital.com/research/saas-retention-benchmarks-for-private-b2b-companies/)). High Alpha reports expansion as 23% of revenue at $1M to $5M ARR, 34% at $5M to $20M and 40% at $20M to $50M ([High Alpha, February 2026](https://www.highalpha.com/blog/how-expansion-revenue-drives-sustainable-saas-growth); the page doesn't name the survey behind those figures).
 
@@ -94,7 +99,7 @@ Most of the defaults here are design choices, not benchmarks. No published sourc
 - **Upgrade size (20% of ARR).** The book has no price list. Set it to the real step between your editions, or the typical size of an add-on module.
 - **Target utilization (85%) and re-commit share (90%).** How much headroom to sell and how much of the run rate a customer will commit to. Lower the re-commit share if your customers prefer to stay on pay-as-you-go.
 - **Coverage capture (50%).** How much of an uncovered fleet a coverage push realistically adds.
-- **The risk gate.** Critical and high tiers and 25%+ churn odds are fix-first. Loosen it only with care: the point is to keep risky accounts out of the expansion pipeline.
+- **The risk gate.** Critical and high tiers (other than a high tier given only for size) and 25%+ churn odds are fix-first. Loosen it only with care: the point is to keep risky accounts out of the expansion pipeline.
 
 To change any of them, write a YAML file with just those keys and pass it with `--expansion-config`.
 

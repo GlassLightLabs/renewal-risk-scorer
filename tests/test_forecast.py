@@ -9,6 +9,7 @@ import pytest
 
 from renewal_risk.cli import main
 from renewal_risk.config import load_config
+from renewal_risk.expansion import FIX_FIRST, find_expansion, write_expansion
 from renewal_risk.forecast import (
     AT_RISK,
     BEST_CASE,
@@ -18,6 +19,7 @@ from renewal_risk.forecast import (
     build_forecast,
     call_note,
     categorize,
+    expansion_from_plan,
     fiscal_quarter,
     forecast_markdown,
     headline,
@@ -136,6 +138,11 @@ def test_categories_follow_the_rules():
     assert cat == BEST_CASE and "downsell odds 50%" in why
     cat, why = categorize(_rec(risk_tier="high"), cfg)
     assert cat == BEST_CASE and "high tier" in why
+    # Lifted to high only because it is one of the book's biggest dollar exposures: judged on its odds.
+    cat, why = categorize(_rec(risk_tier="high", tier_reason="large expected loss"), cfg)
+    assert cat == COMMIT and "high tier for its size, not its odds" in why
+    cat, why = categorize(_rec(risk_tier="high", tier_reason="large expected loss", churn_probability=0.14), cfg)
+    assert cat == BEST_CASE and "tier" not in why
     cat, why = categorize(_rec(days_to_renewal=-1), cfg)
     assert cat == BEST_CASE and "1 day past" in why
     alert = [{"id": "competitor_eval", "severity": "high", "message": "Customer is evaluating a competitor"}]
@@ -143,6 +150,14 @@ def test_categories_follow_the_rules():
     assert cat == BEST_CASE and "evaluating a competitor" in why
     medium = [{"id": "x", "severity": "medium", "message": "Something minor"}]
     assert categorize(_rec(alerts=medium), cfg)[0] == COMMIT
+
+
+def test_size_lift_can_be_set_to_block_commit(tmp_path):
+    f = tmp_path / "rules.yaml"
+    f.write_text("categories:\n  commit:\n    size_lift_blocks: true\n")
+    cfg = load_forecast_config(f)
+    cat, why = categorize(_rec(risk_tier="high", tier_reason="large expected loss"), cfg)
+    assert cat == BEST_CASE and "high tier" in why
 
 
 def test_high_alerts_can_be_called_at_risk(tmp_path):
@@ -248,6 +263,45 @@ def test_expansion_counts_in_best_case_and_most_likely_only_with_odds(scored, bo
     assert odds["nrr_most_likely"] > plain["nrr_most_likely"]
 
 
+def test_the_expansion_finders_plan_feeds_the_forecast(scored, books, tmp_path):
+    xplan = find_expansion(scored["saas"], books["saas"])
+    exp = expansion_from_plan(xplan)
+    live = xplan.accounts[xplan.accounts["status"] != FIX_FIRST]
+    assert set(exp["account_id"]) == set(live["account_id"])  # fix-first accounts stay out
+    assert (exp["expansion_arr"] * exp["expansion_probability"]).sum() == pytest.approx(
+        live["expected_arr"].sum(), rel=1e-3
+    )
+    # The finder's CSV reads the same as the plan itself.
+    paths = write_expansion(xplan, tmp_path / "x")
+    from_csv = load_expansion(paths["csv"])
+    pd.testing.assert_frame_equal(
+        from_csv.sort_values("account_id").reset_index(drop=True),
+        exp.sort_values("account_id").reset_index(drop=True),
+        check_exact=False,
+        atol=1e-3,
+    )
+    plain = build_forecast(scored["saas"], books["saas"])
+    fc = build_forecast(scored["saas"], books["saas"], expansion=exp)
+    t, p0 = fc.summary["total"], plain.summary["total"]
+    # Most likely adds each account's expected expansion, weighted by its odds of renewing.
+    a = fc.accounts
+    want = (a["expansion_arr"] * a["expansion_probability"].fillna(0) * (1 - a["churn_probability"])).sum()
+    assert t["expected_expansion"] == pytest.approx(want) and t["expected_expansion"] > 0
+    assert t["nrr_most_likely"] > p0["nrr_most_likely"] and t["grr_most_likely"] == p0["grr_most_likely"]
+    assert "with price increases and expansion" in headline(fc)[1]
+
+
+def test_expansion_rows_for_one_account_combine_by_dollars(tmp_path):
+    f = tmp_path / "x.csv"
+    pd.DataFrame(
+        {"account_id": ["A", "A", "B"], "expansion_arr": [30_000, 10_000, 5_000], "probability": [0.8, 0.4, None]}
+    ).to_csv(f, index=False)
+    exp = load_expansion(f).set_index("account_id")
+    assert exp.loc["A", "expansion_arr"] == 40_000
+    assert exp.loc["A", "expansion_probability"] == pytest.approx(0.7)  # (24k + 4k) / 40k
+    assert np.isnan(exp.loc["B", "expansion_probability"])
+
+
 def test_expansion_file_needs_its_columns(tmp_path):
     f = tmp_path / "bad.csv"
     f.write_text("account,amount\nA-1,5\n")
@@ -341,7 +395,27 @@ def test_cli_forecast(books, trained, scored, tmp_path, capsys):
     assert rc == 0
     out = capsys.readouterr().out
     assert "Most likely GRR" in out and "Rep calls:" in out
+    assert "of the ARR up for renewal" in out
     assert (tmp_path / "o" / "forecast.md").exists()
+    rc = main(
+        [
+            "forecast",
+            str(book_csv),
+            "--model",
+            str(model),
+            "--as-of",
+            "2026-12-01",
+            "--with-expansion",
+            "--out",
+            str(tmp_path / "x"),
+        ]
+    )
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "Expansion from the expansion finder" in out and "price increases and expansion" in out
+    both = ["forecast", str(book_csv), "--with-expansion", "--expansion", str(book_csv), "--out", str(tmp_path / "y")]
+    assert main(both) == 2
+    assert "not both" in capsys.readouterr().err
 
 
 def test_cli_forecast_rejects_bad_rules(books, tmp_path, capsys):
