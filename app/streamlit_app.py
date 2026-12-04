@@ -30,6 +30,7 @@ from renewal_risk.forecast import (
     account_table,
     build_forecast,
     call_note,
+    expansion_from_plan,
     forecast_markdown,
     load_forecast_config,
     quarter_table,
@@ -587,8 +588,9 @@ def expansion_tab(r: ScoreResult, book: pd.DataFrame) -> None:
     nrr = s["nrr"]
     if nrr["expected_nrr"] is not None:
         st.caption(
-            f"Expected GRR {nrr['expected_grr']:.1%} on this book; with the expected expansion, NRR "
-            f"{nrr['expected_nrr']:.1%}. Rules: expansion_rules/default.yaml; see docs/expansion.md."
+            f"Expected GRR {nrr['expected_grr']:.1%} on this book; with the expected expansion on accounts that "
+            f"renew, NRR {nrr['expected_nrr']:.1%}, before price increases. The Forecast tab adds both by quarter. "
+            "Rules: expansion_rules/default.yaml; see docs/expansion.md."
         )
     if bs["fix_first"]["accounts"]:
         st.info(
@@ -657,8 +659,23 @@ def forecast_tab(r: ScoreResult, book: pd.DataFrame, model: RiskModel | None, de
     if demo and REP_CALL_FIELD not in book.columns:
         calls = pd.DataFrame({"account_id": r.accounts["account_id"], REP_CALL_FIELD: simulated_rep_calls(r.accounts)})
         book = book.merge(calls, on="account_id", how="left")
+    with_expansion = st.checkbox(
+        "Count the Expansion tab's pipeline",
+        value=True,
+        key="forecast_expansion",
+        help="Targets and expand-with-care accounts at their likelihood, weighted by the odds the account renews. "
+        "Fix-first accounts stay out.",
+    )
     plan = plan_uplift(r, book, load_uplift_config(), model)
-    fc = build_forecast(r, book, uplift=plan, model=model, config=load_forecast_config(fiscal_year_start_month=month))
+    expansion = expansion_from_plan(find_expansion(r, book)) if with_expansion else None
+    fc = build_forecast(
+        r,
+        book,
+        uplift=plan,
+        model=model,
+        expansion=expansion,
+        config=load_forecast_config(fiscal_year_start_month=month),
+    )
     t = fc.summary["total"]
     if not t:
         st.info("No open renewals inside the forecast window.")
@@ -669,7 +686,11 @@ def forecast_tab(r: ScoreResult, book: pd.DataFrame, model: RiskModel | None, de
     c[2].metric(
         "Most likely GRR", f"{t['grr_most_likely']:.1%}", help=f"P10 {t['grr_p10']:.1%} to P90 {t['grr_p90']:.1%}"
     )
-    c[3].metric("Most likely NRR", f"{t['nrr_most_likely']:.1%}", help="With the uplift planner's price increases")
+    c[3].metric(
+        "Most likely NRR",
+        f"{t['nrr_most_likely']:.1%}",
+        help="With the uplift planner's price increases" + (" and the expected expansion" if with_expansion else ""),
+    )
     st.caption(
         f"Best case GRR {t['grr_best_case']:.1%}, NRR {t['nrr_best_case']:.1%}. At risk: {t['at_risk_renewals']} "
         f"renewals, {money(t['at_risk_arr'])} ARR." + (" Rep calls simulated for the demo." if demo else "")
