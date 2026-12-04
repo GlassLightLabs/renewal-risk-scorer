@@ -5,6 +5,7 @@ On the forecast call, a CRO doesn't want the list of risky accounts. They want t
 ```bash
 renewal-risk forecast --demo                                    # sample forecast on synthetic data, into forecast_out/
 renewal-risk forecast my_renewals.csv --model model.json        # your book, scored by your trained model
+renewal-risk forecast my_renewals.csv --model model.json --with-expansion           # adds the expansion finder's pipeline
 renewal-risk forecast my_renewals.csv --model model.json --fiscal-year-start 2 --expansion expansion.csv
 renewal-risk forecast my_renewals.csv --model model.json --forecast-config my_rules.yaml --no-uplift
 ```
@@ -24,9 +25,16 @@ From the saas demo (600 synthetic renewals, as of December 1, 2026):
 
 ```
 Next 365 days: 600 renewals, $99.51M up for renewal.
-Commit $60.25M (60.6% of it). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.2% with price increases.
+Commit $65.50M (65.8% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.2% with price increases.
 Best case GRR 97.9%, NRR 100.7%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
-Rep calls: 113 renewals ($28.44M) called higher than the model, 6 of them commit the model has at risk.
+Rep calls: 110 renewals ($24.10M) called higher than the model, 6 of them commit the model has at risk.
+```
+
+With `--with-expansion`, the expansion finder's pipeline joins most likely and best case. GRR doesn't move; NRR does:
+
+```
+Commit $65.50M (65.8% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 95.1% with price increases and expansion.
+Best case GRR 97.9%, NRR 106.5%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
 ```
 
 ## The three lines
@@ -61,6 +69,8 @@ At risk is checked first, then commit. Everything else is best case. Each renewa
 | **Commit** | All of these: churn odds 10% or less, downsell odds 35% or less, the low or watch tier, no high-severity alert open, not past its renewal date | `categories.commit.*` |
 | **Best case** | Everything else | |
 
+The scorer lifts the book's biggest dollar exposures to the high tier so someone works them, whatever their odds. The tier test ignores that lift: such a renewal is judged on its churn and downsell odds and its alerts like any other, so the largest healthy renewals can be commit (its reason says "high tier for its size, not its odds"). Set `categories.commit.size_lift_blocks: true` to keep every high-tier renewal out of commit.
+
 A high-severity alert, such as a competitor evaluation, a champion who left or three P1s, keeps a renewal out of commit. On its own, it doesn't make the renewal at risk, because the churn odds already weigh the alert. Set `categories.at_risk.high_severity_alert: true` to call every renewal with such an alert at risk.
 
 ## Quarters and timing
@@ -73,13 +83,14 @@ A high-severity alert, such as a competitor evaluation, a champion who left or t
 
 All of these are judgment calls, not published standards. Set them to how your team calls its forecast.
 
-1. **The commit bar is strict.** 10% churn odds, no high-severity alert, and the low or watch tier. That makes commit a floor. In the saas demo it covers 61% of the ARR up for renewal, and the model still expects 5.5% of it to slip. In the ai_usage demo, high-severity alerts (bill shock, under-burn, a stalled pilot) hold commit to 35%. A team that commits more aggressively would raise `max_churn_probability` to 0.15 or let high alerts into commit.
+1. **The commit bar is strict.** 10% churn odds, no high-severity alert, and the low or watch tier. That makes commit a floor. In the saas demo it covers 66% of the ARR up for renewal, and the model still expects 6.1% of it to slip. In the ai_usage demo, high-severity alerts (bill shock, under-burn, a stalled pilot) hold commit to 39%. A team that commits more aggressively would raise `max_churn_probability` to 0.15 or let high alerts into commit.
 2. **High alerts go to best case, not at risk** (see above).
 3. **The at-risk line is 25% churn odds.**
 4. **Commit leaves out price increases.** Most teams commit the renewal and treat the increase as upside. Set `amounts.commit_includes_uplift: true` if yours commits both.
 5. **Overdue renewals can't be commit** (`categories.commit.overdue`).
 6. **The fiscal year starts in January.**
-7. **Expansion counts in most likely only when you give odds for it** (see below).
+7. **Expansion counts in most likely only when it comes with odds** (see below).
+8. **A high tier given only for size doesn't block commit** (`categories.commit.size_lift_blocks`).
 
 To change any of them, write a YAML file with just the keys you want and pass `--forecast-config my_rules.yaml`:
 
@@ -100,7 +111,11 @@ By default the forecast runs the [uplift planner](uplift.md) and adds each renew
 
 ## Expansion
 
-Expansion is optional. Pass a CSV with one row per account:
+Expansion is optional. There are three ways in:
+
+- `--with-expansion` runs the [expansion finder](expansion.md) on the same book and counts its targets and expand-with-care accounts: each one's potential ARR at the finder's likelihood. Fix-first accounts stay out, as they do in the finder's own pipeline. In the app, the Forecast tab does this by default (untick "Count the Expansion tab's pipeline" to leave it out).
+- `--expansion expansion_out/expansion_plan.csv` reads a plan the finder already wrote, the same way.
+- `--expansion my_file.csv` reads any CSV with one row per account:
 
 | Column | Required | Meaning |
 |---|---|---|
@@ -108,7 +123,9 @@ Expansion is optional. Pass a CSV with one row per account:
 | `expansion_arr` | yes | Expected added ARR at renewal |
 | `probability` | no | Odds it closes, 0 to 1 (a value over 1 is read as a percentage) |
 
-Expansion counts in best case in full. It counts in most likely only when the file gives a probability, weighted by that probability and by the odds the account renews at all. The forecast won't weight upsell it has no odds for. Rows for the same account are added up.
+Expansion counts in best case in full. It counts in most likely only when it comes with a probability, weighted by that probability and by the odds the account renews at all. The forecast won't weight upsell it has no odds for. Rows for the same account are added up, and their odds combine as a dollar-weighted average.
+
+Expansion counts in the quarter the account renews, whether the finder says to quote it with the renewal or as a mid-term add-on co-termed to the renewal date. Accounts that renew after the window aren't counted.
 
 ## Rep calls against the model
 

@@ -32,8 +32,9 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from .expansion import FIX_FIRST, STATUS_LABELS, ExpansionPlan
 from .model import RiskModel
-from .pipeline import DEFAULT_CONTRACTION_DEPTH, ScoreResult, fmt_money
+from .pipeline import DEFAULT_CONTRACTION_DEPTH, TIER_REASON_DOLLARS, ScoreResult, fmt_money
 from .uplift import UpliftPlan
 
 COMMIT, BEST_CASE, AT_RISK = "commit", "best_case", "at_risk"
@@ -62,6 +63,7 @@ class ForecastConfig:
     commit_tiers: tuple[str, ...]
     commit_overdue: bool
     commit_blocked_by_high_alert: bool
+    commit_blocked_by_size_lift: bool
     commit_includes_uplift: bool
     best_case_includes_uplift: bool
     best_case_includes_expansion: bool
@@ -122,6 +124,7 @@ def parse_forecast_config(data: dict[str, Any]) -> ForecastConfig:
         commit_tiers=_names(commit.get("tiers"), "categories.commit.tiers"),
         commit_overdue=bool(commit.get("overdue", False)),
         commit_blocked_by_high_alert=not bool(commit.get("high_severity_alert", False)),
+        commit_blocked_by_size_lift=bool(commit.get("size_lift_blocks", False)),
         commit_includes_uplift=bool(amounts.get("commit_includes_uplift", False)),
         best_case_includes_uplift=bool(amounts.get("best_case_includes_uplift", True)),
         best_case_includes_expansion=bool(amounts.get("best_case_includes_expansion", True)),
@@ -209,7 +212,10 @@ def categorize(rec: pd.Series, cfg: ForecastConfig) -> tuple[str, str]:
         misses.append(f"downsell odds {_pct(pc)} are above {_pct(cfg.commit_max_contraction)}")
     if cfg.commit_blocked_by_high_alert and high:
         misses.append(f"a high-severity alert is open ({high[0]['message'].rstrip('.')})")
-    if cfg.commit_tiers and tier not in cfg.commit_tiers:
+    # The scorer lifts its biggest dollar exposures to high so someone works them; that says what is at stake,
+    # not how likely the renewal is. Unless the rules say otherwise, such a renewal is judged on its odds.
+    size_only = str(rec.get("tier_reason", "")) == TIER_REASON_DOLLARS and not cfg.commit_blocked_by_size_lift
+    if cfg.commit_tiers and tier not in cfg.commit_tiers and not size_only:
         misses.append(f"it sits in the {tier} tier")
     if not cfg.commit_overdue and float(rec["days_to_renewal"]) < 0:
         late = -int(rec["days_to_renewal"])
@@ -219,7 +225,7 @@ def categorize(rec: pd.Series, cfg: ForecastConfig) -> tuple[str, str]:
         return BEST_CASE, "Not commit: " + text
     return COMMIT, f"Churn odds {_pct(p)}, downsell odds {_pct(pc)}" + (
         ", no high-severity alerts" if cfg.commit_blocked_by_high_alert else ""
-    )
+    ) + (f"; {tier} tier for its size, not its odds" if cfg.commit_tiers and tier not in cfg.commit_tiers else "")
 
 
 def normalize_rep_call(v: Any, cfg: ForecastConfig) -> str | None:
@@ -245,28 +251,59 @@ def simulated_rep_calls(accounts: pd.DataFrame, *, seed: int = 21) -> pd.Series:
 # ---------------------------------------------------------------------------------------- expansion
 
 
+FINDER_COLUMNS = ("account_id", "potential_arr", "likelihood")
+
+
+def _expansion_table(ids: pd.Series, arr: pd.Series, prob: pd.Series | None) -> pd.DataFrame:
+    out = pd.DataFrame({"account_id": ids.astype(str), "expansion_arr": pd.to_numeric(arr, errors="coerce")})
+    out["expansion_arr"] = out["expansion_arr"].fillna(0.0).clip(lower=0)
+    if prob is not None:
+        p = pd.to_numeric(prob, errors="coerce")
+        if (p.dropna() > 1).any():
+            p = p / 100  # given as a percentage
+        out["expansion_probability"] = p.clip(0, 1).to_numpy()
+    else:
+        out["expansion_probability"] = np.nan
+    # Rows for one account add up; their combined odds are the dollar-weighted average.
+    out["_weighted"] = out["expansion_arr"] * out["expansion_probability"]
+    g = out.groupby("account_id", as_index=False).agg(
+        expansion_arr=("expansion_arr", "sum"),
+        _weighted=("_weighted", lambda x: x.sum(min_count=1)),
+    )
+    g["expansion_probability"] = np.where(g["expansion_arr"] > 0, g["_weighted"] / g["expansion_arr"], np.nan)
+    return g.drop(columns="_weighted")
+
+
 def load_expansion(path: str | Path) -> pd.DataFrame:
-    """Expected expansion per account: account_id, expansion_arr and, optionally, probability (0 to 1).
+    """Expected expansion per account, from either of two files:
+
+    - the expansion finder's ``expansion_plan.csv``: potential ARR at the finder's likelihood, with its fix-first
+      accounts left out, as the finder leaves them out of its own pipeline;
+    - any CSV with account_id, expansion_arr and, optionally, probability (0 to 1).
 
     Without a probability, expansion counts only in best case: the forecast won't weight upsell it has no
     odds for."""
     df = pd.read_csv(path, dtype={"account_id": str})
     df.columns = [str(c).strip().lower() for c in df.columns]
+    if "expansion_arr" not in df.columns and all(c in df.columns for c in FINDER_COLUMNS):
+        if "status" in df.columns:
+            df = df[df["status"].astype(str).str.strip().str.lower() != STATUS_LABELS[FIX_FIRST].lower()]
+        return _expansion_table(df["account_id"], df["potential_arr"], df["likelihood"])
     missing = [c for c in EXPANSION_COLUMNS if c not in df.columns]
     if missing:
-        raise ForecastError(f"Expansion file needs columns {', '.join(EXPANSION_COLUMNS)}; missing {missing}")
-    out = df[["account_id", "expansion_arr"]].copy()
-    out["expansion_arr"] = pd.to_numeric(out["expansion_arr"], errors="coerce").fillna(0.0).clip(lower=0)
-    if "probability" in df.columns:
-        prob = pd.to_numeric(df["probability"], errors="coerce")
-        if (prob.dropna() > 1).any():
-            prob = prob / 100  # given as a percentage
-        out["expansion_probability"] = prob.clip(0, 1)
-    else:
-        out["expansion_probability"] = np.nan
-    return out.groupby("account_id", as_index=False).agg(
-        expansion_arr=("expansion_arr", "sum"), expansion_probability=("expansion_probability", "max")
-    )
+        raise ForecastError(
+            f"Expansion file needs columns {', '.join(EXPANSION_COLUMNS)} (or the expansion finder's "
+            f"expansion_plan.csv); missing {missing}"
+        )
+    return _expansion_table(df["account_id"], df["expansion_arr"], df.get("probability"))
+
+
+def expansion_from_plan(plan: ExpansionPlan) -> pd.DataFrame:
+    """The expansion finder's targets and expand-with-care accounts, as the forecast's expansion input: potential
+    ARR at the finder's likelihood. Fix-first accounts stay out, as they do in the finder's pipeline."""
+    a = plan.accounts
+    live = a[a["status"] != FIX_FIRST]
+    return _expansion_table(live["account_id"], live["potential_arr"], live["likelihood"])
 
 
 # ------------------------------------------------------------------------------------------- forecast
@@ -290,6 +327,7 @@ ACCOUNT_KEEP = (
     "renewal_date",
     "days_to_renewal",
     "risk_tier",
+    "tier_reason",
     "churn_probability",
     "contraction_probability",
     "alerts",
@@ -481,9 +519,11 @@ def _quarter_row(
             **{f"{c}_renewals": int((part["category"] == c).sum()) for c in CATEGORIES},
             **{f"{c}_arr": round(float(part.loc[part["category"] == c, "arr"].sum()), 2) for c in CATEGORIES},
             "commit": round(commit, 2),
+            "commit_gross": round(commit_gross, 2),
             "most_likely_gross": round(gross, 2),
             "most_likely_net": round(net, 2),
             "best_case": round(best, 2),
+            "best_case_gross": round(best_gross, 2),
             "expected_loss": round(atr - gross, 2),
             "at_risk_expected_loss": round(float(part.loc[part["category"] == AT_RISK, "expected_loss"].sum()), 2),
             "recommended_uplift": round(float(part["arr_added"].sum()), 2),
@@ -525,10 +565,11 @@ def call_note(q: dict[str, Any]) -> str:
     out = f"Commit covers {c:.0%} of the ARR up for renewal."
     if c > lo:
         out += f" That is above the model's bad-quarter GRR (P10 {lo:.1%}), so a few slips would miss it."
-    slip = q["commit"] - q["commit_expected"]
-    if q["commit"] > 0 and slip > 0:
+    base = q.get("commit_gross", q["commit"])  # the commit renewals' ARR, without any increase on top
+    slip = base - q["commit_expected"]
+    if base > 0 and slip > 0:
         out += f" The model expects {fmt_money(slip)} of the commit itself to slip to churn or downsell."
-    gap = q["most_likely_gross"] - (q["commit"] - max(slip, 0))
+    gap = q["most_likely_gross"] - (base - max(slip, 0))
     if gap > 0:
         out += f" The other {fmt_money(gap)} of the most likely number has to come from best-case and at-risk renewals."
     return out
@@ -596,6 +637,7 @@ def _summary(
                 "tiers": list(cfg.commit_tiers),
                 "overdue": cfg.commit_overdue,
                 "high_severity_alert": not cfg.commit_blocked_by_high_alert,
+                "size_lift_blocks": cfg.commit_blocked_by_size_lift,
             },
             "commit_includes_uplift": cfg.commit_includes_uplift,
             "best_case_includes_uplift": cfg.best_case_includes_uplift,
@@ -669,6 +711,7 @@ QUARTER_COLUMNS = (
     "most_likely_gross",
     "most_likely_net",
     "best_case",
+    "best_case_gross",
     "expected_loss",
     "recommended_uplift",
     "expected_uplift",
@@ -759,8 +802,10 @@ def headline(fc: Forecast) -> list[str]:
     lines = [
         f"Next {s['horizon_days']} days: {t['renewals']} renewals, "
         f"{fmt_money(t['arr_up_for_renewal'])} up for renewal.",
-        f"Commit {fmt_money(t['commit'])} ({_r(t['grr_commit'])} of it). Most likely GRR {_r(t['grr_most_likely'])}, "
-        f"P10 {_r(t['grr_p10'])} to P90 {_r(t['grr_p90'])}; NRR {_r(t['nrr_most_likely'])} with price increases.",
+        f"Commit {fmt_money(t['commit'])} ({_r(t['grr_commit'])} of the ARR up for renewal). "
+        f"Most likely GRR {_r(t['grr_most_likely'])}, P10 {_r(t['grr_p10'])} to P90 {_r(t['grr_p90'])}; "
+        f"NRR {_r(t['nrr_most_likely'])} with "
+        + ("price increases and expansion." if t["expected_expansion"] else "price increases."),
         f"Best case GRR {_r(t['grr_best_case'])}, NRR {_r(t['nrr_best_case'])}. At risk: {t['at_risk_renewals']} "
         f"renewals, {fmt_money(t['at_risk_arr'])} ARR, {fmt_money(t['at_risk_expected_loss'])} expected loss.",
     ]
@@ -807,18 +852,20 @@ def forecast_markdown(fc: Forecast) -> str:
         f"- **At risk:** {t['at_risk_renewals']} renewals, {fmt_money(t['at_risk_arr'])} ARR, "
         f"{fmt_money(t['at_risk_expected_loss'])} expected loss.",
     ]
-    if t["commit"] > 0:
-        slip = t["commit"] - t["commit_expected"] if not cfg.commit_includes_uplift else None
-        if slip is not None:
-            lines.append(
-                f"- **Commit check:** the model expects {fmt_money(slip)} of the commit to slip to churn or downsell "
-                f"({slip / t['commit']:.1%} of it)."
-            )
+    if t["commit_gross"] > 0:
+        slip = t["commit_gross"] - t["commit_expected"]
+        lines.append(
+            f"- **Commit check:** the model expects {fmt_money(slip)} of the commit renewals' ARR to slip to churn "
+            f"or downsell ({slip / t['commit_gross']:.1%} of it)."
+        )
     if s["beyond_horizon"]["renewals"]:
         b = s["beyond_horizon"]
         lines.append(f"- {b['renewals']} renewals ({fmt_money(b['arr'])}) renew after the window and aren't counted.")
     if not s["expansion_given"]:
-        lines.append("- NRR counts price increases only: no expansion file was given (see docs/forecast.md).")
+        lines.append(
+            "- NRR counts price increases only: no expansion was given. Run with `--with-expansion` to add the "
+            "expansion finder's pipeline, or pass a file with `--expansion` (see docs/forecast.md)."
+        )
 
     q = fc.quarters
     lines += [
@@ -862,8 +909,9 @@ def forecast_markdown(fc: Forecast) -> str:
         lines += ["", f"## {r['quarter']}: what moves the number", ""]
         note = call_note({str(k): v for k, v in r.to_dict().items()})
         lines.append(
-            f"Commit {fmt_money(r['commit'])}, most likely {fmt_money(r['most_likely_gross'])} before increases, "
-            f"best case {fmt_money(r['best_case'])}. {note}".strip()
+            f"Before price increases and expansion: commit {fmt_money(r['commit_gross'])}, "
+            f"most likely {fmt_money(r['most_likely_gross'])}, best case {fmt_money(r['best_case_gross'])}. "
+            f"{note}".strip()
         )
         if r["slipped_renewals"]:
             lines.append("")

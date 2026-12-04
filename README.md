@@ -68,7 +68,7 @@ What the scorer returns:
 - optional **Claude-written account briefs** for call prep, with every figure checked against the scored data and a rules-based fallback when no API key is set or a figure doesn't check out,
 - a **QBR builder**: a ready-to-present quarterly business review deck for any account (HTML to present or print, and Markdown), with only customer-friendly measures on the slides, plus an internal prep sheet with the risk, the play and the questions to ask,
 - a **price uplift planner**: a recommended increase for every renewal, built from the inflation index, the value the customer gets, a signing discount to step down and years without an increase, then held back by the risk tier, alerts, weak usage, contract caps and price locks, with the ARR it adds and the reasoning in plain words,
-- an **expansion finder**: accounts ready for seat growth, a true-up, a bigger commit, more hours, more coverage or the next edition, read from seat use, usage and consumption trends, adoption and health, ranked by expected expansion dollars with the reason, the play and when to propose it. Accounts the risk scorer rates critical or high are held back as "fix first", and watch-tier accounts carry a caveat, so the pipeline never leans on an account that may not renew,
+- an **expansion finder**: accounts ready for seat growth, a true-up, a bigger commit, more hours, more coverage or the next edition, read from seat use, usage and consumption trends, adoption and health, ranked by expected expansion dollars with the reason, the play and when to propose it. Accounts the risk scorer rates critical or high on their odds are held back as "fix first", and watch-tier accounts carry a caveat, so the pipeline never leans on an account that may not renew,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
 ## Why another churn tool
@@ -147,18 +147,19 @@ and in its prep sheet: "Your main contact changed in the last 90 days. Confirm w
 ```bash
 renewal-risk forecast --demo                                # sample forecast on synthetic data, into forecast_out/
 renewal-risk forecast my_renewals.csv --model model.json    # your book; add --fiscal-year-start 2 for a February year
+renewal-risk forecast --demo --with-expansion               # add the expansion finder's pipeline to most likely and NRR
 ```
 
 Every open renewal is called commit, best case or at risk from its churn and downsell odds, tier and alerts, with the reason. Each quarter gets a commit number, a most likely number with the uplift planner's increases and a P10 to P90 range, and a best case, each as GRR and NRR. From the saas demo:
 
 ```
 Next 365 days: 600 renewals, $99.51M up for renewal.
-Commit $60.25M (60.6% of it). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.2% with price increases.
+Commit $65.50M (65.8% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.2% with price increases.
 Best case GRR 97.9%, NRR 100.7%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
-Rep calls: 113 renewals ($28.44M) called higher than the model, 6 of them commit the model has at risk.
+Rep calls: 110 renewals ($24.10M) called higher than the model, 6 of them commit the model has at risk.
 ```
 
-The commit bar is strict by default, so commit reads as a floor. [docs/forecast.md](docs/forecast.md) explains every rule, the defaults most teams change, and the optional expansion file.
+The commit bar is strict by default, so commit reads as a floor. With `--with-expansion` (on by default in the app), the expansion finder's pipeline joins most likely and NRR: 95.1% in the same demo. [docs/forecast.md](docs/forecast.md) explains every rule, the defaults most teams change, and the expansion inputs.
 
 ## Price uplift
 
@@ -192,12 +193,12 @@ renewal-risk expand --demo                                  # sample plan on syn
 renewal-risk expand my_renewals.csv --model model.json      # your book; add --expansion-config my_rules.yaml to change rules
 ```
 
-Every account is checked for five motions: **seat growth or a true-up** (seats nearly or fully used, more so when active users are rising), a **bigger commit** (projected use of a prepaid commit above 110% by term end), **more hours** (a services retainer pacing ahead of plan), **more coverage** (part of the fleet or estate not under contract) and an **edition upgrade or new use case** (deep adoption with good health, or the equivalent for each profile). Each motion is sized in dollars and given a likelihood from health, an executive sponsor, NPS, growth and how close the renewal is. Then the risk gate: critical and high tiers, churn odds of 25% or more, or alerts such as a competitor in the deal or a late invoice make an account **fix first**, with no expected dollars counted; watch-tier accounts and alerts such as a departed champion stay in with a caveat and a lower likelihood. From the saas demo, shortened:
+Every account is checked for five motions: **seat growth or a true-up** (seats nearly full or growing toward it; seats already in use past the licensed count are a true-up, priced apart from headroom), a **bigger commit** (projected use of a prepaid commit above 110% by term end), **more hours** (a services retainer pacing ahead of plan), **more coverage** (part of the fleet or estate not under contract) and an **edition upgrade or new use case** (deep adoption with good health, or the equivalent for each profile). Each motion is sized in dollars and given a likelihood from health, an executive sponsor, NPS, growth and how close the renewal is. Then the risk gate: critical and high tiers (a high tier given only for an account's size is judged on its odds instead), churn odds of 25% or more, or alerts such as a competitor in the deal or a late invoice make an account **fix first**, with no expected dollars counted; watch-tier accounts and alerts such as a departed champion stay in with a caveat and a lower likelihood. From the saas demo, shortened:
 
 ```
 $2.86M expected expansion ($5.72M potential) across 120 accounts.
 Targets 97, expand with care 23, fix first 6 ($330k potential held back).
-Expected GRR 89.6%; with expected expansion, NRR 92.5%.
+Expected GRR 89.6%; with expected expansion, NRR 92.5% (before price increases).
 
 Stonebridge Health (low risk): Seat expansion: 2,205 of 2,567 seats in use (86%), active users +25% vs 90 days ago.
 Sized at 676 seats at $533 a seat, so 85% of seats are in use after 1 more quarter at the current growth:
