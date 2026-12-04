@@ -68,6 +68,7 @@ What the scorer returns:
 - optional **Claude-written account briefs** for call prep, with every figure checked against the scored data and a rules-based fallback when no API key is set or a figure doesn't check out,
 - a **QBR builder**: a ready-to-present quarterly business review deck for any account (HTML to present or print, and Markdown), with only customer-friendly measures on the slides, plus an internal prep sheet with the risk, the play and the questions to ask,
 - a **price uplift planner**: a recommended increase for every renewal, built from the inflation index, the value the customer gets, a signing discount to step down and years without an increase, then held back by the risk tier, alerts, weak usage, contract caps and price locks, with the ARR it adds and the reasoning in plain words,
+- an **expansion finder**: accounts ready for seat growth, a true-up, a bigger commit, more hours, more coverage or the next edition, read from seat use, usage and consumption trends, adoption and health, ranked by expected expansion dollars with the reason, the play and when to propose it. Accounts the risk scorer rates critical or high are held back as "fix first", and watch-tier accounts carry a caveat, so the pipeline never leans on an account that may not renew,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
 ## Why another churn tool
@@ -93,7 +94,8 @@ Beyond AI, three things are uncommon in public tools: the scorecard and the mode
 5. **Run the one-on-ones.** Each CSM gets a worklist (`worklists.md`, or the download on the priority list): their accounts with an act-by date in the next 30 days, in priority order, each with its play, next step and what done looks like.
 6. **Prepare the QBR.** Download the account's QBR deck and its internal prep sheet from the account view, or build them for a list of accounts with `renewal-risk qbr`.
 7. **Plan the price increase.** The Price uplift tab gives each renewal a recommended increase, why, and how to put it to the customer, and checks the increases you had planned against contract caps and risk.
-8. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
+8. **Find the expansion.** The Expansion tab lists the accounts ready to grow, the play for each and whether to propose it now or with the renewal, plus the book's expected NRR once that expansion lands.
+9. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
 
 Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, and the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set.
 
@@ -182,6 +184,28 @@ Halcyon Freight: Hold flat. Risk tier is high (large expected loss). Also: the c
 ```
 
 Every default is a setting, and [docs/uplift.md](docs/uplift.md) cites the published practice behind each one (Simon-Kucher, Tropic, Zylo, Vertice, Cledara and others, 2025 to 2026), says which numbers are benchmarks and which are design choices, and flags where the evidence is thin.
+
+## Expansion signals
+
+```bash
+renewal-risk expand --demo                                  # sample plan on synthetic data, into expansion_out/
+renewal-risk expand my_renewals.csv --model model.json      # your book; add --expansion-config my_rules.yaml to change rules
+```
+
+Every account is checked for five motions: **seat growth or a true-up** (seats nearly or fully used, more so when active users are rising), a **bigger commit** (projected use of a prepaid commit above 110% by term end), **more hours** (a services retainer pacing ahead of plan), **more coverage** (part of the fleet or estate not under contract) and an **edition upgrade or new use case** (deep adoption with good health, or the equivalent for each profile). Each motion is sized in dollars and given a likelihood from health, an executive sponsor, NPS, growth and how close the renewal is. Then the risk gate: critical and high tiers, churn odds of 25% or more, or alerts such as a competitor in the deal or a late invoice make an account **fix first**, with no expected dollars counted; watch-tier accounts and alerts such as a departed champion stay in with a caveat and a lower likelihood. From the saas demo, shortened:
+
+```
+$2.86M expected expansion ($5.72M potential) across 120 accounts.
+Targets 97, expand with care 23, fix first 6 ($330k potential held back).
+Expected GRR 89.6%; with expected expansion, NRR 92.5%.
+
+Stonebridge Health (low risk): Seat expansion: 2,205 of 2,567 seats in use (86%), active users +25% vs 90 days ago.
+Sized at 676 seats at $533 a seat, so 85% of seats are in use after 1 more quarter at the current growth:
+$361k potential, 76% likely (health score 91, executive sponsor, renewal in 44 days).
+  Play: Seat expansion ahead of the renewal (AE, sourced by the CSM). Quote it with the renewal on Jan 14, 2027.
+```
+
+Every default is a setting. [docs/expansion.md](docs/expansion.md) explains each motion, the likelihoods and the risk gate, and marks which numbers are judgment to tune to your own win rates.
 
 ## Data add-ons
 
@@ -275,6 +299,8 @@ src/renewal_risk/
   qbr_templates/ customer-facing wording, internal-only fields and prep questions (YAML)
   uplift.py      price uplift planner: build-up, guards, contract caps, model check, reasoning
   uplift_rules/  the default uplift rules (YAML)
+  expansion.py   expansion finder: motions, sizing, likelihood, risk gate, timing and plays
+  expansion_rules/ the default expansion rules and plays (YAML)
   provenance.py  which system each account's signals came from, so reasons can cite it
   report.py      CSV, JSON and Markdown outputs
   synth.py       synthetic history and books for every profile
@@ -282,7 +308,7 @@ src/renewal_risk/
   sources/       data add-ons: plug-in contract, HTTP client, CSV export helpers, registry,
                  Zendesk, Jira, HubSpot, ChurnZero, Pendo
 app/streamlit_app.py
-tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, CLI and app smoke tests
+tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, expansion plans, CLI and app smoke tests
 ```
 
 ## Host the demo
@@ -305,6 +331,7 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - The GRR forecast treats accounts as independent, so it understates correlated shocks.
 - The model ranks risk. It doesn't prove a play works; track play outcomes for that.
 - The uplift rules are documented judgment, not a published standard: no source sets per-account increases by risk. Set them to your pricing policy.
+- The expansion likelihoods, sizing and risk gate are judgment too. Check them against your own expansion win rates before you forecast with them.
 
 ## About
 
