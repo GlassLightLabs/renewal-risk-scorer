@@ -346,6 +346,20 @@ FIELDS: tuple[Field, ...] = (
         ("last price increase", "last price increase date", "last uplift date", "last increase date"),
     ),
     Field(
+        "forecast_category",
+        "category",
+        "Rep forecast call",
+        (
+            "forecast category",
+            "forecastcategory",
+            "forecast category name",
+            "forecastcategoryname",
+            "renewal forecast category",
+            "rep forecast",
+            "forecast call",
+        ),
+    ),
+    Field(
         "snapshot_date",
         "date",
         "Snapshot date",

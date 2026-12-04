@@ -40,6 +40,7 @@ jobs:
             renewal-risk qbr --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/qbr"
             renewal-risk uplift --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/uplift"
             renewal-risk expand --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/expansion"
+            renewal-risk forecast --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/forecast"
           done
       - name: Upload demo reports
         if: matrix.python-version == '3.13'
@@ -51,3 +52,4 @@ jobs:
             demo_out/*/qbr/
             demo_out/*/uplift/
             demo_out/*/expansion/
+            demo_out/*/forecast/
