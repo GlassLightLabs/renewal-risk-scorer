@@ -31,7 +31,7 @@ renewal-risk = "renewal_risk.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"renewal_risk" = ["profiles/*.yaml", "playbooks/*.yaml", "qbr_templates/*.yaml", "uplift_rules/*.yaml", "py.typed"]
+"renewal_risk" = ["profiles/*.yaml", "playbooks/*.yaml", "qbr_templates/*.yaml", "uplift_rules/*.yaml", "forecast_rules/*.yaml", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

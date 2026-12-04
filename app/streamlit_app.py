@@ -22,6 +22,17 @@ except ImportError:  # hosted demo: run from a clone without installing the pack
 
 from renewal_risk.changes import headline as changes_headline
 from renewal_risk.config import list_profiles, load_config
+from renewal_risk.forecast import (
+    CATEGORY_LABELS,
+    REP_CALL_FIELD,
+    account_table,
+    build_forecast,
+    call_note,
+    forecast_markdown,
+    load_forecast_config,
+    quarter_table,
+    simulated_rep_calls,
+)
 from renewal_risk.ingest import ingest
 from renewal_risk.model import RiskModel, train
 from renewal_risk.narrate import narrate_one
@@ -561,6 +572,66 @@ def uplift_tab(r: ScoreResult, book: pd.DataFrame, model: RiskModel | None) -> N
     st.download_button("Download the summary (Markdown)", uplift_markdown(plan), "uplift_plan.md", "text/markdown")
 
 
+def forecast_tab(r: ScoreResult, book: pd.DataFrame, model: RiskModel | None, demo: bool) -> None:
+    month = st.selectbox(
+        "Fiscal year starts in",
+        range(1, 13),
+        format_func=lambda m: date(2000, m, 1).strftime("%B"),
+        key="forecast_fy",
+        help="Every rule is in forecast_rules/default.yaml; see docs/forecast.md.",
+    )
+    if demo and REP_CALL_FIELD not in book.columns:
+        calls = pd.DataFrame({"account_id": r.accounts["account_id"], REP_CALL_FIELD: simulated_rep_calls(r.accounts)})
+        book = book.merge(calls, on="account_id", how="left")
+    plan = plan_uplift(r, book, load_uplift_config(), model)
+    fc = build_forecast(r, book, uplift=plan, model=model, config=load_forecast_config(fiscal_year_start_month=month))
+    t = fc.summary["total"]
+    if not t:
+        st.info("No open renewals inside the forecast window.")
+        return
+    c = st.columns(4)
+    c[0].metric("Up for renewal", money(t["arr_up_for_renewal"]), help=f"{t['renewals']} renewals, next 12 months")
+    c[1].metric("Commit", money(t["commit"]), help=f"{t['grr_commit']:.0%} of the ARR up for renewal")
+    c[2].metric(
+        "Most likely GRR", f"{t['grr_most_likely']:.1%}", help=f"P10 {t['grr_p10']:.1%} to P90 {t['grr_p90']:.1%}"
+    )
+    c[3].metric("Most likely NRR", f"{t['nrr_most_likely']:.1%}", help="With the uplift planner's price increases")
+    st.caption(
+        f"Best case GRR {t['grr_best_case']:.1%}, NRR {t['nrr_best_case']:.1%}. At risk: {t['at_risk_renewals']} "
+        f"renewals, {money(t['at_risk_arr'])} ARR." + (" Rep calls simulated for the demo." if demo else "")
+    )
+    q = quarter_table(fc)
+    shown = q[["quarter", "renewals", "arr_up_for_renewal", "commit", "most_likely_net", "best_case", "at_risk_arr"]]
+    st.dataframe(
+        shown.assign(**{k: shown[k].map(money) for k in shown.columns[2:]}).rename(
+            columns={
+                "arr_up_for_renewal": "Up for renewal",
+                "most_likely_net": "Most likely",
+                "best_case": "Best case",
+                "at_risk_arr": "At risk ARR",
+            }
+        ),
+        hide_index=True,
+    )
+    rates = q[["quarter", "grr_commit", "grr_p10", "grr_most_likely", "grr_p90", "grr_best_case", "nrr_most_likely"]]
+    st.dataframe(rates.assign(**{k: rates[k].map(lambda x: f"{x:.1%}") for k in rates.columns[1:]}), hide_index=True)
+    names = fc.quarters["quarter"].tolist()
+    pick = st.selectbox("What moves the number in", names, key="forecast_quarter")
+    row = fc.quarters[fc.quarters["quarter"] == pick].iloc[0]
+    st.markdown(call_note({str(k): v for k, v in row.to_dict().items()}))
+    accounts = account_table(fc)
+    part = accounts[accounts["quarter"] == pick]
+    cats = st.multiselect("Category", list(CATEGORY_LABELS.values()), key="forecast_categories")
+    part = part[part["category"].isin(cats)] if cats else part
+    cols = ["account_name", "arr", "risk_tier", "churn_probability", "category", "category_reason"]
+    if "rep_call" in part.columns:
+        cols.insert(5, "rep_call")
+    st.dataframe(part[cols], hide_index=True)
+    st.download_button("Download the forecast (Markdown)", forecast_markdown(fc), "forecast.md", "text/markdown")
+    st.download_button("Download quarters (CSV)", q.to_csv(index=False), "forecast_quarters.csv", "text/csv")
+    st.download_button("Download accounts (CSV)", accounts.to_csv(index=False), "forecast_accounts.csv", "text/csv")
+
+
 def model_tab(r: ScoreResult) -> None:
     m = r.model_metrics.get("churn")
     if not m:
@@ -644,7 +715,9 @@ def main() -> None:
             lines.append(changes_headline(result.summary["changes"], money))
         st.info("**This week**\n\n" + "\n".join(f"- {line}" for line in lines))
     kpis(result)
-    tabs = st.tabs(["Priority list", "Account detail", "Portfolio", "Price uplift", "Model quality", "Data quality"])
+    tabs = st.tabs(
+        ["Priority list", "Account detail", "Portfolio", "Price uplift", "Forecast", "Model quality", "Data quality"]
+    )
     with tabs[0]:
         priority_tab(result)
     with tabs[1]:
@@ -654,8 +727,10 @@ def main() -> None:
     with tabs[3]:
         uplift_tab(result, book, model)
     with tabs[4]:
-        model_tab(result)
+        forecast_tab(result, book, model, demo=source == "Synthetic demo")
     with tabs[5]:
+        model_tab(result)
+    with tabs[6]:
         st.subheader("Data add-ons")
         addons_report(run, book)
         st.subheader("Columns and coverage")
