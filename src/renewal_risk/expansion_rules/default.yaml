@@ -13,8 +13,9 @@
 
 motions:
   seat_true_up:
-    # Every licensed seat is in use: the customer is at or past its entitlement. The usage already exists,
-    # so this is the most likely motion to close.
+    # More seats in use than licensed: the customer is past its entitlement. Sized as the seats already in use
+    # beyond the licensed count. The usage already exists, so this is the most likely motion to close. Any
+    # headroom on top is a seat expansion, at that motion's likelihood.
     label: Seat true-up
     min_seat_utilization: 1.0
     likelihood: 0.75
@@ -90,6 +91,10 @@ likelihood:
 fix_first:
   tiers: [critical, high]
   min_churn_probability: 0.25   # catches a risky account whose renewal is too far out to be tiered high
+  # The scorer lifts the book's biggest dollar exposures to high so someone works them, whatever their odds.
+  # false: such an account is gated on its own odds and alerts, and lands in care (below) at worst.
+  # true: every high-tier account is fix first, whatever put it there.
+  size_lift: false
   alerts:
     competitor_eval: "A competitor is in the deal; win the renewal before widening the footprint."
     payment_risk: "An invoice is 60+ days late; settle the balance before selling more."
@@ -100,6 +105,7 @@ fix_first:
 # Accounts that can expand, but with a caveat the rep should see. Each cuts the likelihood.
 care:
   tiers: {watch: 0.75}
+  size_lift: 0.75              # high tier only for its size (see fix_first.size_lift)
   watermelon: 0.7              # green scorecard, red underneath
   min_downsell_probability: 0.35
   downsell: 0.7

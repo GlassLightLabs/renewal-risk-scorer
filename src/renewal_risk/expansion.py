@@ -10,10 +10,10 @@ expansion pipeline from usage data, and writes down why for every account:
    upgrade or new use case where adoption runs deep.
 2. **Likelihood.** A base rate per motion (usage that already exists closes more often than a new use case),
    moved by health, an executive sponsor, NPS, growth evidence and whether the renewal is open soon.
-3. **Risk gate.** An account the scorer rates critical or high, or with a blocking alert, is not an expansion
-   target: its signals are listed under "fix first" with what to fix, and its dollars stay out of the
-   expected pipeline. Watch-tier accounts, watermelons and likely downsells stay on the list with a caveat
-   and a lower likelihood.
+3. **Risk gate.** An account the scorer rates critical or high (other than a high tier given only for its size,
+   which is gated on its own odds), or with a blocking alert, is not an expansion target: its signals are listed
+   under "fix first" with what to fix, and its dollars stay out of the expected pipeline. Watch-tier accounts,
+   watermelons and likely downsells stay on the list with a caveat and a lower likelihood.
 
 Expected expansion is potential times likelihood, and targets are ranked by it. Every number is a setting in
 ``expansion_rules/default.yaml``; docs/expansion.md says which numbers are measured and which are judgment.
@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from .pipeline import ScoreResult, fmt_money
+from .pipeline import TIER_REASON_DOLLARS, TIER_REASON_DOWNSELL, ScoreResult, fmt_money
 from .scorecard import _condition
 
 
@@ -100,6 +100,8 @@ class ExpansionConfig:
     fix_tiers: tuple[str, ...]
     fix_min_churn: float
     fix_alerts: dict[str, str]
+    size_lift_fix_first: bool
+    size_lift_mult: float
     care_tiers: dict[str, float]
     watermelon_mult: float
     care_min_downsell: float
@@ -229,6 +231,8 @@ def parse_expansion_config(data: dict[str, Any]) -> ExpansionConfig:
         fix_tiers=tuple(str(t) for t in fix.get("tiers") or []),
         fix_min_churn=_num(fix, "min_churn_probability", "fix_first", hi=1),
         fix_alerts={str(k): str(v) for k, v in (fix.get("alerts") or {}).items()},
+        size_lift_fix_first=bool(fix.get("size_lift", False)),
+        size_lift_mult=_mult(care.get("size_lift", 1.0), "care.size_lift"),
         care_tiers={str(k): _mult(v, f"care.tiers.{k}") for k, v in (care.get("tiers") or {}).items()},
         watermelon_mult=_mult(care.get("watermelon", 1.0), "care.watermelon"),
         care_min_downsell=_num(care, "min_downsell_probability", "care", hi=1),
@@ -302,8 +306,9 @@ def _date(v: Any) -> str:
 
 
 def _quarter(v: Any) -> str:
+    """Calendar quarter, written the way the renewal forecast writes it (Q1 2027)."""
     d = pd.Timestamp(v)
-    return f"{d.year}-Q{(d.month - 1) // 3 + 1}"
+    return f"Q{(d.month - 1) // 3 + 1} {d.year}"
 
 
 def _plural(n: int, word: str) -> str:
@@ -317,46 +322,57 @@ def _opp(motion: str, potential: float, signals: list[str], sizing: str, fields:
     return {"motion": motion, "potential": float(potential), "signals": signals, "sizing": sizing, "fields": fields}
 
 
-def _seat_motion(rec: pd.Series, cfg: ExpansionConfig) -> dict[str, Any] | None:
+def _seat_motion(rec: pd.Series, cfg: ExpansionConfig) -> list[dict[str, Any]] | None:
+    """Seat motions. Seats already in use beyond the entitlement are a true-up: the usage exists, so it is the
+    likeliest motion to close. Headroom on top of that (enough seats that target_utilization of them are in use
+    after the growth periods) is a seat expansion, with its lower likelihood, so the true-up's odds are never
+    applied to seats nobody uses yet."""
     util, seats, users = _f(rec, "seat_utilization"), _f(rec, "licensed_seats"), _f(rec, "active_users")
     if util is None or not seats or users is None:
         return None
     trend = _f(rec, "usage_trend_pct")
-    if util >= cfg.true_up_utilization:
-        motion = "seat_true_up"
-    elif util >= cfg.growth_min_utilization or (
-        util >= cfg.growing_utilization and trend is not None and trend >= cfg.growing_trend_pct
+    past_entitlement = util >= cfg.true_up_utilization
+    if not past_entitlement and not (
+        util >= cfg.growth_min_utilization
+        or (util >= cfg.growing_utilization and trend is not None and trend >= cfg.growing_trend_pct)
     ):
-        motion = "seat_growth"
-    else:
         return None
     arr = float(rec["arr"])
     commit = _f(rec, "committed_spend") or 0.0
     seat_revenue = arr - commit if 0 < commit < arr else arr if commit == 0 else 0.0
     if seat_revenue <= 0:
         return None  # a pure consumption contract: seats aren't what it sells
+    licensed = int(round(seats))
     per_seat = seat_revenue / seats
     growth = (1 + max(trend or 0.0, 0.0) / 100) ** cfg.seat_growth_periods
     target = math.ceil(users * growth / cfg.target_utilization - 1e-9)
-    add = target - int(round(seats))
-    if add <= 0:
-        return None
+    over = max(int(math.ceil(users - 1e-9)) - licensed, 0) if past_entitlement else 0
+    headroom = max(target - licensed - over, 0)
     signals = [f"{users:,.0f} of {seats:,.0f} seats in use ({util:.0%})"]
     fields = {"seat_utilization", "licensed_seats", "active_users"}
     if trend is not None and trend > 0:
         signals.append(f"active users {_show(trend, 'trend')}")
         fields.add("usage_trend_pct")
-    grow_text = (
-        f" after {cfg.seat_growth_periods:g} more quarter{'s' if cfg.seat_growth_periods != 1 else ''} at the "
-        "current growth"
-        if growth > 1
-        else ""
-    )
-    sizing = (
-        f"{_plural(add, 'seat')} at {fmt_money(per_seat)} a seat, so {cfg.target_utilization:.0%} of seats are "
-        f"in use{grow_text}"
-    )
-    return _opp(motion, add * per_seat, signals, sizing, fields)
+    out = []
+    if over > 0:
+        sizing = (
+            f"{_plural(over, 'seat')} already in use beyond the {licensed:,} licensed, at {fmt_money(per_seat)} a seat"
+        )
+        out.append(_opp("seat_true_up", over * per_seat, list(signals), sizing, set(fields)))
+    if headroom > 0:
+        grow_text = (
+            f" after {cfg.seat_growth_periods:g} more quarter{'s' if cfg.seat_growth_periods != 1 else ''} at the "
+            "current growth"
+            if growth > 1
+            else ""
+        )
+        on_top = " on top of the true-up" if over > 0 else ""
+        sizing = (
+            f"{_plural(headroom, 'seat')}{on_top} at {fmt_money(per_seat)} a seat, so "
+            f"{cfg.target_utilization:.0%} of seats are in use{grow_text}"
+        )
+        out.append(_opp("seat_growth", headroom * per_seat, list(signals), sizing, set(fields)))
+    return out or None
 
 
 def _commit_motion(rec: pd.Series, cfg: ExpansionConfig) -> dict[str, Any] | None:
@@ -459,8 +475,12 @@ def _gate(rec: pd.Series, cfg: ExpansionConfig) -> tuple[str, float, list[str]]:
     if reason and reason not in ("nan", "churn odds"):
         odds = f"{reason}, {odds}"
     fix: list[str] = []
-    if tier in cfg.fix_tiers:
-        if reason in ("likely downsell", "large expected loss"):
+    # A tier the scorer lifted only because the account is one of the book's biggest dollar exposures says how
+    # much is at stake, not how likely it is to leave. Unless the rules say otherwise, such an account is gated
+    # on its own odds and expanded with care, so the largest healthy accounts aren't all held back.
+    size_only = reason == TIER_REASON_DOLLARS and not cfg.size_lift_fix_first
+    if tier in cfg.fix_tiers and not size_only:
+        if reason == TIER_REASON_DOWNSELL or (reason == TIER_REASON_DOLLARS and _mostly_downsell(rec)):
             act = "the scorer expects this renewal to shrink; protect its size before proposing more."
         else:
             act = "save the renewal before proposing more."
@@ -474,6 +494,17 @@ def _gate(rec: pd.Series, cfg: ExpansionConfig) -> tuple[str, float, list[str]]:
     if fix:
         return FIX_FIRST, 0.0, fix
     mult, care = 1.0, []
+    if tier in cfg.fix_tiers and size_only:
+        mult *= cfg.size_lift_mult
+        what = (
+            "most of its expected loss is a smaller renewal, so protect its size"
+            if _mostly_downsell(rec)
+            else "secure the renewal terms"
+        )
+        care.append(
+            f"Risk tier is {tier} for its size, not its odds ({odds}): one of the book's largest dollar exposures; "
+            f"{what} before or alongside the proposal."
+        )
     if tier in cfg.care_tiers and cfg.care_tiers[tier] < 1:
         mult *= cfg.care_tiers[tier]
         care.append(f"Risk tier is {tier} ({odds}): confirm the renewal is safe as you propose.")
@@ -489,6 +520,12 @@ def _gate(rec: pd.Series, cfg: ExpansionConfig) -> tuple[str, float, list[str]]:
             mult *= cfg.care_alerts[aid][0]
             care.append(cfg.care_alerts[aid][1])
     return (CARE if care else TARGET), mult, care
+
+
+def _mostly_downsell(rec: pd.Series) -> bool:
+    """Whether most of the scorer's expected loss on the account is a smaller renewal rather than a lost one."""
+    down, loss = _f(rec, "expected_downsell"), _f(rec, "expected_arr_loss")
+    return bool(down and loss and down >= 0.5 * loss)
 
 
 def _timing(rec: pd.Series, motion: str, cfg: ExpansionConfig) -> tuple[str, str]:
@@ -531,9 +568,12 @@ def find_account(rec: pd.Series, cfg: ExpansionConfig) -> dict[str, Any] | None:
     if arr <= 0:
         return None
     opps = []
+    found = []
     for finder in MOTION_FINDERS:
         o = finder(rec, cfg)
-        if o is None or o["potential"] < cfg.min_potential_arr or o["potential"] < cfg.min_potential_share * arr:
+        found += o if isinstance(o, list) else [] if o is None else [o]
+    for o in found:
+        if o["potential"] < cfg.min_potential_arr or o["potential"] < cfg.min_potential_share * arr:
             continue
         _evidence(rec, o, cfg)
         o["likelihood"], o["moved_by"] = _likelihood(rec, o, cfg)
@@ -733,7 +773,7 @@ def _summary(out: pd.DataFrame, cfg: ExpansionConfig, result: ScoreResult) -> di
     )
     when_rows = sorted(
         ({"when": str(w), "accounts": int(c), "expected_arr": round(float(s), 2)} for w, c, s in when.to_numpy()),
-        key=lambda x: (x["when"] != NOW, x["when"]),
+        key=lambda x: (x["when"] != NOW, str(x["when"])[-4:], str(x["when"])),  # "Renewal Q1 2027": year first
     )
     owners = []
     if "csm_owner" in live and live["csm_owner"].notna().any():
@@ -756,12 +796,16 @@ def _summary(out: pd.DataFrame, cfg: ExpansionConfig, result: ScoreResult) -> di
     total_arr = float(result.summary.get("total_arr") or out["arr"].sum())
     loss = float(result.summary.get("expected_arr_loss") or 0.0)
     expected = float(live["expected_arr"].sum())
+    # Expansion only lands on an account that renews, so NRR weights each account's expected expansion by its
+    # odds of renewing, the same way the renewal forecast does. Price increases aren't in this NRR.
+    stays = 1 - pd.to_numeric(live["churn_probability"], errors="coerce").fillna(0.0).clip(0, 1)
+    landing = float((live["expected_arr"] * stays).sum())
     nrr = {
         "book_arr": round(total_arr, 2),
         "expected_arr_loss": round(loss, 2),
-        "expected_expansion": round(expected, 2),
+        "expected_expansion": round(landing, 2),
         "expected_grr": round(1 - loss / total_arr, 4) if total_arr else None,
-        "expected_nrr": round((total_arr - loss + expected) / total_arr, 4) if total_arr else None,
+        "expected_nrr": round((total_arr - loss + landing) / total_arr, 4) if total_arr else None,
     }
     return {
         "as_of": result.summary.get("as_of"),
@@ -855,8 +899,10 @@ def expansion_markdown(plan: ExpansionPlan, *, top: int = 15) -> str:
     if nrr["expected_nrr"] is not None:
         lines.append(
             f"- **Net retention:** expected GRR {_pct(nrr['expected_grr'])} on this book; with the expected "
-            f"expansion, NRR {_pct(nrr['expected_nrr'])}. Both are probability-weighted values for the whole "
-            "book, not a forecast for one period."
+            f"expansion on accounts that renew ({fmt_money(nrr['expected_expansion'])}), NRR "
+            f"{_pct(nrr['expected_nrr'])}, before price increases. Both are probability-weighted values for the "
+            "whole book, not a forecast for one period; `renewal-risk forecast --with-expansion` puts this "
+            "expansion and the price increases into the quarterly forecast."
         )
     if s["by_motion"]:
         lines += ["", "## By motion", ""]
@@ -920,7 +966,8 @@ def expansion_markdown(plan: ExpansionPlan, *, top: int = 15) -> str:
     lines += [
         "## Rules used",
         "",
-        f"Seat true-up at {cfg.true_up_utilization:.0%} of seats in use; seat expansion at "
+        f"Seat true-up for seats in use past the entitlement (at {cfg.true_up_utilization:.0%}+ of seats in use); "
+        f"seat expansion at "
         f"{cfg.growth_min_utilization:.0%}, or {cfg.growing_utilization:.0%} with active users up "
         f"{cfg.growing_trend_pct:g}%+, sized so {cfg.target_utilization:.0%} of seats are in use. Commit expansion "
         f"when on pace for {cfg.commit_min_projected_pct:g}%+ of the commit, re-committed at "
@@ -928,8 +975,10 @@ def expansion_markdown(plan: ExpansionPlan, *, top: int = 15) -> str:
         f"below {cfg.coverage_max_pct:g}%, {cfg.coverage_capture_share:.0%} of the gap captured. Upgrade sized at "
         f"{cfg.upgrade_share_of_arr:.0%} of ARR. Base likelihoods: "
         + ", ".join(f"{_lc(cfg.labels[m])} {cfg.base_likelihood[m]:.0%}" for m in MOTIONS)
-        + f". Fix first: tiers {', '.join(cfg.fix_tiers) or 'none'}, churn odds {cfg.fix_min_churn:.0%}+, or a "
-        "blocking alert. See docs/expansion.md for what each default is based on.",
+        + f". Fix first: tiers {', '.join(cfg.fix_tiers) or 'none'}"
+        + ("" if cfg.size_lift_fix_first else " (a tier given only for the account's size is gated on its odds)")
+        + f", churn odds {cfg.fix_min_churn:.0%}+, or a blocking alert. Expected NRR weights expansion by the odds "
+        "the account renews. See docs/expansion.md for what each default is based on.",
         "",
     ]
     return "\n".join(lines)

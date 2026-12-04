@@ -111,13 +111,24 @@ def test_seat_growth_is_sized_to_headroom_after_growth():
     assert "90 of 100 seats in use (90%)" in o["signals"][0]
 
 
-def test_full_seats_are_a_true_up_and_likelier_than_growth():
-    full = find_account(acct(seat_utilization=1.0, licensed_seats=100, active_users=100), CFG)
-    near = find_account(acct(seat_utilization=0.9, licensed_seats=100, active_users=90, usage_trend_pct=20), CFG)
-    assert full is not None and near is not None
-    assert full["primary_motion"] == "seat_true_up"
-    assert full["opportunities"][0]["potential"] == pytest.approx(18 * 1000)  # 100 / 0.85 = 117.6 -> 118
-    assert full["opportunities"][0]["likelihood"] > near["opportunities"][0]["likelihood"]
+def test_seats_past_the_entitlement_are_a_true_up_and_the_headroom_is_seat_expansion():
+    # 110 users on 100 seats: the 10 seats already in use are the true-up. 110 / 0.85 = 129.4 -> 130 seats, so the
+    # other 20 are headroom, sold as seat expansion at that motion's lower likelihood.
+    r = find_account(acct(seat_utilization=1.1, licensed_seats=100, active_users=110), CFG)
+    assert r is not None
+    by = {o["motion"]: o for o in r["opportunities"]}
+    assert by["seat_true_up"]["potential"] == pytest.approx(10 * 1000)
+    assert "10 seats already in use beyond the 100 licensed" in by["seat_true_up"]["sizing"]
+    assert by["seat_growth"]["potential"] == pytest.approx(20 * 1000)
+    assert "on top of the true-up" in by["seat_growth"]["sizing"]
+    assert by["seat_true_up"]["likelihood"] > by["seat_growth"]["likelihood"]
+
+
+def test_exactly_full_seats_have_nothing_to_true_up():
+    # Every seat in use but none over: there is no overage to bill, only headroom to sell.
+    r = find_account(acct(seat_utilization=1.0, licensed_seats=100, active_users=100), CFG)
+    assert r is not None and [o["motion"] for o in r["opportunities"]] == ["seat_growth"]
+    assert r["opportunities"][0]["potential"] == pytest.approx(18 * 1000)  # 100 / 0.85 = 117.6 -> 118
 
 
 def test_seats_below_the_thresholds_or_without_data_show_nothing():
@@ -131,7 +142,7 @@ def test_seat_price_excludes_the_usage_commit():
     # $100k ARR of which $60k is a usage commit: seats are priced on the $40k that is seat revenue.
     r = find_account(acct(seat_utilization=1.0, licensed_seats=40, active_users=40, committed_spend=60_000.0), CFG)
     assert r is not None
-    o = next(o for o in r["opportunities"] if o["motion"] == "seat_true_up")
+    o = next(o for o in r["opportunities"] if o["motion"] == "seat_growth")
     assert o["potential"] == pytest.approx(8 * 1000)  # 40 / 0.85 = 47.06 -> 48 seats at $40k / 40
 
 
@@ -218,11 +229,46 @@ def test_watch_and_caution_signals_expand_with_care_at_lower_odds():
     assert care["likelihood"] == pytest.approx(clean["likelihood"] * 0.75 * 0.7, abs=0.002)
 
 
+LIFTED = {"risk_tier": "high", "tier_reason": "large expected loss", "churn_probability": 0.04}
+
+
+def test_a_tier_lifted_for_size_alone_is_expanded_with_care():
+    rec = acct(seat_utilization=0.95, licensed_seats=100, active_users=95, **LIFTED)
+    r = find_account(rec, CFG)
+    assert r is not None and r["status"] == CARE
+    assert "for its size, not its odds" in r["caveats"][0] and "secure the renewal terms" in r["caveats"][0]
+    plain = find_account(acct(seat_utilization=0.95, licensed_seats=100, active_users=95), CFG)
+    assert plain is not None
+    assert r["expected_arr"] == pytest.approx(plain["expected_arr"] * CFG.size_lift_mult, rel=0.01)
+    # Mostly a smaller renewal: the caveat says so.
+    rec2 = acct(
+        seat_utilization=0.95,
+        licensed_seats=100,
+        active_users=95,
+        expected_downsell=9000.0,
+        expected_arr_loss=12000.0,
+        **LIFTED,
+    )
+    r2 = find_account(rec2, CFG)
+    assert r2 is not None and "protect its size" in r2["caveats"][0]
+    # Its own odds still gate it, and the rules can send every high-tier account to fix first.
+    risky = find_account(
+        acct(seat_utilization=0.95, licensed_seats=100, active_users=95, **{**LIFTED, "churn_probability": 0.3}), CFG
+    )
+    assert risky is not None and risky["status"] == FIX_FIRST
+    strict = copy.deepcopy(CFG.raw)
+    strict["fix_first"]["size_lift"] = True
+    from renewal_risk.expansion import parse_expansion_config
+
+    r3 = find_account(rec, parse_expansion_config(strict))
+    assert r3 is not None and r3["status"] == FIX_FIRST
+
+
 def test_timing_bundles_near_renewals_and_trues_up_now():
     near = find_account(acct(hours_pacing_pct=150, days_to_renewal=60.0, renewal_date=pd.Timestamp("2027-01-30")), CFG)
     far = find_account(acct(hours_pacing_pct=150), CFG)
     assert near is not None and far is not None
-    assert near["when"] == "Renewal 2027-Q1" and near["timing"].startswith("Quote it with the renewal on Jan 30, 2027")
+    assert near["when"] == "Renewal Q1 2027" and near["timing"].startswith("Quote it with the renewal on Jan 30, 2027")
     assert far["when"] == NOW and far["timing"].startswith("Mid-term add-on now")
     past = find_account(acct(hours_pacing_pct=150, days_to_renewal=-5.0, renewal_date=pd.Timestamp("2026-11-26")), CFG)
     assert past is not None and "has passed" in past["timing"]
@@ -236,9 +282,14 @@ def test_every_profile_finds_expansion_and_gates_risk(plans, scored, profile):
     plan = plans[profile]
     a, s = plan.accounts, plan.summary
     assert len(a) > 0 and s["expected_arr"] > 0
-    # No account the scorer rates critical or high is ever an expansion target.
+    # No account the scorer rates critical or high is ever an expansion target. One rated high only for its size
+    # is gated on its own odds, so it can be expanded with care; every other critical or high account is fix first.
     risky = a["risk_tier"].isin(["critical", "high"])
-    assert (a.loc[risky, "status"] == FIX_FIRST).all()
+    assert (a.loc[risky, "status"] != TARGET).all()
+    lifted = (
+        a["account_id"].map(scored[profile].accounts.set_index("account_id")["tier_reason"]) == "large expected loss"
+    )
+    assert (a.loc[risky & ~lifted, "status"] == FIX_FIRST).all()
     assert (a.loc[a["status"] == FIX_FIRST, "expected_arr"] == 0).all()
     assert (a.loc[a["status"] == FIX_FIRST, "caveats"].map(len) > 0).all()
     assert (a.loc[a["status"] == CARE, "caveats"].map(len) > 0).all()
@@ -254,7 +305,13 @@ def test_every_profile_finds_expansion_and_gates_risk(plans, scored, profile):
     assert sum(v["expected_arr"] for v in s["by_motion"].values()) == pytest.approx(s["expected_arr"], abs=len(a))
     assert (a["potential_arr"] <= a["arr"] * plan.config.max_share_of_arr + 1).all()
     nrr = s["nrr"]
-    assert nrr["expected_nrr"] == pytest.approx(nrr["expected_grr"] + s["expected_arr"] / nrr["book_arr"], abs=1e-4)
+    # Expansion counts in NRR only on accounts that renew.
+    assert 0 < nrr["expected_expansion"] <= s["expected_arr"]
+    assert nrr["expected_nrr"] == pytest.approx(
+        nrr["expected_grr"] + nrr["expected_expansion"] / nrr["book_arr"], abs=1e-4
+    )
+    years = [(w["when"][-4:], w["when"]) for w in s["by_when"] if w["when"] != NOW]
+    assert years == sorted(years)  # renewal quarters in time order
 
 
 def test_profiles_reach_their_own_motions(plans):
