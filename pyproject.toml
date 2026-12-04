@@ -38,6 +38,7 @@ where = ["src"]
     "uplift_rules/*.yaml",
     "expansion_rules/*.yaml",
     "forecast_rules/*.yaml",
+    "reasons_rules/*.yaml",
     "py.typed",
 ]
 

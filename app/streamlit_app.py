@@ -41,6 +41,18 @@ from renewal_risk.model import RiskModel, train
 from renewal_risk.narrate import narrate_one
 from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, score
 from renewal_risk.qbr import QbrError, build_qbr, prep_markdown, qbr_html, qbr_markdown, validate_history
+from renewal_risk.reasons import (
+    GROUP_LABELS,
+    analyze_reasons,
+    claude_available,
+    estimate_calls,
+    load_notes,
+    lost_renewals,
+    reasons_markdown,
+    score_lost,
+)
+from renewal_risk.reasons import account_table as reasons_accounts
+from renewal_risk.reasons import note_table as reasons_notes
 from renewal_risk.report import accounts_table, markdown_report
 from renewal_risk.sources import DataSource, SourceError, SourceRun, apply_sources, discover
 from renewal_risk.synth import generate_book, generate_history, generate_quarterly_history
@@ -54,6 +66,12 @@ st.set_page_config(page_title="Renewal Risk Scorer", layout="wide")
 def demo_model(profile: str, as_of: date) -> RiskModel:
     hist, _ = ingest(generate_history(4000, profile=profile, as_of=as_of), as_of=as_of, require_outcome=True)
     return train(hist, load_config(profile))
+
+
+@st.cache_data(show_spinner="Scoring last year's lost renewals...")
+def demo_lost(profile: str, as_of: date) -> pd.DataFrame:
+    hist, _ = ingest(generate_history(4000, profile=profile, as_of=as_of), as_of=as_of, require_outcome=True)
+    return score_lost(lost_renewals(hist, as_of), load_config(profile))
 
 
 @st.cache_data(show_spinner=False)
@@ -727,6 +745,153 @@ def forecast_tab(r: ScoreResult, book: pd.DataFrame, model: RiskModel | None, de
     st.download_button("Download accounts (CSV)", accounts.to_csv(index=False), "forecast_accounts.csv", "text/csv")
 
 
+def reasons_tab(r: ScoreResult, profile: str, as_of: date, demo: bool) -> None:
+    lost: pd.DataFrame | None = None
+    if demo:
+        from renewal_risk.notes_synth import generate_notes
+
+        lost = demo_lost(profile, as_of)
+        notes = generate_notes(r.accounts, lost, profile=profile, as_of=as_of)
+        st.caption(
+            "Synthetic cancellation notes, call notes, tickets, surveys and emails for last year's lost renewals and "
+            "this book's open ones. Upload your own on your data."
+        )
+    else:
+        notes_file = st.file_uploader("Notes (CSV): account_id, date, source, text", type="csv", key="reason_notes")
+        hist_file = st.file_uploader(
+            "Past renewals with outcomes (CSV, optional): explains churned and contracted ones",
+            type="csv",
+            key="reason_history",
+        )
+        if notes_file is None:
+            st.info(
+                "Upload cancellation notes, call notes, ticket summaries or survey comments with an account_id. "
+                "Each one gets a root cause, and the causes are rolled up with the dollars at stake."
+            )
+            return
+        try:
+            notes = load_notes(pd.read_csv(notes_file, dtype={"account_id": str}))
+            if hist_file is not None:
+                hist, _ = ingest(io.BytesIO(hist_file.getvalue()), as_of=as_of, require_outcome=True)  # type: ignore[arg-type]
+                lost = score_lost(lost_renewals(hist, as_of), r.config)
+        except Exception as exc:  # a bad upload should never stop the app
+            st.error(f"Couldn't use that file: {exc}")
+            return
+    use_claude = False
+    if claude_available():
+        use_claude = st.toggle(
+            f"Read the notes with Claude (about {estimate_calls(len(notes))} paid API calls)",
+            key="reasons_claude",
+            help="Off: keyword rules label the notes. On: Claude labels them, and every label is checked "
+            "against its note before it is used.",
+        )
+    rep = analyze_reasons(notes, open_result=r, lost=lost, classifier="claude" if use_claude else "rules")
+    s = rep.summary
+    st.info("\n".join(f"- {line}" for line in s["headline"]))
+    views = [(v, s[v]) for v in ("lost", "at_risk") if s.get(v)]
+    labels = {"lost": "Why we lost customers (last 12 months)", "at_risk": "Why open renewals are at risk"}
+    for view, block in views:
+        st.subheader(labels[view])
+        money_label = "ARR lost" if view == "lost" else "Expected loss"
+        c = st.columns(4)
+        c[0].metric(money_label, money(block["dollars"]))
+        c[1].metric("Accounts", block["accounts"])
+        g = block["by_group"]
+        c[2].metric("Controllable", f"{g.get('controllable', {}).get('share', 0):.0%}")
+        c[3].metric("Explained by a note", block["accounts_with_stated_cause"])
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Root cause": v["label"],
+                        "Group": GROUP_LABELS.get(v["group"], v["group"]),
+                        "Accounts": v["accounts"],
+                        money_label: money(v["dollars"]),
+                        "Share": f"{v['share']:.0%}",
+                        "Backed by scorer data": v["backed_by_data"],
+                        "Also a factor in": v["contributing_accounts"],
+                        "Fix owner": v["owner"],
+                    }
+                    for v in block["by_cause"].values()
+                ]
+            ),
+            hide_index=True,
+        )
+        if view == "lost":
+            q = block["quadrant"]
+            st.markdown(
+                "**Expected or not, avoidable or not.** Expected: the scorecard rated it critical or high before "
+                "the renewal. Avoidable: a controllable cause."
+            )
+            st.dataframe(
+                pd.DataFrame(
+                    {
+                        "Avoidable": [
+                            f"{money(q['expected_avoidable']['dollars'])} ({q['expected_avoidable']['accounts']})",
+                            f"{money(q['unexpected_avoidable']['dollars'])} ({q['unexpected_avoidable']['accounts']})",
+                        ],
+                        "Unavoidable": [
+                            f"{money(q['expected_unavoidable']['dollars'])} ({q['expected_unavoidable']['accounts']})",
+                            f"{money(q['unexpected_unavoidable']['dollars'])} "
+                            f"({q['unexpected_unavoidable']['accounts']})",
+                        ],
+                    },
+                    index=["Expected", "Unexpected"],
+                )
+            )
+            with st.expander("What fixes the top causes"):
+                for v in [v for k, v in block["by_cause"].items() if v.get("fix")][:3]:
+                    st.markdown(f"**{v['label']}** ({money(v['dollars'])}). {v['fix']} Owner: {v['owner']}.")
+                    for qte in v["quotes"]:
+                        st.caption(f"\u201c{qte['quote']}\u201d ({qte['account']})")
+        else:
+            st.markdown("**Plays to run by root cause**")
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Play": p["play"],
+                            "Owner": p["owner"],
+                            "Accounts": p["accounts"],
+                            money_label: money(p["dollars"]),
+                        }
+                        for p in block["plays"]
+                    ]
+                ),
+                hide_index=True,
+            )
+    table = reasons_accounts(rep)
+    if len(table):
+        st.subheader("Account by account")
+        shown = table[table["view"] == "at_risk"] if (table["view"] == "at_risk").any() else table
+        pick = st.selectbox("Why this account, and the play", shown["account_name"].tolist(), key="reasons_account")
+        acc = rep.accounts[rep.accounts["account_name"] == pick].iloc[0]
+        st.markdown(
+            f"**{acc['primary_label']}** ({acc['confidence']} confidence, from {acc['basis']})"
+            + (f". Also: {acc['contributing']}." if acc["contributing"] else ".")
+        )
+        if acc["evidence"]:
+            st.caption(f"\u201c{acc['evidence']}\u201d")
+        if acc["symptom_note"]:
+            st.caption(acc["symptom_note"])
+        if acc["play"]:
+            st.markdown(f"**Play: {acc['play']}** ({acc['play_owner']})")
+            st.markdown("\n".join(f"{i}. {step}" for i, step in enumerate(acc["play_steps"], 1)))
+        st.dataframe(
+            rep.notes[rep.notes["account_id"] == acc["account_id"]][["date", "source", "text", "cause"]],
+            hide_index=True,
+        )
+    st.caption(
+        "Taxonomy and rules: reasons_rules/default.yaml; see docs/churn-reasons.md. Claude only labels notes: "
+        "every dollar comes from the scored data."
+    )
+    st.download_button("Download accounts (CSV)", table.to_csv(index=False), "reason_accounts.csv", "text/csv")
+    st.download_button(
+        "Download note labels (CSV)", reasons_notes(rep).to_csv(index=False), "note_labels.csv", "text/csv"
+    )
+    st.download_button("Download the summary (Markdown)", reasons_markdown(rep), "churn_reasons.md", "text/markdown")
+
+
 def model_tab(r: ScoreResult) -> None:
     m = r.model_metrics.get("churn")
     if not m:
@@ -818,6 +983,7 @@ def main() -> None:
             "Price uplift",
             "Expansion",
             "Forecast",
+            "Churn reasons",
             "Model quality",
             "Data quality",
         ]
@@ -835,8 +1001,10 @@ def main() -> None:
     with tabs[5]:
         forecast_tab(result, book, model, demo=source == "Synthetic demo")
     with tabs[6]:
-        model_tab(result)
+        reasons_tab(result, profile, as_of, demo=source == "Synthetic demo")
     with tabs[7]:
+        model_tab(result)
+    with tabs[8]:
         st.subheader("Data add-ons")
         addons_report(run, book)
         st.subheader("Columns and coverage")

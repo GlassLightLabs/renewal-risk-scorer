@@ -1,0 +1,328 @@
+# The built-in churn-reason taxonomy: the root causes notes are sorted into, how the rules classifier
+# recognizes each one, which scorer alerts back it up, and what to do about it.
+#
+# Why these ten causes (docs/churn-reasons.md has the sources and the reasoning):
+#   - Most CS teams sort churn into causes they can influence and causes they can't (Dave Kellogg's
+#     "cause of death" post, 2019; the PostHog customer success handbook) and separate voluntary churn
+#     from involuntary churn such as failed payments (Gainsight's churn guide). Each cause below has a
+#     group: controllable, uncontrollable or involuntary.
+#   - A cancellation note usually records the last link in the chain ("budget"), not the root. Price is
+#     rarely a root cause by itself: it usually means value wasn't proven (Jay Nathan on the ChurnZero
+#     blog, 2020). So price_budget is treated as a symptom when a value cause shows up for the same account
+#     (see `symptoms` below).
+#   - The causes themselves are a design choice that merges the common picklists (Kellogg, PostHog,
+#     ClientSuccess's quadrant of churn, Gainsight). No published standard fixes the list. Rename, split
+#     or add causes in your own copy and pass it with --reasons-config.
+#
+# Each cause needs: label, group, owner (who fixes it across the book), definition (what counts, also sent
+# to Claude), patterns (regular expressions for the rules classifier, case-insensitive, matched on word
+# boundaries you write yourself), signals (scorer alert ids that corroborate it), alert_plays (playbook
+# plays to run on an account, first one whose alert fired wins), play (the play when none of those fired)
+# and fix (the program-level change for the CS leader).
+
+# How much each kind of note counts when an account's notes disagree. A cancellation note or exit
+# interview is the customer's own stated reason, so it counts most. Design choice.
+source_weights:
+  cancellation: 3.0
+  call: 2.0
+  survey: 1.5
+  email: 1.5
+  ticket: 1.0
+  other: 1.0
+
+# Older notes count less: a note this many days older than the latest note for the account counts half.
+recency_half_life_days: 90
+
+# A secondary label on a note counts this share of the note's weight.
+secondary_weight: 0.5
+
+# A cause is listed as contributing when it scores at least this share of the primary cause's score.
+contributing_share: 0.25
+
+# Causes that are symptoms of others: when price_budget is on top but one of these also has evidence for
+# the account, that cause becomes the primary cause and price is listed as contributing.
+symptoms:
+  price_budget: [adoption_value, onboarding, product_gap, product_quality, support_experience]
+
+# Lost renewals count as expected when the scorecard, scoring the snapshot taken before the renewal, had
+# them in one of these tiers. The scorecard is used rather than the model, because the model was trained
+# on these same outcomes.
+expected_tiers: [critical, high]
+
+causes:
+  adoption_value:
+    label: Value not realized
+    group: controllable
+    owner: CS leader
+    definition: >-
+      The customer did not adopt the product or could not see the return on it: low usage, unused seats or
+      commit, nobody using it day to day, no proven ROI or business outcome.
+    patterns:
+      - '\b(low|poor|limited|weak|minimal) (adoption|usage|utili[sz]ation|engagement)\b'
+      - '\bnot (getting|seeing|realizing|realising) (enough |the )?(value|roi|return)\b'
+      - '\b(couldn''t|could not|can''t|cannot|unable to) (justify|show|prove|demonstrate) (the )?(value|roi|spend|cost|investment)\b'
+      - '\bno (clear |measurable )?(roi|business case|value)\b'
+      - '\bshelfware\b'
+      - '\b(barely|rarely|never|hardly) (used|use|using|logged in|log in)\b'
+      - '\bunused (seats|licen[cs]es|credits|commit|capacity|hours)\b'
+      - '\b(adoption|usage|utili[sz]ation|engagement) (stayed|remained|was|is|stays|has been) (low|flat|minimal|poor)\b'
+      - '\b(nobody|no one|few people|hardly anyone) (logs? in|logged in|uses?|used|is using)\b'
+      - '\busage (dropped|fell|declined|collapsed|is down)\b'
+      - '\b(went|gone|going) back to (spreadsheets|excel|the old|their old|manual)\b'
+      - '\bdidn''t (stick|catch on|take off)\b'
+    signals: [usage_decline, usage_collapse, shelfware, under_burn, under_consuming, consumption_decline, idle_capacity, underused_retainer, single_workload, support_gone_quiet, blind_fleet]
+    alert_plays: [usage_collapse, usage_decline, shelfware, under_burn, under_consuming, consumption_decline, idle_capacity, underused_retainer]
+    play:
+      name: Value review and adoption plan
+      owner: CSM
+      steps:
+        - Agree the two or three outcomes the customer bought the product for, in their words
+        - Show usage and results against those outcomes, and name the teams not using it
+        - Run enablement for the teams with low use and set a usage target for the next 60 days
+    fix: >-
+      Make proven value a stage gate: agree success outcomes at handoff, review them at 90 days and before
+      every renewal, and send accounts that miss them to an adoption play before the renewal window opens.
+
+  onboarding:
+    label: Failed implementation or onboarding
+    group: controllable
+    owner: Onboarding and professional services
+    definition: >-
+      Implementation, onboarding, rollout, integration, migration or a pilot never finished or never reached
+      production, so the customer never got live.
+    patterns:
+      - '\b(implementation|onboarding|rollout|roll-out|deployment|integration|migration|go-live|go live) (never|didn''t|did not|wasn''t|was not|stalled|failed|dragged|slipped|was never)\b'
+      - '\b(failed|stalled|botched|abandoned|incomplete|unfinished) (implementation|onboarding|rollout|integration|migration|pilot|deployment)\b'
+      - '\bnever (went live|got live|reached production|made it to production|finished (onboarding|implementation)|got (it )?(set up|configured|integrated))\b'
+      - '\bstuck in (pilot|poc|proof of concept|testing|implementation)\b'
+      - '\bstill (in|doing) (setup|set-up|implementation|onboarding|testing)\b'
+      - '\bpilot (never|didn''t|did not) (convert|move|graduate|go)\b'
+      - '\bnever (moved|got) past (the )?(pilot|poc)\b'
+    signals: [stalled_pilot, first_renewal, delivery_slipping]
+    alert_plays: [stalled_pilot, delivery_slipping, first_renewal]
+    play:
+      name: Implementation rescue
+      owner: CSM + Solutions Engineer
+      steps:
+        - Find exactly where the rollout stopped and who owns the blocker on each side
+        - Agree a dated plan to production with the customer's project owner
+        - Hold a weekly check until the first team is live
+    fix: >-
+      Track time to first value for every new account and escalate any implementation past its planned
+      go-live date; review stalled pilots monthly with Sales so they convert or close on purpose.
+
+  product_gap:
+    label: Missing capability or poor fit
+    group: controllable
+    owner: Product, with Sales for fit
+    definition: >-
+      The product lacked a feature, integration or capability the customer needed, the roadmap did not
+      deliver in time, the product was changed or retired, or the customer was a poor fit or was oversold.
+    patterns:
+      - '\b(missing|lacks?|lacking|no support for|doesn''t support|does not support|didn''t support) (a |an |the )?(feature|features|capability|integration|functionality|api|connector|sso|reporting)\b'
+      - '\b(feature|capability|integration) (gap|request) (was |never )?\b'
+      - '\broadmap (didn''t|did not|never|slipped|delays?)\b'
+      - '\b(oversold|over-sold|overpromised|over-promised|poor fit|bad fit|not a fit|wrong fit|outgrew|outgrown)\b'
+      - '\bdoesn''t (do|handle|cover) what (they|we) need\b'
+      - '\b(retired|deprecated|sunset|end of life|end-of-life|eol)\b'
+    signals: [model_retirement, eosl_cliff]
+    alert_plays: [model_retirement, eosl_cliff]
+    play:
+      name: Product gap review
+      owner: CSM + Product manager
+      steps:
+        - Write down the exact capability the customer needs and what they use instead today
+        - Get Product to confirm a date, a workaround or a plain no
+        - Bring the answer to the customer before the renewal conversation, not during it
+    fix: >-
+      Log every product gap behind a loss or a risk against ARR and review the list with Product each
+      quarter; feed poor-fit losses back to Sales qualification.
+
+  product_quality:
+    label: Reliability, bugs and performance
+    group: controllable
+    owner: Engineering
+    definition: >-
+      Outages, bugs, slowness, errors, data problems or other reliability and performance issues in the
+      product itself.
+    patterns:
+      - '\b(outage|outages|downtime|incident|incidents)\b'
+      - '\b(bug|bugs|buggy|defect|defects|broken|crashes|crashing|crashed)\b'
+      - '\b(slow|slowness|latency|timeouts?|performance (issues|problems)|lag)\b(?! (support|service|responses?|follow))'
+      - '(?<!billing )\b(errors?|500s|failed jobs|data loss|data (issues|quality)|unreliable|instability|unstable)\b'
+      - '\b(p1|sev ?1|sev-1|severity 1|escalation|escalations)\b'
+    signals: [critical_support, engineering_escalations, aging_bugs, reliability]
+    alert_plays: [critical_support, engineering_escalations, aging_bugs, reliability]
+    play:
+      name: Technical recovery plan
+      owner: CSM + Support manager
+      steps:
+        - List the open defects and incidents that matter to this customer, with owners and dates
+        - Get Engineering to commit to fixes and share the plan with the customer
+        - Report progress to the customer's sponsor every two weeks until the list is closed
+    fix: >-
+      Report ARR touched by open P1s and aged bugs to Engineering every month, so reliability work is
+      prioritized by revenue at risk.
+
+  support_experience:
+    label: Poor support or service experience
+    group: controllable
+    owner: Support and CS
+    definition: >-
+      Slow or unhelpful support, missed service levels, poor responsiveness or follow-through from the
+      vendor's team, or frequent changes of the people serving the account.
+    patterns:
+      - '\b(slow|poor|bad|terrible|unhelpful|unresponsive) (support|service|response|responses|follow-up|follow up)\b'
+      - '\b(support|tickets?) (took|takes|sat|sits|went) (forever|days|weeks|unanswered|ignored)\b'
+      - '\b(no one|nobody) (got back|responded|followed up|followed through)\b'
+      - '\b(felt|feel|feels) (ignored|neglected|abandoned|like a number)\b'
+      - '\b(missed|breached|broke) (the )?(sla|slas|service level)\b'
+      - '\b(new|another|third|fourth) (csm|account manager|rep)\b'
+      - '\bcsm turnover\b'
+    signals: [support_strain, sla_breach, delivery_lead_change]
+    alert_plays: [support_strain, sla_breach, delivery_lead_change]
+    play:
+      name: Service recovery
+      owner: Support manager + CSM
+      steps:
+        - Review the account's recent tickets and name what went wrong in each
+        - Call the customer with the support manager, own the misses and agree a service plan
+        - Assign a named support contact until the next renewal
+    fix: >-
+      Review the support history of every lost account at the churn review, and add a service-recovery
+      trigger when CSAT or response times slip for an account in its renewal window.
+
+  sponsor_loss:
+    label: Lost champion or sponsor
+    group: controllable
+    owner: CSM
+    definition: >-
+      The champion, executive sponsor or economic buyer left or changed role, and nobody else at the
+      customer owned the product or the relationship.
+    patterns:
+      - '\b(champion|sponsor|economic buyer|decision maker|main contact|admin|vp|cio|cto|director) (left|leaving|has left|departed|resigned|moved on|was let go|retired)\b'
+      - '\b(left|leaving) the (company|business|organi[sz]ation)\b'
+      - '\b(new|incoming) (vp|cio|cto|cfo|leadership|director|head of|manager|team lead|lead|exec|executive|decision maker)\b'
+      - '\blost (our|the|their) (champion|sponsor|contact|exec sponsor)\b'
+      - '\bno (exec|executive) sponsor\b'
+      - '\b(gone dark|went dark|stopped responding|ghosted|no response from)\b'
+      - '\b(hasn''t|has not|haven''t|won''t|will not) (taken|returned|take|return) (our|my) calls\b'
+      - '\bsingle[- ]threaded\b'
+    signals: [champion_left, signer_gone, no_exec_sponsor_enterprise, dark_account]
+    alert_plays: [champion_left, signer_gone, no_exec_sponsor_enterprise, dark_account]
+    play:
+      name: Re-establish sponsorship
+      owner: CSM + Account Executive
+      steps:
+        - Find who now owns the budget and the outcome the product supports
+        - Meet them with a short summary of the value delivered so far
+        - Build at least two more relationships at the customer before the renewal
+    fix: >-
+      Require at least three engaged contacts and a named executive sponsor on every account above your
+      enterprise threshold, and alert the CSM within a week when a champion changes.
+
+  competitor:
+    label: Switched to a competitor or built in-house
+    group: controllable
+    owner: Product marketing and Sales
+    definition: >-
+      The customer moved to a competing product, consolidated onto another vendor's platform, or built the
+      capability themselves.
+    patterns:
+      - '\b(competitor|competitors|competitive|competing (vendor|product|tool))\b'
+      - '\b(switched|switching|moving|moved|migrating|migrated) (over )?to (?-i:[A-Z])\w+'
+      - '\bbrought (?-i:[A-Z])\w+ (in|with)\b'
+      - '\b(from|at) their (last|previous|old) (company|employer|job)\b'
+      - '\b(consolidat\w+) (on|onto|with|to) (another|a single|one|their)\b'
+      - '\b(built|build|building) (it |their own |an? )?(in-house|internally|in house|their own)\b'
+      - '\b(rfp|bake-?off|evaluating (other|alternatives|another))\b'
+      - '\b(cheaper|better) (alternative|option|offer|deal) (from|with|elsewhere)\b'
+    signals: [competitor_eval]
+    alert_plays: [competitor_eval]
+    play:
+      name: Competitive defense
+      owner: Account Executive + CSM
+      steps:
+        - Find which vendor, why now, and who is driving the evaluation
+        - Show the value delivered and the cost of switching, in the customer's numbers
+        - Bring in product marketing's battlecard and an executive call before the decision date
+    fix: >-
+      Track which competitors appear in losses and at-risk accounts each quarter and give the field a
+      battlecard and a switching-cost story for the top two.
+
+  price_budget:
+    label: Price or budget
+    group: controllable
+    owner: Pricing and Sales leadership
+    definition: >-
+      Price, a price increase, overage or bill shock, budget cuts, cost reduction or procurement pressure.
+      Often a symptom: when the customer also did not see value, value is the root cause.
+    patterns:
+      - '\b(too expensive|price|pricing|price increase|uplift|overage|overages|bill shock|(?<!switching )cost|(?<!switching )costs)\b'
+      - '\bbudget(s)? (cut|cuts|freeze|frozen|reduced|pulled|went away|not approved)\b'
+      - '\b(cost[- ]cutting|cost reduction|reduce spend|cutting spend|spend review|procurement|cfo)\b'
+      - '\b(cheaper|discount|renewal quote|quote was)\b'
+    signals: [bill_shock, uplift_without_value, discount_cliff, experimental_budget, seat_compression, coverage_erosion]
+    alert_plays: [bill_shock, uplift_without_value, discount_cliff, experimental_budget, seat_compression, coverage_erosion]
+    play:
+      name: Commercial review
+      owner: Account Executive
+      steps:
+        - Find out whether the objection is the price, the budget owner or the value
+        - Rebuild the renewal around what the customer uses, with a right-sized option
+        - Hold the price only where the value case is documented with the customer
+    fix: >-
+      Check the price uplift planner's guards before increases go out, and treat budget losses at the churn
+      review as value losses until the notes show otherwise.
+
+  business_change:
+    label: Customer business change
+    group: uncontrollable
+    owner: CS leader (to track, not to fix)
+    definition: >-
+      The customer was acquired, merged, went out of business, shut down a division, downsized sharply, or
+      a parent company mandated a different tool or a change of strategy.
+    patterns:
+      - '\b(acquired|acquisition|merger|merged|bought by|parent company|new parent)\b'
+      - '\b(bankrupt|bankruptcy|went out of business|out of business|shut down|shutting down|closing (down|the business)|wound down|ceased operations|insolvent)\b'
+      - '\b(layoffs|laid off|downsiz\w+|restructur\w+|reorg|reorgani[sz]ation|division (closed|sold))\b'
+      - '\b(corporate|global|group) (mandate|standard|edict|decision)\b'
+      - '\b(mandated|standardi[sz]ed) (on|to)\b'
+    signals: []
+    alert_plays: []
+    play:
+      name: Business change response
+      owner: CSM + Account Executive
+      steps:
+        - Find out who decides for the new or remaining organization and when
+        - Offer a path that keeps the product in place, such as a smaller plan or a transition term
+        - Ask for a reference or a referral to the new owner if the account is lost
+    fix: >-
+      Track this ARR separately so it doesn't hide controllable churn, and watch customers' public news
+      (acquisitions, layoffs) so you hear about it before the cancellation.
+
+  billing_payment:
+    label: Billing or payment failure
+    group: involuntary
+    owner: Finance and billing operations
+    definition: >-
+      The renewal was lost to an unpaid invoice, failed payment, billing error or a purchasing or approval
+      process that broke down, not a decision to leave.
+    patterns:
+      - '\b(unpaid|past due|overdue) (invoice|invoices|balance|payment|payments)\b'
+      - '\b(invoice|invoices|payment|payments) (failed|declined|bounced|not paid|never paid|outstanding|disputed)\b'
+      - '\b(failed|declined) (payment|card|charge)\b'
+      - '\b(billing (error|errors|mistake|issue|issues|dispute)|po (expired|lapsed|not issued)|purchase order (expired|lapsed))\b'
+      - '\bcollections\b'
+    signals: [payment_risk]
+    alert_plays: [payment_risk]
+    play:
+      name: Collections and commercial review
+      owner: Account Executive + Finance
+      steps:
+        - Confirm what is owed and why it is unpaid
+        - Fix any billing error and agree a payment date with the customer's finance contact
+        - Keep the renewal paperwork moving in parallel so the contract doesn't lapse
+    fix: >-
+      Flag renewals with an invoice 30 or more days past due to the CSM and Finance together, and fix
+      billing errors before the renewal quote goes out.
