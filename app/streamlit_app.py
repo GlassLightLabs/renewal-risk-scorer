@@ -22,6 +22,8 @@ except ImportError:  # hosted demo: run from a clone without installing the pack
 
 from renewal_risk.changes import headline as changes_headline
 from renewal_risk.config import list_profiles, load_config
+from renewal_risk.expansion import expansion_markdown, find_expansion
+from renewal_risk.expansion import plan_table as expansion_table
 from renewal_risk.forecast import (
     CATEGORY_LABELS,
     REP_CALL_FIELD,
@@ -572,6 +574,78 @@ def uplift_tab(r: ScoreResult, book: pd.DataFrame, model: RiskModel | None) -> N
     st.download_button("Download the summary (Markdown)", uplift_markdown(plan), "uplift_plan.md", "text/markdown")
 
 
+def expansion_tab(r: ScoreResult, book: pd.DataFrame) -> None:
+    plan = find_expansion(r, book)
+    s, bs = plan.summary, plan.summary["by_status"]
+    c = st.columns(4)
+    c[0].metric("Expected expansion", money(s["expected_arr"]), help="Potential x likelihood, targets and care")
+    c[1].metric("Potential", money(s["potential_arr"]))
+    c[2].metric("Accounts to expand", f"{bs['target']['accounts'] + bs['care']['accounts']}")
+    c[3].metric(
+        "Fix first", f"{bs['fix_first']['accounts']}", help="Expansion signals on accounts at risk of not renewing"
+    )
+    nrr = s["nrr"]
+    if nrr["expected_nrr"] is not None:
+        st.caption(
+            f"Expected GRR {nrr['expected_grr']:.1%} on this book; with the expected expansion, NRR "
+            f"{nrr['expected_nrr']:.1%}. Rules: expansion_rules/default.yaml; see docs/expansion.md."
+        )
+    if bs["fix_first"]["accounts"]:
+        st.info(
+            f"{bs['fix_first']['accounts']} accounts show expansion signals but may not renew: "
+            f"{money(s['held_back_potential_arr'])} potential is kept out of the pipeline until the save play works."
+        )
+    st.subheader("Expansion by motion")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "Motion": v["label"],
+                    "Accounts": v["accounts"],
+                    "Potential": money(v["potential_arr"]),
+                    "Expected": money(v["expected_arr"]),
+                    "Fix first": v["fix_first_accounts"],
+                }
+                for v in sorted(s["by_motion"].values(), key=lambda x: -x["expected_arr"])
+            ]
+        ),
+        hide_index=True,
+    )
+    st.subheader("Expansion targets")
+    table = expansion_table(plan)
+    statuses = st.multiselect("Status", sorted(table["status"].unique()), key="expansion_status")
+    shown = table[table["status"].isin(statuses)] if statuses else table
+    st.dataframe(
+        shown[
+            [
+                "rank",
+                "account_name",
+                "status",
+                "risk_tier",
+                "motion",
+                "arr",
+                "potential_arr",
+                "likelihood",
+                "expected_arr",
+            ]
+        ],
+        hide_index=True,
+    )
+    names = shown["account_name"].tolist()
+    if names:
+        pick = st.selectbox("Why, and the play", names, key="expansion_account")
+        row = plan.accounts[plan.accounts["account_name"] == pick].iloc[0]
+        st.markdown(f"**{row['status_label']}: {row['motion_label']}.** {row['why']}")
+        st.markdown(f"**Play: {row['play']}** ({row['play_owner']}). {row['timing']}")
+        st.markdown("\n".join(f"{i}. {step}" for i, step in enumerate(row["play_steps"], 1)))
+        for cav in row["caveats"]:
+            st.warning(cav)
+    st.download_button("Download the targets (CSV)", table.to_csv(index=False), "expansion_plan.csv", "text/csv")
+    st.download_button(
+        "Download the summary (Markdown)", expansion_markdown(plan), "expansion_plan.md", "text/markdown"
+    )
+
+
 def forecast_tab(r: ScoreResult, book: pd.DataFrame, model: RiskModel | None, demo: bool) -> None:
     month = st.selectbox(
         "Fiscal year starts in",
@@ -716,7 +790,16 @@ def main() -> None:
         st.info("**This week**\n\n" + "\n".join(f"- {line}" for line in lines))
     kpis(result)
     tabs = st.tabs(
-        ["Priority list", "Account detail", "Portfolio", "Price uplift", "Forecast", "Model quality", "Data quality"]
+        [
+            "Priority list",
+            "Account detail",
+            "Portfolio",
+            "Price uplift",
+            "Expansion",
+            "Forecast",
+            "Model quality",
+            "Data quality",
+        ]
     )
     with tabs[0]:
         priority_tab(result)
@@ -727,10 +810,12 @@ def main() -> None:
     with tabs[3]:
         uplift_tab(result, book, model)
     with tabs[4]:
-        forecast_tab(result, book, model, demo=source == "Synthetic demo")
+        expansion_tab(result, book)
     with tabs[5]:
-        model_tab(result)
+        forecast_tab(result, book, model, demo=source == "Synthetic demo")
     with tabs[6]:
+        model_tab(result)
+    with tabs[7]:
         st.subheader("Data add-ons")
         addons_report(run, book)
         st.subheader("Columns and coverage")

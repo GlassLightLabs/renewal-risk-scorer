@@ -12,14 +12,16 @@ renewal-risk qbr book.csv --model model.json --account A-1   QBR deck and intern
 renewal-risk qbr --demo                                  sample QBRs on synthetic data
 renewal-risk uplift book.csv --model model.json          recommended renewal price increase per account, with why
 renewal-risk uplift --demo                               a sample uplift plan on synthetic data
+renewal-risk expand book.csv --model model.json          accounts ready to expand, sized, weighted and gated by risk
+renewal-risk expand --demo                               sample expansion signals on synthetic data
 renewal-risk forecast book.csv --model model.json        quarterly commit, most likely and best case, as GRR and NRR
 renewal-risk forecast --demo                             a sample renewal forecast on synthetic data
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
 
 score, inspect and demo take --sources sources.yaml to pull add-on signals into the book before scoring.
-demo, qbr --demo, uplift --demo and forecast --demo run every add-on simulated unless you pass --sources or
---no-add-ons, as the app does.
+demo, qbr --demo, uplift --demo, expand --demo and forecast --demo run every add-on simulated unless you pass
+--sources or --no-add-ons, as the app does.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from . import __version__
 from .changes import headline as changes_headline
 from .changes import load_previous
 from .config import ConfigError, ScorecardConfig, list_profiles, load_config
+from .expansion import find_expansion, load_expansion_config, write_expansion
 from .forecast import (
     REP_CALL_FIELD,
     build_forecast,
@@ -448,6 +451,53 @@ def cmd_uplift(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_expand(args: argparse.Namespace) -> int:
+    rules = load_expansion_config(args.expansion_config)
+    model: RiskModel | None
+    as_of: date | None
+    if args.demo:
+        from .synth import generate_book, generate_history
+
+        args.profile = args.profile or "ai_usage"
+        cfg = load_config(args.profile)
+        as_of = _as_of(args) or date.today()
+        print(f"Generating synthetic {cfg.label} data as of {as_of}...")
+        hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
+        model = train(hist, cfg)
+        book, report = ingest(generate_book(600, profile=args.profile, as_of=as_of), as_of=as_of)
+        book = _with_sources(args, book, as_of, report, simulate=True)
+    else:
+        if not args.book:
+            raise ValueError("Give a book CSV to read, or use --demo")
+        model = RiskModel.load(args.model) if args.model else None
+        if model is not None and not args.profile and not args.config:
+            args.profile = model.profile
+        args.profile = args.profile or "saas"
+        cfg = _config(args)
+        as_of = _as_of(args)
+        book, report = ingest(args.book, as_of=as_of, mapping=load_mapping(args.mapping))
+        book = _with_sources(args, book, as_of, report)
+    result = score(book, cfg, model, as_of=as_of, quality=report, playbook=load_playbook(args.playbook))
+    plan = find_expansion(result, book, rules)
+    paths = write_expansion(plan, args.out, top=args.top)
+    s, bs = plan.summary, plan.summary["by_status"]
+    print(
+        f"\n{fmt_money(s['expected_arr'])} expected expansion ({fmt_money(s['potential_arr'])} potential) across "
+        f"{bs['target']['accounts'] + bs['care']['accounts']} accounts."
+    )
+    print(
+        f"Targets {bs['target']['accounts']}, expand with care {bs['care']['accounts']}, "
+        f"fix first {bs['fix_first']['accounts']} ({fmt_money(s['held_back_potential_arr'])} potential held back)."
+    )
+    if s["nrr"]["expected_nrr"] is not None:
+        print(
+            f"Expected GRR {s['nrr']['expected_grr']:.1%}; with expected expansion, NRR {s['nrr']['expected_nrr']:.1%}."
+        )
+    for p in paths.values():
+        print(f"  wrote {p}")
+    return 0
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     from .evaluate import backtest
     from .evaluate import to_markdown as backtest_markdown
@@ -684,6 +734,21 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
     sp.set_defaults(func=cmd_uplift)
 
+    sp = sub.add_parser("expand", help="find accounts ready to expand, sized, weighted and gated by renewal risk")
+    sp.add_argument("book", nargs="?", help="book of accounts (omit with --demo)")
+    common(sp, profile_default=None)
+    sp.add_argument("--model", help="model.json from `train`; without it the scorecard prior sets the risk gate")
+    sp.add_argument(
+        "--expansion-config", help="your expansion rules YAML, layered on the built-in one (see docs/expansion.md)"
+    )
+    sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays")
+    sp.add_argument("--top", type=int, default=15, metavar="N", help="accounts listed in expansion_plan.md")
+    sp.add_argument("--out", default="expansion_out", help="output directory (default: %(default)s)")
+    sp.add_argument(
+        "--demo", action="store_true", help="find expansion on synthetic data (ai_usage profile by default)"
+    )
+    sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    sp.set_defaults(func=cmd_expand)
     sp = sub.add_parser("forecast", help="quarterly renewal forecast: commit, most likely, best case, GRR and NRR")
     sp.add_argument("book", nargs="?", help="book of open renewals (omit with --demo)")
     common(sp, profile_default=None)
