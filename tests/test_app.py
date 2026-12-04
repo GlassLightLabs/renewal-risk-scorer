@@ -86,3 +86,12 @@ def test_price_uplift_tab_explains_each_number() -> None:
     assert any(m.value.startswith("**How to position it.**") for m in at.markdown)
     at.number_input(key="uplift_index").set_value(5.0).run()
     assert not at.exception, at.exception
+
+
+def test_expansion_tab_shows_targets_and_the_play() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any(s.value == "Expansion targets" for s in at.subheader), "expected the expansion tab"
+    assert any(m.label == "Expected expansion" for m in at.metric)
+    assert any(m.value.startswith("**Play: ") for m in at.markdown)

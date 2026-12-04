@@ -1,0 +1,174 @@
+# Expansion signal rules. Every number here is a default to set to your own motion and pricing.
+# docs/expansion.md explains each rule and says which numbers are measured and which are judgment calls.
+# To change a rule, write a YAML file with just the keys you want to change and pass it with
+# --expansion-config. Mappings are merged key by key; lists replace the built-in list.
+#
+# How an opportunity is found, in order:
+#   1. Motions:     each motion reads its own signals and sizes the ARR it could add (the potential).
+#   2. Likelihood:  a base rate per motion, moved by health, sponsor, NPS, seat growth and renewal timing.
+#   3. Risk gate:   the scorer's risk decides whether the account is a target, an expand-with-care
+#                   account (likelihood cut, caveat shown), or a fix-first account (kept off the target
+#                   list and its dollars kept out of the expected pipeline).
+#   Expected expansion = potential x likelihood. Targets are ranked by expected expansion.
+
+motions:
+  seat_true_up:
+    # Every licensed seat is in use: the customer is at or past its entitlement. The usage already exists,
+    # so this is the most likely motion to close.
+    label: Seat true-up
+    min_seat_utilization: 1.0
+    likelihood: 0.75
+  seat_growth:
+    # Close to the entitlement, or growing fast toward it.
+    label: Seat expansion
+    min_seat_utilization: 0.9          # seats this full open a seat conversation on their own
+    growing_seat_utilization: 0.8      # ...or seats this full with active users growing
+    growing_usage_trend_pct: 10        # active users up this much over 90 days
+    likelihood: 0.55
+  seats:
+    # How seat motions are sized: enough seats that target_utilization of them are in use after
+    # growth_periods more 90-day periods of the current active-user growth.
+    target_utilization: 0.85
+    growth_periods: 1
+  commit_expansion:
+    # Usage-based and consumption contracts on pace to burn past the commit: re-commit at a larger number
+    # rather than bill overage (or throttle) at the end of the term.
+    label: Commit expansion
+    min_projected_commit_use_pct: 110
+    recommit_share: 0.9                # new commit as a share of the projected annual run rate
+    growth_periods: 1                  # 30-day consumption growth carried forward, in 90-day periods
+    likelihood: 0.65
+  hours_expansion:
+    # Services retainers burning hours ahead of plan: a larger block at renewal.
+    label: Larger hours block
+    min_hours_pacing_pct: 115
+    recommit_share: 0.9
+    likelihood: 0.6
+  coverage_attach:
+    # Hardware fleets with installed units not under a support contract.
+    label: Coverage attach
+    max_contract_coverage_pct: 85
+    capture_share: 0.5                 # share of the uncovered units a coverage push realistically adds
+    likelihood: 0.35
+  upgrade:
+    # Deep adoption on the current edition: the next edition, an add-on module or a new use case.
+    # Sized as a share of ARR because the book has no price list; set it to your edition step.
+    label: Edition upgrade or new use case
+    size_share_of_arr: 0.2
+    likelihood: 0.3
+    # Any one rule set opens the motion; inside a set, every check must hold.
+    rules:
+      - - {field: feature_adoption_pct, op: ">=", value: 75, label: Feature adoption, unit: pct}
+        - {field: health_score, op: ">=", value: 70, label: Health score, unit: number}
+      - - {field: production_usage_pct, op: ">=", value: 85, label: Production share of usage, unit: pct}
+        - {field: active_integrations, op: ">=", value: 4, label: Active integrations, unit: number}
+      - - {field: active_workloads, op: ">=", value: 6, label: Active workloads, unit: number}
+        - {field: consumption_trend_pct, op: ">=", value: 10, label: Consumption, unit: trend}
+      - - {field: sla_attainment_pct, op: ">=", value: 98, label: SLA attainment, unit: pct}
+        - {field: milestones_on_time_pct, op: ">=", value: 90, label: Milestones on time, unit: pct}
+
+# Evidence that strengthens a motion but never opens one on its own.
+evidence:
+  - {field: seat_change_pct, op: ">=", value: 10, label: Licensed seats, unit: trend_year, motions: [seat_true_up, seat_growth]}
+  - {field: throttle_events_90d, op: ">=", value: 3, label: Rate-limit or spend-cap hits (90d), unit: number, motions: [commit_expansion]}
+  - {field: reserved_capacity_utilization_pct, op: ">=", value: 90, label: Reserved capacity used, unit: pct, motions: [commit_expansion]}
+  - {field: consumption_trend_pct, op: ">=", value: 15, label: Consumption, unit: trend, motions: [commit_expansion]}
+  - {field: usage_trend_pct, op: ">=", value: 10, label: Active users, unit: trend, motions: [seat_true_up, seat_growth, upgrade]}
+
+likelihood:
+  max: 0.85
+  # Health score bands, first band reached applies: [min health score, multiplier].
+  health: [[80, 1.15], [65, 1.0], [50, 0.8], [0, 0.5]]
+  exec_sponsor: 1.1          # an executive sponsor is on record
+  promoter: 1.1              # latest NPS response 9 or 10
+  growth_evidence: 1.1       # any evidence line above fired for the motion
+  renewal_window_days: 180   # an expansion bundled into a renewal inside this window...
+  renewal_window: 1.1        # ...is likelier: the paper is open and the budget conversation is happening
+
+# Accounts the scorer says may not renew are not expansion targets. Their signals are listed separately,
+# with what to fix first, and their dollars stay out of the expected pipeline.
+fix_first:
+  tiers: [critical, high]
+  min_churn_probability: 0.25   # catches a risky account whose renewal is too far out to be tiered high
+  alerts:
+    competitor_eval: "A competitor is in the deal; win the renewal before widening the footprint."
+    payment_risk: "An invoice is 60+ days late; settle the balance before selling more."
+    usage_collapse: "Usage has collapsed; find out why before selling more of it."
+    stalled_pilot: "The pilot hasn't reached production; land the first use case before the next."
+    experimental_budget: "Paid from an experimental budget that may not be renewed at all."
+
+# Accounts that can expand, but with a caveat the rep should see. Each cuts the likelihood.
+care:
+  tiers: {watch: 0.75}
+  watermelon: 0.7              # green scorecard, red underneath
+  min_downsell_probability: 0.35
+  downsell: 0.7
+  alerts:
+    dark_account: [0.7, "No meeting with the customer in 90+ days; re-engage before you propose anything."]
+    champion_left: [0.7, "The champion left; find and win the new owner before proposing more."]
+    signer_gone: [0.7, "The contract signer left; the new buyer will re-examine the whole contract."]
+    detractor: [0.7, "The latest NPS response is a detractor; close the loop on it first."]
+    critical_support: [0.75, "Recent P1 incidents; show the fixes before the proposal."]
+    engineering_escalations: [0.75, "Open engineering escalations; resolve them before proposing more."]
+    support_strain: [0.8, "Support is struggling with this account; fix the experience before selling more of it."]
+    sla_breach: [0.75, "SLAs were missed this term; a bigger engagement is hard to justify until they're met."]
+    delivery_slipping: [0.75, "Milestones are slipping; get delivery back on plan first."]
+    reliability: [0.75, "Reliability problems this term; fix them before extending coverage."]
+    coverage_erosion: [0.8, "Coverage has been shrinking; understand why before proposing more."]
+    bill_shock: [0.85, "Already hitting spend caps: lead with a right-sized commit that ends the overage, not more spend."]
+    model_retirement: [0.8, "A forced model migration lands in the renewal window; plan it into the proposal."]
+    discount_cliff: [0.85, "A signing discount ends at this renewal; the price step will already feel like an increase."]
+    seat_compression: [0.8, "Seats are being cut while usage grows; reprice the model before adding seats."]
+
+limits:
+  max_share_of_arr: 1.0        # most expansion potential counted on one account, as a share of its ARR
+  min_potential_arr: 1000      # opportunities smaller than this are dropped as noise...
+  min_potential_share: 0.03    # ...and so are those under this share of the account's ARR
+
+timing:
+  bundle_days: 180             # inside this many days, quote the expansion with the renewal
+
+# What to do about each motion. owner is who runs it; steps are the play.
+plays:
+  seat_true_up:
+    name: "True up seats"
+    owner: "AE, sourced by the CSM"
+    steps:
+      - "Pull the seat report and confirm who is active and how long the account has been at or over entitlement."
+      - "Share it with the admin as a usage review, not a bill: it shows adoption is working."
+      - "Quote the added seats at the current per-seat price, co-termed to the renewal date."
+  seat_growth:
+    name: "Seat expansion ahead of the renewal"
+    owner: "AE, sourced by the CSM"
+    steps:
+      - "Show the admin the seat trend and when they run out at the current pace."
+      - "Ask which teams are next to come on, and size seats for them, not just for today's users."
+      - "Offer a seat block or tier price break in exchange for committing now."
+  commit_expansion:
+    name: "Re-commit at the run rate"
+    owner: "AE with the CSM"
+    steps:
+      - "Show the consumption trend and the projected overage or throttling before term end."
+      - "Propose a larger commit sized to the run rate, at a better unit rate than overage."
+      - "Agree the forecast with the customer's finance owner so the new commit is budgeted."
+  hours_expansion:
+    name: "Larger hours block"
+    owner: "Engagement lead with the AE"
+    steps:
+      - "Review hours burned against plan and the work still in the backlog."
+      - "Propose a larger block at renewal sized to the pace, at a better rate than ad hoc hours."
+      - "Tie the block to the outcomes on the customer's roadmap for next term."
+  coverage_attach:
+    name: "Close the coverage gap"
+    owner: "Service sales with the account manager"
+    steps:
+      - "List the installed units with no support contract, by site."
+      - "Show the cost of an uncovered failure against the cost of coverage."
+      - "Quote coverage for the uncovered units, co-termed to the main contract."
+  upgrade:
+    name: "Next edition or new use case"
+    owner: "AE with the CSM and a solutions engineer"
+    steps:
+      - "Use the adoption data to show what the customer has outgrown on the current edition."
+      - "Run a short discovery on the next use case or team, with the executive sponsor in the room."
+      - "Propose the upgrade with a business case built on the results they already have."
