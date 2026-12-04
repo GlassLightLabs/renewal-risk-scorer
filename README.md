@@ -62,6 +62,7 @@ What the scorer returns:
 - a **calibrated churn and downsell model** trained on your renewal history, with plain-English reason codes for every account,
 - a **playbook**: every account gets a play with steps, an owner, a talk track for the next call and exit criteria, run harder as its risk tier rises (save, recover, monitor), plus a **plays to run** view of where the team's time needs to go,
 - a **GRR forecast** with a P10 to P90 range for the quarter, plus **retention by plan size** (monthly spend bands, with the AI-native benchmark for the `ai_usage` profile) so small self-serve plans don't hide inside a blended number,
+- a **renewal forecast** by quarter: commit, most likely with a P10 to P90 range, best case and at risk, each rolled up to GRR and NRR, with the renewals that move the number and, when the book has the reps' forecast category, every call the model disagrees with,
 - **watermelon** flags (green on the scorecard, red underneath),
 - **deal signals from the CRM**: a deep discount at signing and a contract signer who has left, each with its own alert and save play,
 - optional **Claude-written account briefs** for call prep, with every figure checked against the scored data and a rules-based fallback when no API key is set or a figure doesn't check out,
@@ -140,6 +141,24 @@ Each account gets `qbr.html` (a slide-style deck to present or print to PDF), `q
 ```
 
 and in its prep sheet: "Your main contact changed in the last 90 days. Confirm who attends and who signs before you send the invite." See [docs/qbr.md](docs/qbr.md) for the history file format and how to change the wording.
+
+## Renewal forecast
+
+```bash
+renewal-risk forecast --demo                                # sample forecast on synthetic data, into forecast_out/
+renewal-risk forecast my_renewals.csv --model model.json    # your book; add --fiscal-year-start 2 for a February year
+```
+
+Every open renewal is called commit, best case or at risk from its churn and downsell odds, tier and alerts, with the reason. Each quarter gets a commit number, a most likely number with the uplift planner's increases and a P10 to P90 range, and a best case, each as GRR and NRR. From the saas demo:
+
+```
+Next 365 days: 600 renewals, $99.51M up for renewal.
+Commit $60.25M (60.6% of it). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.2% with price increases.
+Best case GRR 97.9%, NRR 100.7%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
+Rep calls: 113 renewals ($28.44M) called higher than the model, 6 of them commit the model has at risk.
+```
+
+The commit bar is strict by default, so commit reads as a floor. [docs/forecast.md](docs/forecast.md) explains every rule, the defaults most teams change, and the optional expansion file.
 
 ## Price uplift
 
@@ -270,6 +289,8 @@ src/renewal_risk/
   model.py       LightGBM churn and downsell models, calibration, SHAP reasons, stacking
   pipeline.py    expected loss, urgency, tiers, watermelons, GRR forecast
   evaluate.py    time-ordered backtest and the accuracy report
+  forecast.py    quarterly renewal forecast: commit, most likely, best case, GRR and NRR, rep calls
+  forecast_rules/ the default forecast rules (YAML)
   playbook.py    picks and sizes a play for every account; loads and checks playbooks
   playbooks/     the built-in playbook (YAML)
   worklists.py   one worklist per CSM: accounts to act on next, with plays and next steps

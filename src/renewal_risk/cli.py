@@ -14,12 +14,14 @@ renewal-risk uplift book.csv --model model.json          recommended renewal pri
 renewal-risk uplift --demo                               a sample uplift plan on synthetic data
 renewal-risk expand book.csv --model model.json          accounts ready to expand, sized, weighted and gated by risk
 renewal-risk expand --demo                               sample expansion signals on synthetic data
+renewal-risk forecast book.csv --model model.json        quarterly commit, most likely and best case, as GRR and NRR
+renewal-risk forecast --demo                             a sample renewal forecast on synthetic data
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
 
 score, inspect and demo take --sources sources.yaml to pull add-on signals into the book before scoring.
-demo, qbr --demo, uplift --demo and expand --demo run every add-on simulated unless you pass --sources or --no-add-ons,
-as the app does.
+demo, qbr --demo, uplift --demo, expand --demo and forecast --demo run every add-on simulated unless you pass
+--sources or --no-add-ons, as the app does.
 """
 
 from __future__ import annotations
@@ -37,6 +39,17 @@ from .changes import headline as changes_headline
 from .changes import load_previous
 from .config import ConfigError, ScorecardConfig, list_profiles, load_config
 from .expansion import find_expansion, load_expansion_config, write_expansion
+from .forecast import (
+    REP_CALL_FIELD,
+    build_forecast,
+    load_expansion,
+    load_forecast_config,
+    simulated_rep_calls,
+    write_forecast,
+)
+from .forecast import (
+    headline as forecast_headline,
+)
 from .ingest import IngestError, ingest, load_mapping
 from .model import RiskModel, train
 from .narrate import narrate, to_markdown
@@ -552,6 +565,53 @@ def cmd_sources(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def cmd_forecast(args: argparse.Namespace) -> int:
+    rules = load_forecast_config(args.forecast_config, fiscal_year_start_month=args.fiscal_year_start)
+    model: RiskModel | None
+    as_of: date | None
+    if args.demo:
+        from .synth import generate_book, generate_history
+
+        args.profile = args.profile or "saas"
+        cfg = load_config(args.profile)
+        as_of = _as_of(args) or date.today()
+        print(f"Generating synthetic {cfg.label} data as of {as_of}...")
+        hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
+        model = train(hist, cfg)
+        book, report = ingest(generate_book(600, profile=args.profile, as_of=as_of), as_of=as_of)
+        book = _with_sources(args, book, as_of, report, simulate=True)
+    else:
+        if not args.book:
+            raise ValueError("Give a book CSV to forecast, or use --demo")
+        model = RiskModel.load(args.model) if args.model else None
+        if model is not None and not args.profile and not args.config:
+            args.profile = model.profile
+        args.profile = args.profile or "saas"
+        cfg = _config(args)
+        as_of = _as_of(args)
+        book, report = ingest(args.book, as_of=as_of, mapping=load_mapping(args.mapping))
+        book = _with_sources(args, book, as_of, report)
+    result = score(book, cfg, model, as_of=as_of, quality=report, playbook=load_playbook(args.playbook))
+    if args.demo and REP_CALL_FIELD not in book.columns:
+        calls = simulated_rep_calls(result.accounts)
+        book = book.merge(
+            pd.DataFrame({"account_id": result.accounts["account_id"], REP_CALL_FIELD: calls.to_numpy()}),
+            on="account_id",
+            how="left",
+        )
+        print("Rep forecast calls simulated for the demo.")
+    plan = None if args.no_uplift else plan_uplift(result, book, load_uplift_config(args.uplift_config), model)
+    expansion = load_expansion(args.expansion) if args.expansion else None
+    fc = build_forecast(result, book, uplift=plan, model=model, expansion=expansion, config=rules)
+    paths = write_forecast(fc, args.out)
+    print()
+    for line in forecast_headline(fc):
+        print(line)
+    for p in paths.values():
+        print(f"  wrote {p}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="renewal-risk", description="Explainable renewal risk scoring for CS and renewals teams."
@@ -689,6 +749,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
     sp.set_defaults(func=cmd_expand)
+    sp = sub.add_parser("forecast", help="quarterly renewal forecast: commit, most likely, best case, GRR and NRR")
+    sp.add_argument("book", nargs="?", help="book of open renewals (omit with --demo)")
+    common(sp, profile_default=None)
+    sp.add_argument("--model", help="model.json from `train`; without it the scorecard prior is used")
+    sp.add_argument("--forecast-config", help="your forecast rules YAML, layered on the built-in one (see docs)")
+    sp.add_argument(
+        "--fiscal-year-start", type=int, choices=range(1, 13), metavar="MONTH", help="first month of the fiscal year"
+    )
+    sp.add_argument("--expansion", help="CSV of expected expansion: account_id, expansion_arr, optional probability")
+    sp.add_argument("--uplift-config", help="uplift rules YAML for the price increases (see docs/uplift.md)")
+    sp.add_argument("--no-uplift", action="store_true", help="leave price increases out of most likely and best case")
+    sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays")
+    sp.add_argument("--out", default="forecast_out", help="output directory (default: %(default)s)")
+    sp.add_argument("--demo", action="store_true", help="forecast synthetic data (saas profile by default)")
+    sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    sp.set_defaults(func=cmd_forecast)
 
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
     sp.add_argument("--playbook", help="your playbook YAML (default: the built-in one)")
