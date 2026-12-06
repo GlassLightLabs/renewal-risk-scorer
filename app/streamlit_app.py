@@ -839,6 +839,13 @@ def reasons_tab(r: ScoreResult, profile: str, as_of: date, demo: bool) -> None:
                     index=["Expected", "Unexpected"],
                 )
             )
+            fl, uc = block["flagging"]["flagged"], block["flagging"]["unflagged_controllable"]
+            if fl["median_lead_days"] is not None:
+                st.caption(
+                    f"The scorecard rated {fl['accounts']} lost renewals ({money(fl['dollars'])}) critical or high "
+                    f"a median {fl['median_lead_days']:.0f} days before renewal. Of the unflagged controllable "
+                    f"losses, {uc['watch_accounts']} accounts ({money(uc['watch_dollars'])}) were on watch."
+                )
             with st.expander("What fixes the top causes"):
                 for v in [v for k, v in block["by_cause"].items() if v.get("fix")][:3]:
                     st.markdown(f"**{v['label']}** ({money(v['dollars'])}). {v['fix']} Owner: {v['owner']}.")

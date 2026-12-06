@@ -25,7 +25,8 @@ It writes four files:
 On the bundled synthetic data (`renewal-risk reasons --demo --as-of 2026-12-01`, AI usage profile, 1,514 notes):
 
 - **Last 12 months:** $34.00M ARR lost across 404 churned or contracted renewals. The top root cause was value not realized, $7.11M (21%).
-- **83% of lost ARR was controllable.** $14.38M of it came from 261 accounts the scorecard hadn't flagged as critical or high: good-fit customers the team didn't see leaving.
+- **83% of lost ARR was controllable.** The scorecard rated 98 of the lost renewals critical or high, $16.63M (49% of lost ARR), a median 96 days before renewal.
+- **Unflagged losses:** $14.38M of controllable lost ARR came from 261 accounts the scorecard didn't rate critical or high. 183 of them, $12.06M, were on watch, so most of this is the scorecard seeing trouble and rating it a tier too low, not missing it entirely.
 - **Open renewals:** $14.16M expected loss across 359 accounts above the low tier. The biggest cause is value not realized, $2.99M (21%).
 
 These are synthetic numbers that show the method end to end. They are not a benchmark.
@@ -90,7 +91,9 @@ Two views, both from data the tool already has:
 
 Each account counts once, under its root cause, so the causes add up to the total.
 
-**Expected or not, avoidable or not.** Lost renewals also go into a two-by-two. Expected means the scorecard rated the account critical or high on the signal snapshot taken before the renewal; avoidable means a controllable cause. The scorecard is used here, not the trained model, because the model was trained on these same outcomes and would call almost every loss expected. "Unexpected and avoidable" is the box worth studying: customers the team could have kept and didn't see leaving.
+**Expected or not, avoidable or not.** Lost renewals also go into a two-by-two. Expected means the scorecard rated the account critical or high on the signal snapshot taken before the renewal; avoidable means a controllable cause. The scorecard is used here, not the trained model, because the model was trained on these same outcomes and would call almost every loss expected. "Unexpected and avoidable" is the box worth studying: customers the team could have kept that the scorecard didn't rate critical or high.
+
+**Lead time.** For the losses the scorecard did flag, the report gives the median and shortest days between the snapshot and the renewal, and for the unflagged ones, how many were on watch. Your history has one snapshot per renewal, so lead time is how far ahead the flag was already up at that snapshot, not the first day it could have gone up. On the synthetic history every snapshot is 60 to 120 days out, so the lead time there is bounded by that range.
 
 ### 4. The play and the fix
 

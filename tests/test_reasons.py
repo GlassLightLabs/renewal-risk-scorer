@@ -18,6 +18,7 @@ from renewal_risk.reasons import (
     NO_REASON,
     UNCLEAR,
     ReasonsError,
+    _flagging,
     account_causes,
     analyze_reasons,
     check_labels,
@@ -238,6 +239,40 @@ def test_rules_recover_planted_causes(report):
     pc = report.summary["planted_check"]
     assert pc["account_accuracy"] > 0.7
     assert pc["note_wrong_cause"] < 0.05  # the rules miss subtle notes but rarely name the wrong cause
+
+
+def test_flagged_lead_time_and_unflagged_losses(report):
+    lost = report.summary["lost"]
+    f = lost["flagging"]
+    fl, un, uc = f["flagged"], f["unflagged"], f["unflagged_controllable"]
+    assert fl["accounts"] + un["accounts"] == lost["accounts"]
+    assert abs(fl["dollars"] + un["dollars"] - lost["dollars"]) < 1
+    q = lost["quadrant"]
+    assert uc["accounts"] == q["unexpected_avoidable"]["accounts"]
+    assert fl["accounts"] >= q["expected_avoidable"]["accounts"] + q["expected_unavoidable"]["accounts"]
+    # the synthetic history snapshots every renewal 60 to 120 days out
+    assert 60 <= fl["min_lead_days"] <= fl["median_lead_days"] <= 120
+    assert uc["watch_accounts"] <= uc["accounts"] and uc["watch_dollars"] <= uc["dollars"]
+    head = " ".join(report.summary["headline"])
+    assert "days before renewal" in head and "Unflagged losses:" in head and "hadn't flagged" not in head
+    assert "How early the scorecard saw them" in reasons_markdown(report)
+
+
+def test_flagging_handles_missing_lead_days():
+    cfg = load_reasons_config()
+    acc = pd.DataFrame(
+        {
+            "account_id": ["a", "b", "c"],
+            "dollars": [100.0, 50.0, 25.0],
+            "expected": [True, False, None],
+            "risk_tier": ["high", "watch", "low"],
+            "group": ["controllable", "controllable", "uncontrollable"],
+            "lead_days": [None, 90, 80],
+        }
+    )
+    f = _flagging(acc, cfg)
+    assert f["flagged"]["accounts"] == 1 and f["flagged"]["median_lead_days"] is None
+    assert f["unflagged"]["accounts"] == 2 and f["unflagged_controllable"]["watch_dollars"] == 50.0
 
 
 def test_markdown_and_files(report, tmp_path):
