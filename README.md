@@ -4,7 +4,7 @@
 
 **Find the renewals you're about to lose, know why, and know what to do this week.** Built first for AI companies, whose renewals break in ways classic SaaS health scores miss, with profiles for seat-based SaaS, consumption and compute, hardware and services too.
 
-Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, builds the QBR deck, and recommends a price increase for every renewal with the reasoning behind it. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
+Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, builds the QBR deck, recommends a price increase for every renewal with the reasoning behind it, and reads your cancellation and call notes to say why customers leave, in dollars. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
 
 Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs, from 9+ years in enterprise renewals and customer success.
 
@@ -69,6 +69,7 @@ What the scorer returns:
 - a **QBR builder**: a ready-to-present quarterly business review deck for any account (HTML to present or print, and Markdown), with only customer-friendly measures on the slides, plus an internal prep sheet with the risk, the play and the questions to ask,
 - a **price uplift planner**: a recommended increase for every renewal, built from the inflation index, the value the customer gets, a signing discount to step down and years without an increase, then held back by the risk tier, alerts, weak usage, contract caps and price locks, with the ARR it adds and the reasoning in plain words,
 - an **expansion finder**: accounts ready for seat growth, a true-up, a bigger commit, more hours, more coverage or the next edition, read from seat use, usage and consumption trends, adoption and health, ranked by expected expansion dollars with the reason, the play and when to propose it. Accounts the risk scorer rates critical or high on their odds are held back as "fix first", and watch-tier accounts carry a caveat, so the pipeline never leans on an account that may not renew,
+- a **churn-reason analyzer**: reads cancellation notes, call notes, tickets and survey comments, gives each a root cause from a ten-cause taxonomy, and puts dollars on each cause for last year's lost renewals and this year's open risk, with the play for each account and the program-level fix for each cause. Keyword rules run free; Claude reads the notes when you ask, and every Claude label is checked against the note it came from,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
 ## Why another churn tool
@@ -208,6 +209,25 @@ $361k potential, 76% likely (health score 91, executive sponsor, renewal in 44 d
 
 Every default is a setting. [docs/expansion.md](docs/expansion.md) explains each motion, the likelihoods and the risk gate, and marks which numbers are judgment to tune to your own win rates.
 
+## Churn reasons
+
+```bash
+renewal-risk reasons --demo                                                  # sample on synthetic notes, into reasons_out/
+renewal-risk reasons book.csv --notes notes.csv --history past_renewals.csv  # your notes, losses and open book
+renewal-risk reasons book.csv --notes notes.csv --history past_renewals.csv --classifier claude   # Claude reads them
+```
+
+Every note gets a root cause from ten (value not realized, failed onboarding, product gap, reliability, support, lost champion, competitor, price or budget, customer business change, billing), each tagged controllable, uncontrollable or involuntary. Notes roll up to accounts, weighted by source (a cancellation note counts more than a ticket) and age, and the scorer's alerts back them up or fill in when the notes are silent. Price is treated as a symptom when a value cause shows up for the same account, since "too expensive" usually means the value wasn't proven. Lost renewals also go into an expected/avoidable two-by-two, judged by the scorecard rating before each renewal. From the ai_usage demo:
+
+```
+Last 12 months: $34.00M ARR lost across 404 churned or contracted renewals. Top root cause: value not realized, $7.11M (21%).
+83% of lost ARR was controllable. The scorecard rated 98 of these renewals critical or high, $16.63M (49% of lost ARR), a median 96 days before renewal.
+Unflagged losses: $14.38M of controllable lost ARR came from 261 accounts the scorecard didn't rate critical or high; 183 of them, $12.06M, were on watch.
+Open renewals: $14.16M expected loss across 359 accounts above the low tier. Biggest cause: value not realized, $2.99M (21%).
+```
+
+Claude only labels notes: it never sees ARR and never computes a number. A Claude label is kept only if its cause is in the taxonomy and its evidence is copied word for word from the note; anything else falls back to the keyword rules. On the synthetic notes the rules find the intended cause on 66% of notes that state one and name a wrong cause on 1%, and recover the planted root cause for 84% of accounts. [docs/churn-reasons.md](docs/churn-reasons.md) cites where the taxonomy comes from, marks which parts are design choices, and gives the cost of a Claude run.
+
 ## Data add-ons
 
 A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The demo, in the app and from `renewal-risk demo`, runs simulated versions of all five, so you can see them without any account (`--no-add-ons` turns them off). On the command line:
@@ -302,6 +322,9 @@ src/renewal_risk/
   uplift_rules/  the default uplift rules (YAML)
   expansion.py   expansion finder: motions, sizing, likelihood, risk gate, timing and plays
   expansion_rules/ the default expansion rules and plays (YAML)
+  reasons.py     churn-reason analyzer: rules and checked Claude labels, account roll-up, dollars by cause
+  reasons_rules/ the root-cause taxonomy, keyword patterns, plays and fixes (YAML)
+  notes_synth.py synthetic cancellation notes, call notes, tickets and surveys
   provenance.py  which system each account's signals came from, so reasons can cite it
   report.py      CSV, JSON and Markdown outputs
   synth.py       synthetic history and books for every profile
@@ -309,7 +332,7 @@ src/renewal_risk/
   sources/       data add-ons: plug-in contract, HTTP client, CSV export helpers, registry,
                  Zendesk, Jira, HubSpot, ChurnZero, Pendo
 app/streamlit_app.py
-tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, expansion plans, CLI and app smoke tests
+tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, expansion plans, churn reasons, CLI and app smoke tests
 ```
 
 ## Host the demo
@@ -333,6 +356,7 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - The model ranks risk. It doesn't prove a play works; track play outcomes for that.
 - The uplift rules are documented judgment, not a published standard: no source sets per-account increases by risk. Set them to your pricing policy.
 - The expansion likelihoods, sizing and risk gate are judgment too. Check them against your own expansion win rates before you forecast with them.
+- The churn-reason taxonomy and keyword patterns are a design choice, tuned on synthetic notes that are cleaner than real ones. Expect the rules to leave more of your notes unclear; Claude's accuracy hasn't been measured on this repo yet.
 
 ## About
 

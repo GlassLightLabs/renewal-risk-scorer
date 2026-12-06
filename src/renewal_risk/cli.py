@@ -16,11 +16,13 @@ renewal-risk expand book.csv --model model.json          accounts ready to expan
 renewal-risk expand --demo                               sample expansion signals on synthetic data
 renewal-risk forecast book.csv --model model.json        quarterly commit, most likely and best case, as GRR and NRR
 renewal-risk forecast --demo                             a sample renewal forecast on synthetic data
+renewal-risk reasons book.csv --notes notes.csv --history past.csv   why customers leave, in dollars, with fixes
+renewal-risk reasons --demo                              sample churn reasons on synthetic notes
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
 
 score, inspect and demo take --sources sources.yaml to pull add-on signals into the book before scoring.
-demo, qbr --demo, uplift --demo, expand --demo and forecast --demo run every add-on simulated unless you pass
+renewal-risk reasons book.csv --notes notes.csv --history past.csv   why customers leave, in dollars
 --sources or --no-add-ons, as the app does.
 """
 
@@ -57,6 +59,17 @@ from .narrate import narrate, to_markdown
 from .pipeline import ScoreResult, act_by_label, fmt_money, score
 from .playbook import load_playbook, missing_alert_plays
 from .qbr import QbrError, build_qbr, default_accounts, load_history, load_qbr_config, write_qbr
+from .reasons import (
+    analyze_reasons,
+    claude_available,
+    estimate_calls,
+    load_notes,
+    load_reasons_config,
+    lost_renewals,
+    score_lost,
+    write_reasons,
+)
+from .reasons import headline as reasons_headline
 from .report import write_outputs
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
 from .uplift import load_uplift_config, plan_uplift, write_uplift
@@ -623,6 +636,78 @@ def cmd_forecast(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_reasons(args: argparse.Namespace) -> int:
+    rules = load_reasons_config(args.reasons_config)
+    playbook = load_playbook(args.playbook)
+    open_result: ScoreResult | None = None
+    lost: pd.DataFrame | None = None
+    as_of: date | None
+    if args.demo:
+        from .notes_synth import generate_notes
+        from .synth import generate_book, generate_history
+
+        args.profile = args.profile or "ai_usage"
+        cfg = load_config(args.profile)
+        as_of = _as_of(args) or date.today()
+        print(f"Generating synthetic {cfg.label} data and notes as of {as_of}...")
+        hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
+        model = train(hist, cfg)
+        book, report = ingest(generate_book(600, profile=args.profile, as_of=as_of), as_of=as_of)
+        book = _with_sources(args, book, as_of, report, simulate=True)
+        open_result = score(book, cfg, model, as_of=as_of, quality=report, playbook=playbook)
+        lost = score_lost(lost_renewals(hist, as_of, args.lookback_days), cfg, playbook=playbook)
+        notes = generate_notes(open_result.accounts, lost, profile=args.profile, as_of=as_of)
+    else:
+        if not args.notes:
+            raise ValueError("Give a notes CSV with --notes (account_id, date, source, text), or use --demo")
+        if not args.book and not args.history:
+            raise ValueError("Give past renewals with --history, open renewals as a book CSV, or both")
+        model_obj = RiskModel.load(args.model) if args.model else None
+        if model_obj is not None and not args.profile and not args.config:
+            args.profile = model_obj.profile
+        args.profile = args.profile or "saas"
+        cfg = _config(args)
+        as_of = _as_of(args)
+        mapping = load_mapping(args.mapping)
+        notes = load_notes(args.notes)
+        if args.history:
+            hist, _ = ingest(args.history, as_of=as_of, mapping=mapping, require_outcome=True)
+            lost = score_lost(lost_renewals(hist, as_of or date.today(), args.lookback_days), cfg, playbook=playbook)
+        if args.book:
+            book, report = ingest(args.book, as_of=as_of, mapping=mapping)
+            book = _with_sources(args, book, as_of, report)
+            open_result = score(book, cfg, model_obj, as_of=as_of, quality=report, playbook=playbook)
+    if args.classifier == "claude":
+        if not claude_available():
+            raise ValueError("--classifier claude needs the anthropic package and ANTHROPIC_API_KEY set")
+        print(f"Asking Claude to label {len(notes)} notes in about {estimate_calls(len(notes))} calls...")
+    rep = analyze_reasons(
+        notes,
+        open_result=open_result,
+        lost=lost,
+        config=rules,
+        classifier=args.classifier,
+        model=args.claude_model,
+        playbook=playbook,
+        lookback_days=args.lookback_days,
+    )
+    paths = write_reasons(rep, args.out, top=args.top)
+    print()
+    for line in reasons_headline(rep.summary, rep.config):
+        print(line)
+    c = rep.summary["classifier"]
+    if c.get("method") == "claude":
+        print(f"Claude labels kept after checks: {c['accepted']} of {rep.summary['notes']}; the rest used the rules.")
+    elif args.classifier == "rules":
+        print(
+            f"Notes labeled by keyword rules. --classifier claude would read them in about "
+            f"{estimate_calls(rep.summary['notes'])} Claude calls."
+        )
+    for p in paths.values():
+        print(f"  wrote {p}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="renewal-risk", description="Explainable renewal risk scoring for CS and renewals teams."
@@ -788,6 +873,33 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--demo", action="store_true", help="forecast synthetic data (saas profile by default)")
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
     sp.set_defaults(func=cmd_forecast)
+
+    sp = sub.add_parser("reasons", help="why customers leave: label notes with root causes, in dollars, with fixes")
+    sp.add_argument("book", nargs="?", help="book of open renewals to explain (optional; omit with --demo)")
+    common(sp, profile_default=None)
+    sp.add_argument("--notes", help="CSV of notes: account_id, date, source (cancellation, call, ticket...), text")
+    sp.add_argument("--history", help="past renewals with an outcome column; churned and contracted ones are explained")
+    sp.add_argument(
+        "--lookback-days", type=int, default=365, metavar="N", help="lost renewals from the last N days (default 365)"
+    )
+    sp.add_argument("--model", help="model.json from `train`, used to score the open book")
+    sp.add_argument(
+        "--classifier",
+        choices=["rules", "claude"],
+        default="rules",
+        help="who labels the notes: keyword rules (default, free) or Claude (needs ANTHROPIC_API_KEY; paid)",
+    )
+    sp.add_argument("--claude-model", help="Claude model id (default: RENEWAL_RISK_CLAUDE_MODEL or the built-in one)")
+    sp.add_argument(
+        "--reasons-config",
+        help="your root-cause taxonomy YAML, layered on the built-in one (see docs/churn-reasons.md)",
+    )
+    sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays")
+    sp.add_argument("--top", type=int, default=15, metavar="N", help="accounts listed in churn_reasons.md")
+    sp.add_argument("--out", default="reasons_out", help="output directory (default: %(default)s)")
+    sp.add_argument("--demo", action="store_true", help="explain synthetic notes (ai_usage profile by default)")
+    sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    sp.set_defaults(func=cmd_reasons)
 
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
     sp.add_argument("--playbook", help="your playbook YAML (default: the built-in one)")

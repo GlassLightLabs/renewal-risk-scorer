@@ -95,3 +95,13 @@ def test_expansion_tab_shows_targets_and_the_play() -> None:
     assert any(s.value == "Expansion targets" for s in at.subheader), "expected the expansion tab"
     assert any(m.label == "Expected expansion" for m in at.metric)
     assert any(m.value.startswith("**Play: ") for m in at.markdown)
+
+
+def test_churn_reasons_tab_renders() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any(s.value == "Why we lost customers (last 12 months)" for s in at.subheader)
+    assert any(s.value == "Why open renewals are at risk" for s in at.subheader)
+    assert any(m.value.startswith("**Expected or not, avoidable or not.**") for m in at.markdown)
+    assert any(m.label == "ARR lost" for m in at.metric)
