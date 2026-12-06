@@ -694,6 +694,7 @@ def _view_rows(
             row["outcome"] = r.get("outcome")
             row["renewal_date"] = r.get("renewal_date")
             row["expected"] = r.get("risk_tier") in cfg.expected_tiers
+            row["lead_days"] = r.get("days_to_renewal")
         else:
             row["days_to_renewal"] = r.get("days_to_renewal")
             row["scorer_play"] = r.get("save_play")
@@ -756,6 +757,43 @@ def _quadrant(acc: pd.DataFrame) -> dict[str, Any]:
             sub = known[(known["expected"] == exp) & ((known["group"] == "controllable") == avoid)]
             key = f"{'expected' if exp else 'unexpected'}_{'avoidable' if avoid else 'unavoidable'}"
             out[key] = {"accounts": int(len(sub)), "dollars": round(float(sub["dollars"].sum()), 2)}
+    return out
+
+
+def _flagging(acc: pd.DataFrame, cfg: ReasonsConfig) -> dict[str, Any]:
+    """How much lost ARR the scorecard flagged (critical or high) and how far ahead, and where the rest sat.
+
+    Lead days come from the snapshot each lost renewal was scored on, so they show the scorecard had flagged it
+    at least that many days out, not the first day it could have.
+    """
+    total = float(acc["dollars"].sum())
+    exp = acc["expected"].fillna(False).astype(bool)
+    flagged = acc[exp]
+    lead = pd.to_numeric(flagged.get("lead_days"), errors="coerce").dropna() if len(flagged) else pd.Series([])
+
+    def block(sub: pd.DataFrame) -> dict[str, Any]:
+        tiers = sub["risk_tier"].astype(str)
+        return {
+            "accounts": int(len(sub)),
+            "dollars": round(float(sub["dollars"].sum()), 2),
+            "share": round(float(sub["dollars"].sum()) / total, 4) if total else 0.0,
+            "watch_accounts": int((tiers == "watch").sum()),
+            "watch_dollars": round(float(sub.loc[tiers == "watch", "dollars"].sum()), 2),
+        }
+
+    unflagged = acc[~exp]
+    out = {
+        "tiers": list(cfg.expected_tiers),
+        "flagged": {
+            "accounts": int(len(flagged)),
+            "dollars": round(float(flagged["dollars"].sum()), 2),
+            "share": round(float(flagged["dollars"].sum()) / total, 4) if total else 0.0,
+            "median_lead_days": round(float(lead.median()), 1) if len(lead) else None,
+            "min_lead_days": round(float(lead.min()), 1) if len(lead) else None,
+        },
+        "unflagged": block(unflagged),
+        "unflagged_controllable": block(unflagged[unflagged["group"] == "controllable"]),
+    }
     return out
 
 
@@ -849,6 +887,7 @@ def analyze_reasons(
         }
         if view == "lost":
             block["quadrant"] = _quadrant(sub)
+            block["flagging"] = _flagging(sub, cfg)
         else:
             block["plays"] = _plays(sub)
         summary[view] = block
@@ -893,12 +932,27 @@ def headline(summary: dict[str, Any], cfg: ReasonsConfig) -> list[str]:
                 f" Top root cause: {top[1]['label'].lower()}, {fmt_money(top[1]['dollars'])} ({top[1]['share']:.0%})."
             )
         lines.append(line)
-        g, q = lost["by_group"], lost["quadrant"]
-        lines.append(
-            f"{g['controllable']['share']:.0%} of lost ARR was controllable; "
-            f"{fmt_money(q['unexpected_avoidable']['dollars'])} of it came from "
-            f"{q['unexpected_avoidable']['accounts']} accounts the scorecard hadn't flagged as critical or high."
-        )
+        g, f = lost["by_group"], lost["flagging"]
+        tiers = " or ".join(f["tiers"])
+        fl, uc = f["flagged"], f["unflagged_controllable"]
+        line = f"{g['controllable']['share']:.0%} of lost ARR was controllable."
+        if fl["accounts"]:
+            line += (
+                f" The scorecard rated {fl['accounts']} of these renewals {tiers}, {fmt_money(fl['dollars'])} "
+                f"({fl['share']:.0%} of lost ARR)"
+            )
+            if fl["median_lead_days"] is not None:
+                line += f", a median {fl['median_lead_days']:.0f} days before renewal"
+            line += "."
+        lines.append(line)
+        if uc["accounts"]:
+            line = (
+                f"Unflagged losses: {fmt_money(uc['dollars'])} of controllable lost ARR came from {uc['accounts']} "
+                f"accounts the scorecard didn't rate {tiers}"
+            )
+            if uc["watch_accounts"]:
+                line += f"; {uc['watch_accounts']} of them, {fmt_money(uc['watch_dollars'])}, were on watch"
+            lines.append(line + ".")
     risk = summary.get("at_risk")
     if risk:
         line = (
@@ -1026,9 +1080,22 @@ def reasons_markdown(report: ReasonsReport, *, top: int = 15) -> str:
             f"({q['unexpected_avoidable']['accounts']}) | "
             f"{fmt_money(q['unexpected_unavoidable']['dollars'])} ({q['unexpected_unavoidable']['accounts']}) |",
             "",
-            "Unexpected and avoidable is the box to study: good-fit customers the team didn't see leaving.",
+            "Unexpected and avoidable is the box to study: good-fit customers the scorecard didn't rate critical "
+            "or high.",
             "",
         ]
+        f = lost["flagging"]
+        fl, uc = f["flagged"], f["unflagged_controllable"]
+        if fl["median_lead_days"] is not None:
+            out += [
+                f"**How early the scorecard saw them.** It rated {fl['accounts']} lost renewals "
+                f"({fmt_money(fl['dollars'])}, {fl['share']:.0%} of lost ARR) critical or high a median "
+                f"{fl['median_lead_days']:.0f} days before renewal (at least {fl['min_lead_days']:.0f}). Of the "
+                f"unflagged controllable losses, {uc['watch_accounts']} accounts ({fmt_money(uc['watch_dollars'])}) "
+                "were on watch. Lead time is counted from the snapshot each renewal was scored on, so it is how far "
+                "ahead the flag was already up, not the first day it could have gone up.",
+                "",
+            ]
         out += ["### What fixes the top causes", ""]
         named = [(k, v) for k, v in lost["by_cause"].items() if k != NO_REASON and v["accounts"]][:3]
         for _, v in named:

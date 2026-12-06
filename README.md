@@ -221,7 +221,8 @@ Every note gets a root cause from ten (value not realized, failed onboarding, pr
 
 ```
 Last 12 months: $34.00M ARR lost across 404 churned or contracted renewals. Top root cause: value not realized, $7.11M (21%).
-83% of lost ARR was controllable; $14.38M of it came from 261 accounts the scorecard hadn't flagged as critical or high.
+83% of lost ARR was controllable. The scorecard rated 98 of these renewals critical or high, $16.63M (49% of lost ARR), a median 96 days before renewal.
+Unflagged losses: $14.38M of controllable lost ARR came from 261 accounts the scorecard didn't rate critical or high; 183 of them, $12.06M, were on watch.
 Open renewals: $14.16M expected loss across 359 accounts above the low tier. Biggest cause: value not realized, $2.99M (21%).
 ```
 
