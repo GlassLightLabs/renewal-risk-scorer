@@ -769,7 +769,8 @@ def _flagging(acc: pd.DataFrame, cfg: ReasonsConfig) -> dict[str, Any]:
     total = float(acc["dollars"].sum())
     exp = acc["expected"].fillna(False).astype(bool)
     flagged = acc[exp]
-    lead = pd.to_numeric(flagged.get("lead_days"), errors="coerce").dropna() if len(flagged) else pd.Series([])
+    lead_col = flagged["lead_days"] if "lead_days" in flagged.columns else pd.Series([], dtype=float)
+    lead = pd.to_numeric(lead_col, errors="coerce").dropna()
 
     def block(sub: pd.DataFrame) -> dict[str, Any]:
         tiers = sub["risk_tier"].astype(str)
