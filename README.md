@@ -2,17 +2,34 @@
 
 [![CI](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml) ![Python 3.10 to 3.13](https://img.shields.io/badge/python-3.10%20to%203.13-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://renewal-risk-scorer.streamlit.app/)
 
-**Find the renewals you're about to lose, know why, and know what to do this week.** Built first for AI companies, whose renewals break in ways classic SaaS health scores miss, with profiles for seat-based SaaS, consumption and compute, hardware and services too.
+**Find the renewals you're about to lose, know why, and know what to do this week.**
 
-Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, builds the QBR deck, drafts the customer email behind each play, recommends a price increase for every renewal with the reasoning behind it, and reads your cancellation and call notes to say why customers leave, in dollars. It runs as an app on your own computer for reps and leaders, with your data staying on it, and as a CLI for RevOps and scheduled runs.
+**[Try the live demo](https://renewal-risk-scorer.streamlit.app/)**, no install or sign-up, on synthetic data. (Free Streamlit apps sleep, so the first visit can take a minute to wake.)
 
-Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs, from 9+ years in enterprise renewals and customer success.
+Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play, and builds the forecast, QBR deck, outreach drafts, price increase and expansion plan from the same scored book. It runs on your own computer, so your data stays there. Built first for AI companies, with profiles for seat-based SaaS, consumption, hardware and services.
 
-**[Try the live demo](https://renewal-risk-scorer.streamlit.app/)**, no install or sign-up, on synthetic data.
+> Every number in this README comes from the bundled synthetic data. It shows the method works end to end; train on your own history before trusting the accuracy.
 
-[Quick start](#quick-start) · [What you get](#what-you-get) · [Why another churn tool](#why-another-churn-tool) · [How a rep uses it](#how-a-rep-uses-it) · [Accuracy](#results-on-synthetic-data) · [How it works](#how-it-works)
+## Bring your own stack
 
-> All numbers in this README come from the bundled synthetic data. They show the method works end to end. Train on your own history before trusting the accuracy.
+CS teams rarely run one tool. The scorer reads your renewal export, then adds what your other tools know through one plug-in contract: each data add-on maps its tool's records onto the same account fields, so every score, play and forecast runs the same way whatever mix you have. Built integrations with **Zendesk**, **Jira**, **HubSpot**, **Salesforce**, **Dynamics 365 Sales**, **Zoho CRM**, **Pipedrive**, **ChurnZero** and **Pendo**. Pick yours in the app or a YAML file; every reason then says where it came from, like "Latest NPS response is a detractor (0-6) (from ChurnZero)". See [what proves each one today](#connector-status).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img alt="How it fits together: your renewal export, past renewals, support, product and CRM add-ons and notes feed a health scorecard and calibrated churn and downsell models; the scored book drives the priority list, account briefs and QBRs, outreach drafts, price uplift, expansion, the renewal forecast and churn reasons, delivered through the Streamlit app, the CLI and webhooks." src="docs/images/architecture-light.png">
+</picture>
+
+## How a CSM uses it
+
+1. **Load the book.** Upload a Salesforce or Gainsight renewals export. Columns map automatically.
+2. **Read the top line.** The GRR forecast, the accounts with the most money at risk, and the renewals inside 90 days that need a plan now.
+3. **Work the priority list.** Ranked by expected dollar loss and renewal date, each account with its reasons, an act-by date and a play.
+4. **Prepare the call.** An account brief, the QBR deck with an internal prep sheet, and the customer email behind the play, drafted and never sent.
+5. **Plan the renewal.** A recommended price increase, whether the account is ready to grow, and where the model's forecast call differs from the rep's.
+
+**Why I built this:** renewal teams need more than a churn score. They need to know which contracts, in dollars, by renewal date, for what reason, and what to do this week. It pairs with [Account Intelligence Engine](https://github.com/GlassLightLabs/account-intelligence-engine), which builds an account picture month over month and checks every number with a second, independent engine. Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs.
+
+[Quick start](#quick-start) · [Also included](#also-included) · [Connector status](#connector-status) · [Accuracy](#accuracy-on-synthetic-data) · [How it works](#how-it-works) · [Limits](#limits)
 
 ## Quick start
 
@@ -38,7 +55,8 @@ any paid API.
 
 [CLAUDE.md](CLAUDE.md) tells Claude how to install it, where your files go, and which steps cost money or reach other people, so it asks you first.
 
-### From the command line
+<details>
+<summary><b>From the command line, with sample output</b></summary>
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -79,14 +97,11 @@ GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
 
 **ARR@20%** is the share of churned ARR caught in the fifth of accounts with the highest expected churned ARR (churn odds × ARR). Ranked by churn probability alone, the scorecard and the model are close (66% and 64%); weighting each account by its dollars is where the model pulls ahead.
 
-## What you get
+</details>
+
+## Also included
 
 One book of open renewals goes in. Nine tools come out, plus the flows and settings around them, all reading the same scored book, so the priority list, the forecast, the price plan and the expansion pipeline never disagree about an account.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="How it fits together: your renewal export, past renewals, support, product and CRM add-ons and notes feed a health scorecard and calibrated churn and downsell models; the scored book drives the priority list, account briefs and QBRs, outreach drafts, price uplift, expansion, the renewal forecast and churn reasons, delivered through the Streamlit app, the CLI and webhooks." src="docs/images/architecture-light.png">
-</picture>
 
 | Tool | The question it answers | Command | App tab |
 |---|---|---|---|
@@ -102,7 +117,7 @@ One book of open renewals goes in. Nine tools come out, plus the flows and setti
 | **Zapier flows** | How do alerts, CRM tasks and deals, and the Monday brief reach people without anyone opening the app? | `--notify`, `renewal-risk zapier` | Automations |
 | **Settings** | Which numbers does each tool use, and how do I change them for my business? | `renewal-risk settings` | Settings |
 
-Every tool runs on synthetic data with `--demo`, and on your own book with a CSV. Data comes from a CRM or CS platform export plus [nine optional add-ons](#data-add-ons), and results go out as CSV, JSON, Markdown, an HTML deck, or [webhook events for Zapier](#zapier-flows).
+Every tool runs on synthetic data with `--demo`, and on your own book with a CSV. Data comes from a CRM or CS platform export plus [nine optional add-ons](#connector-status), and results go out as CSV, JSON, Markdown, an HTML deck, or webhook events for Zapier.
 
 <details>
 <summary><b>Everything each piece does</b></summary>
@@ -124,21 +139,8 @@ Every tool runs on synthetic data with `--demo`, and on your own book with a CSV
 
 </details>
 
-## Why another churn tool
-
-Most open-source churn projects predict whether a subscriber cancels, from event logs, as a single number. Renewal teams need something else: which contracts, in dollars, by renewal date, for what reason, and what to do about it. No public project I found models the things that decide AI renewals:
-
-| AI renewal risk | What the scorer does |
-|---|---|
-| **Pilots that never reach production.** Innovation budgets fell from about 25% to 7% of enterprise LLM spend in a year ([a16z, Jun 2025](https://a16z.com/ai-enterprise-2025/)); pilots get cut when budgets consolidate. | Production share of usage, pilot and experimental-budget flags, and a `stalled_pilot` alert with a pilot-to-production play. |
-| **Burn in both directions.** Under-burn means a smaller re-commit. Over-burn means overage, rate limits and bill shock, which turned into refunds and backlash in 2025 pricing changes. | Projects commit use at term end and scores it best near 100%, worse either side. `under_burn` and `bill_shock` alerts. |
-| **Seat compression.** AI absorbs work, so customers cut seats while usage grows. That's a repricing conversation, not churn. | Detects seats down while usage grows, routes it to the downsell model and a seat-to-usage repricing play. |
-| **Model retirement.** Usage on models retiring before renewal forces a migration inside the renewal window. | Deprecated-model exposure and active integrations as stickiness. |
-| **Weak, commitment-driven retention.** Median GRR for AI-native companies was 40%, but 70% on plans over $250 a month ([ChartMogul and Kyle Poyar, Dec 2025](https://chartmogul.com/reports/saas-retention-the-ai-churn-wave/)). | Weights commitment and depth of embedding, forecasts GRR as a range, not a point, and splits it by monthly spend against the same benchmark. |
-
-Beyond AI, three things are uncommon in public tools: the scorecard and the model are **reconciled** rather than competing (a logistic stack of both, plus watermelons where they disagree), risk is **dollarized and time-weighted** (expected ARR loss × renewal urgency), and every score comes with its **reasons and a play**.
-
-## How a rep uses it
+<details>
+<summary><b>How a CSM uses it, step by step</b></summary>
 
 1. **Load the book.** Export open renewals from Salesforce or Gainsight as a CSV and upload it. Columns are matched automatically. Optionally upload past renewals with outcomes so the model learns your customers, or load a `model.json` RevOps trained.
 2. **Read the top line.** Three "this week" lines open the report, the app and the command output: the GRR forecast, the accounts with the most money at risk, and the renewals inside 90 days above the low tier that need a plan now. Below them: ARR, expected ARR loss, GRR forecast range, critical and high counts, watermelons.
@@ -155,7 +157,27 @@ Beyond AI, three things are uncommon in public tools: the scorecard and the mode
 
 Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set, the churn-reason analyzer's optional Claude pass sends the notes it labels (never ARR or account names), the outreach copilot's optional Claude rewrite sends the customer-facing facts and the draft (never risk, tiers or ARR), and webhook events go only to a URL you give.
 
-## Bring your own data
+</details>
+
+<details>
+<summary><b>Why another churn tool: what AI renewals need</b></summary>
+
+Most open-source churn projects predict whether a subscriber cancels, from event logs, as a single number. Renewal teams need something else: which contracts, in dollars, by renewal date, for what reason, and what to do about it. No public project I found models the things that decide AI renewals:
+
+| AI renewal risk | What the scorer does |
+|---|---|
+| **Pilots that never reach production.** Innovation budgets fell from about 25% to 7% of enterprise LLM spend in a year ([a16z, Jun 2025](https://a16z.com/ai-enterprise-2025/)); pilots get cut when budgets consolidate. | Production share of usage, pilot and experimental-budget flags, and a `stalled_pilot` alert with a pilot-to-production play. |
+| **Burn in both directions.** Under-burn means a smaller re-commit. Over-burn means overage, rate limits and bill shock, which turned into refunds and backlash in 2025 pricing changes. | Projects commit use at term end and scores it best near 100%, worse either side. `under_burn` and `bill_shock` alerts. |
+| **Seat compression.** AI absorbs work, so customers cut seats while usage grows. That's a repricing conversation, not churn. | Detects seats down while usage grows, routes it to the downsell model and a seat-to-usage repricing play. |
+| **Model retirement.** Usage on models retiring before renewal forces a migration inside the renewal window. | Deprecated-model exposure and active integrations as stickiness. |
+| **Weak, commitment-driven retention.** Median GRR for AI-native companies was 40%, but 70% on plans over $250 a month ([ChartMogul and Kyle Poyar, Dec 2025](https://chartmogul.com/reports/saas-retention-the-ai-churn-wave/)). | Weights commitment and depth of embedding, forecasts GRR as a range, not a point, and splits it by monthly spend against the same benchmark. |
+
+Beyond AI, three things are uncommon in public tools: the scorecard and the model are **reconciled** rather than competing (a logistic stack of both, plus watermelons where they disagree), risk is **dollarized and time-weighted** (expected ARR loss × renewal urgency), and every score comes with its **reasons and a play**.
+
+</details>
+
+<details>
+<summary><b>Bring your own data: commands and file formats</b></summary>
 
 ```bash
 renewal-risk inspect my_renewals.csv --profile saas            # how columns map, what's missing
@@ -175,7 +197,10 @@ The minimum is an account ID, ARR and a renewal date. Every other signal is opti
 
 To tune a profile, copy its YAML from `src/renewal_risk/profiles/`, edit breakpoints, weights or alerts, and pass `--config my_profile.yaml`. To change the plays, write a YAML file with just the plays you want to change and pass `--playbook my_playbook.yaml`; `renewal-risk playbook` checks that every alert has a play. See [docs/playbooks.md](docs/playbooks.md).
 
-## QBRs
+</details>
+
+<details>
+<summary><b>QBRs</b></summary>
 
 ```bash
 renewal-risk qbr --demo                                     # sample QBRs on synthetic data, into qbr_out/
@@ -198,7 +223,10 @@ Each account gets `qbr.html` (a slide-style deck to present or print to PDF), `q
 
 and in its prep sheet: "Your main contact changed in the last 90 days. Confirm who attends and who signs before you send the invite." See [docs/qbr.md](docs/qbr.md) for the history file format and how to change the wording.
 
-## Outreach
+</details>
+
+<details>
+<summary><b>Outreach copilot</b></summary>
 
 ```bash
 renewal-risk outreach --demo                                        # 20 sample sequences on synthetic data, into outreach_out/
@@ -219,7 +247,10 @@ Every account's play becomes a three-touch sequence: a first email, a follow-up 
 
 Under each draft, a checklist the customer never sees: the late invoice and the planned price increase to keep out of writing, what to attach, questions for the call and what done looks like. `--claude` has Claude rewrite each first email under the same checks, and keeps the rules draft if a check fails. Nothing is sent. See [docs/outreach.md](docs/outreach.md).
 
-## Renewal forecast
+</details>
+
+<details>
+<summary><b>Renewal forecast</b></summary>
 
 ```bash
 renewal-risk forecast --demo                                # sample forecast on synthetic data, into forecast_out/
@@ -243,7 +274,10 @@ Rep calls: 110 renewals ($24.10M) called higher than the model, 6 of them commit
 
 The commit bar is strict by default and commit counts each renewal net of its expected downsell, so commit reads as a floor. With `--with-expansion` (on by default in the app), the expansion finder's pipeline joins most likely and NRR: 95.5% in the same demo. [docs/forecast.md](docs/forecast.md) explains every rule, the defaults most teams change, and the expansion inputs.
 
-## Price uplift
+</details>
+
+<details>
+<summary><b>Price uplift planner</b></summary>
 
 ```bash
 renewal-risk uplift --demo                                  # sample plan on synthetic data, into uplift_out/
@@ -268,7 +302,10 @@ Halcyon Freight: Hold flat. Usage has collapsed. Also: risk tier high only for i
 
 Every default is a setting, and [docs/uplift.md](docs/uplift.md) cites the published practice behind each one (Simon-Kucher, Tropic, Zylo, Vertice, Cledara and others, 2025 to 2026), says which numbers are benchmarks and which are design choices, and flags where the evidence is thin.
 
-## Expansion signals
+</details>
+
+<details>
+<summary><b>Expansion finder</b></summary>
 
 ```bash
 renewal-risk expand --demo                                  # sample plan on synthetic data, into expansion_out/
@@ -290,7 +327,10 @@ $361k potential, 76% likely (health score 91, executive sponsor, renewal in 44 d
 
 Every default is a setting. [docs/expansion.md](docs/expansion.md) explains each motion, the likelihoods and the risk gate, and marks which numbers are judgment to tune to your own win rates.
 
-## Churn reasons
+</details>
+
+<details>
+<summary><b>Churn-reason analyzer</b></summary>
 
 ```bash
 renewal-risk reasons --demo                                                  # sample on synthetic notes, into reasons_out/
@@ -314,7 +354,10 @@ Open renewals: $14.16M expected loss across 359 accounts above the low tier. Big
 
 Claude only labels notes: it never sees ARR and never computes a number. A Claude label is kept only if its cause is in the taxonomy and its evidence is copied word for word from the note; anything else falls back to the keyword rules. On the synthetic notes the rules find the intended cause on 66% of notes that state one and name a wrong cause on 1%, and recover the planted root cause for 84% of accounts. [docs/churn-reasons.md](docs/churn-reasons.md) cites where the taxonomy comes from, marks which parts are design choices, and gives the cost of a Claude run.
 
-## Zapier flows
+</details>
+
+<details>
+<summary><b>Zapier flows</b></summary>
 
 ```bash
 renewal-risk demo --events                       # demo_out/events.jsonl: what a run would send, nothing sent
@@ -328,7 +371,10 @@ Each run can post events to a Zapier Catch Hook: **risk.escalated** when an acco
 
 In the app, the **Automations** tab shows each flow with your CRM's steps, how many events this run would send, and downloadable setup guides. Five flows come ready to build, with the steps for Salesforce, HubSpot, Dynamics 365, Zoho CRM and Pipedrive: a risk escalation alert, a CRM task for each renewal that needs a plan, expansion targets to CRM deals, a Monday renewal brief and a weekly worklist email per CSM. [docs/zapier.md](docs/zapier.md) walks through each one and the weekly schedule, and marks what comes from Zapier's docs and what is a setting. Webhooks by Zapier needs a paid Zapier plan; the events work with any webhook tool.
 
-## Data add-ons
+</details>
+
+<details>
+<summary><b>Data add-ons: setup and what each one adds</b></summary>
 
 A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The demo, in the app and from `renewal-risk demo`, runs simulated versions of five of them (Zendesk, Jira, HubSpot, ChurnZero, Pendo), so you can see them without any account (`--no-add-ons` turns them off). The other CRM add-ons have a simulated mode too. On the command line:
 
@@ -357,7 +403,10 @@ renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.y
 
 The Zendesk add-on doesn't just copy ticket counts. It scores volume per 100 seats, compares each account with its own previous quarter, raises **support strain** when reopens or fix times climb, and raises **support gone quiet** when a formerly active account stops filing tickets while its usage falls. It honors Zendesk's rate limits, explains bad credentials in one line, and never prints a token. The export-based add-ons match rows to accounts by ID first, then by company name, and never guess between two records with the same name. Other tools plug in the same way, as separate pip-installable packages. See [docs/add-ons.md](docs/add-ons.md) to set one up or write your own.
 
-## Profiles
+</details>
+
+<details>
+<summary><b>Industry profiles</b></summary>
 
 | Profile | For | Weighted toward |
 |---|---|---|
@@ -367,7 +416,30 @@ The Zendesk add-on doesn't just copy ticket counts. It scores volume per 100 sea
 | `hardware` | Devices and infrastructure with support contracts | Installed-base coverage, end-of-service-life exposure, failure rates, telemetry |
 | `services` | Professional and managed services | Hours pacing, SLA attainment, milestones, delivery-lead stability |
 
-## Results on synthetic data
+</details>
+
+## Connector status
+
+What proves each add-on today. None has been run against a live account yet: the API modes are tested against hand-written responses that follow each vendor's documented format (paging, rate limits, bad credentials, token kept out of URLs), and the export modes against the synthetic sample files in `examples/`. Every add-on also has a simulated demo mode that runs its real parsing code on generated data.
+
+| Add-on | Reads | Proven by | Live account |
+|---|---|---|---|
+| Zendesk | API | Tests with hand-written API responses | Not yet |
+| Jira | CSV export or API | Synthetic sample export, tests with hand-written API responses | Not yet |
+| HubSpot | CSV exports or API | Synthetic sample exports, tests with hand-written API responses | Not yet |
+| Salesforce | CSV reports or REST API | Synthetic sample exports, tests with hand-written API responses | Not yet |
+| Dynamics 365 Sales | CSV views or Dataverse Web API | Synthetic sample exports, tests with hand-written API responses | Not yet |
+| Zoho CRM | CSV exports or REST API | Synthetic sample exports, tests with hand-written API responses | Not yet |
+| Pipedrive | CSV exports or API v2 | Synthetic sample exports, tests with hand-written API responses | Not yet |
+| ChurnZero | CSV export | Synthetic sample export | Not yet |
+| Pendo | CSV export | Synthetic sample export | Not yet |
+
+## Accuracy on synthetic data
+
+On synthetic history the stacked model reaches ROC AUC 0.925 on the AI profile and improves calibration (Brier score) on every profile. The generator draws outcomes from the same kinds of signals the model reads, so expect noticeably lower accuracy on a real book, and judge it the way the backtest does: against the health score you use today, on renewals it never saw.
+
+<details>
+<summary><b>Results by profile, the backtest and planted test accounts</b></summary>
 
 Five-fold out-of-fold evaluation on 4,000 synthetic past renewals per profile.
 
@@ -396,6 +468,8 @@ renewal-risk evaluate past_renewals.csv --profile saas --out evaluation.md
 
 Every synthetic book also carries five planted accounts that tests check are surfaced for the right reason. In the AI profile: a stalled pilot (critical, pilot-to-production play), an over-burner with 14 rate-limit hits (bill-shock alert), seat compression from 230 to 155 seats (repricing alert), a green account whose champion left as usage fell 35% on soon-retired models (alerts floor it to watch even though the model rates churn low), and a healthy control.
 
+</details>
+
 ## How it works
 
 ```
@@ -410,7 +484,8 @@ past renewals ──> LightGBM churn + ─────┘                └─�
 
 Full detail, design choices and sources are in [docs/methodology.md](docs/methodology.md).
 
-## Project layout
+<details>
+<summary><b>Project layout</b></summary>
 
 ```
 src/renewal_risk/
@@ -460,6 +535,8 @@ docs/images/     the README figures, light and dark
 tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, outreach drafts, uplift plans, expansion plans, churn reasons, webhook events, settings, CLI and app smoke tests
 ```
 
+</details>
+
 ## Host the demo
 
 A live copy runs at [renewal-risk-scorer.streamlit.app](https://renewal-risk-scorer.streamlit.app/). Free Streamlit apps sleep when nobody has opened them for a while, so the first visit may need a click to wake it and a minute to train the demo model.
@@ -487,6 +564,8 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - The expansion likelihoods, sizing and risk gate are judgment too. Check them against your own expansion win rates before you forecast with them.
 - The churn-reason taxonomy and keyword patterns are a design choice, tuned on synthetic notes that are cleaner than real ones. Expect the rules to leave more of your notes unclear; Claude's accuracy hasn't been measured on this repo yet.
 - The Zapier events are checked against Zapier's documented webhook behavior and the shipped schemas, not against a live Zap. Check the Zap's history after the first real run.
+- The data add-ons are tested against hand-written responses in each vendor's documented format and against synthetic exports, not against live accounts. See [Connector status](#connector-status).
+- Add-ons only read. Nothing writes back to a CRM except through Zapier flows you build yourself.
 
 ## About
 
