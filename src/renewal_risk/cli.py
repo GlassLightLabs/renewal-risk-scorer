@@ -18,6 +18,8 @@ renewal-risk forecast book.csv --model model.json        quarterly commit, most 
 renewal-risk forecast --demo                             a sample renewal forecast on synthetic data
 renewal-risk reasons book.csv --notes notes.csv --history past.csv   why customers leave, in dollars, with fixes
 renewal-risk reasons --demo                              sample churn reasons on synthetic notes
+renewal-risk outreach book.csv --model model.json      draft the customer email behind each play; never sends
+renewal-risk outreach --demo                            sample outreach drafts on synthetic data
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
 renewal-risk zapier flows                                the ready-made Zapier flows and the event each uses
@@ -63,6 +65,9 @@ from .forecast import (
 from .ingest import IngestError, ingest, load_mapping
 from .model import RiskModel, train
 from .narrate import narrate, to_markdown
+from .outreach import TIER_ORDER as OUTREACH_TIERS
+from .outreach import build_outreach, load_outreach_config, write_outreach
+from .outreach import headline as outreach_headline
 from .pipeline import ScoreResult, act_by_label, fmt_money, score
 from .playbook import load_playbook, missing_alert_plays
 from .qbr import QbrError, build_qbr, default_accounts, load_history, load_qbr_config, write_qbr
@@ -518,6 +523,64 @@ def cmd_qbr(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_outreach(args: argparse.Namespace) -> int:
+    config = load_outreach_config(args.outreach_config)
+    qbr_config = load_qbr_config(args.qbr_config)
+    if args.claude and not claude_available():
+        raise ValueError("--claude needs the anthropic package and ANTHROPIC_API_KEY set")
+    note = ""
+    as_of: date | None
+    if args.demo:
+        from .synth import generate_book, generate_history
+
+        args.profile = args.profile or "ai_usage"
+        cfg = load_config(args.profile)
+        as_of = _as_of(args) or date.today()
+        print(f"Generating synthetic {cfg.label} data as of {as_of}...")
+        hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
+        model: RiskModel | None = train(hist, cfg)
+        book, report = ingest(generate_book(600, profile=args.profile, as_of=as_of), as_of=as_of)
+        book = _with_sources(args, book, as_of, report, simulate=True)
+        note = "Drafted from synthetic sample data"
+    else:
+        if not args.book:
+            raise QbrError("Give a book CSV to score, or use --demo")
+        model = RiskModel.load(args.model) if args.model else None
+        if model is not None and not args.profile and not args.config:
+            args.profile = model.profile
+        cfg = _config(args)
+        as_of = _as_of(args)
+        book, report = ingest(args.book, as_of=as_of, mapping=load_mapping(args.mapping))
+        book = _with_sources(args, book, as_of, report)
+    result = score(
+        book,
+        cfg,
+        model,
+        as_of=as_of,
+        horizon_days=args.horizon_days,
+        quality=report,
+        playbook=load_playbook(args.playbook),
+    )
+    tiers = [t.strip() for t in args.tiers.split(",")] if args.tiers else None
+    plan = build_outreach(
+        result,
+        book,
+        accounts=args.account,
+        top=args.top,
+        tiers=tiers,
+        config=config,
+        qbr_config=qbr_config,
+        claude=args.claude,
+        model=args.claude_model,
+        note=note,
+    )
+    paths = write_outreach(plan, args.out)
+    print(outreach_headline(plan))
+    print(f"Wrote {paths['markdown']}, {paths['csv']} and {paths['json']}.")
+    print("Nothing was sent. Each draft has an internal section (don't share) under the customer-facing text.")
+    return 0
+
+
 def cmd_uplift(args: argparse.Namespace) -> int:
     rules = load_uplift_config(args.uplift_config, index_pct=args.index_pct)
     model: RiskModel | None
@@ -960,6 +1023,33 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--demo", action="store_true", help="build sample QBRs on synthetic data")
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
     sp.set_defaults(func=cmd_qbr)
+
+    sp = sub.add_parser("outreach", help="draft the customer email behind each play, with follow-ups; never sends")
+    sp.add_argument("book", nargs="?", help="book of open renewals to score (omit with --demo)")
+    common(sp, profile_default=None)
+    sp.add_argument("--model", help="model.json from `train`; without it the scorecard prior is used")
+    sp.add_argument("--account", action="append", help="account ID or exact name; repeat for more accounts")
+    sp.add_argument("--top", type=int, default=20, metavar="N", help="top N accounts by priority (default: 20)")
+    sp.add_argument(
+        "--tiers",
+        help=f"comma-separated tiers for --top, from {','.join(OUTREACH_TIERS)} (default: all but low)",
+    )
+    sp.add_argument(
+        "--outreach-config", help="your email wording YAML, layered on the built-in one (see docs/outreach.md)"
+    )
+    sp.add_argument("--qbr-config", help="your QBR wording YAML; the proof line in each email comes from it")
+    sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays")
+    sp.add_argument(
+        "--claude",
+        action="store_true",
+        help="have Claude rewrite each first email (paid API calls; needs ANTHROPIC_API_KEY). Off by default",
+    )
+    sp.add_argument("--claude-model", help="Claude model id (default: RENEWAL_RISK_CLAUDE_MODEL or the built-in one)")
+    sp.add_argument("--horizon-days", type=int, default=180, help=argparse.SUPPRESS)
+    sp.add_argument("--out", default="outreach_out", help="output directory (default: %(default)s)")
+    sp.add_argument("--demo", action="store_true", help="draft on synthetic data (ai_usage profile by default)")
+    sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    sp.set_defaults(func=cmd_outreach)
 
     sp = sub.add_parser("uplift", help="recommend a renewal price increase per account, with the reasoning")
     sp.add_argument("book", nargs="?", help="book of open renewals (omit with --demo)")

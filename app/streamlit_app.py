@@ -39,6 +39,14 @@ from renewal_risk.forecast import (
 from renewal_risk.ingest import ingest
 from renewal_risk.model import RiskModel, train
 from renewal_risk.narrate import narrate_one
+from renewal_risk.outreach import (
+    build_outreach,
+    draft_markdown,
+    load_outreach_config,
+    outreach_csv,
+    outreach_markdown,
+    rewrite_with_claude,
+)
 from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, score
 from renewal_risk.qbr import QbrError, build_qbr, prep_markdown, qbr_html, qbr_markdown, validate_history
 from renewal_risk.reasons import (
@@ -463,6 +471,59 @@ def account_tab(
                 st.markdown(f"**Done when:** {brief['done_when']}")
             st.caption(f"Source: {brief.get('source')}" + (f" ({brief['note']})" if brief.get("note") else ""))
         qbr_panel(r, book, str(row["account_id"]), history, demo)
+
+
+def outreach_tab(r: ScoreResult, book: pd.DataFrame, demo: bool) -> None:
+    st.caption(
+        "The customer email behind each account's play: a first email, a follow-up, then a call for critical and "
+        "high accounts or a closing email for the rest. Nothing is sent from here. Each draft is checked for "
+        "internal words (churn, tier, discount...) and for any figure the customer couldn't recognize. "
+        "Wording: outreach_templates/default.yaml; see docs/outreach.md."
+    )
+    tiers = st.multiselect(
+        "Tiers", ["critical", "high", "watch", "low"], default=["critical", "high", "watch"], key="outreach_tiers"
+    )
+    top = st.slider("Accounts (by priority)", 5, 100, 20, key="outreach_top")
+    if not tiers:
+        st.info("Pick at least one tier.")
+        return
+    note = "Drafted from synthetic sample data" if demo else ""
+    plan = build_outreach(r, book, top=top, tiers=tiers, note=note)
+    s = plan.summary
+    c = st.columns(4)
+    c[0].metric("Accounts", s["accounts"])
+    c[1].metric("Emails", s["touches"] - s["calls"])
+    c[2].metric("Calls", s["calls"])
+    c[3].metric("Drafts flagged", sum(bool(v) for v in s["flagged"].values()), help="Internal word or unknown figure")
+    if not plan.drafts:
+        st.info("No accounts in those tiers.")
+        return
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "Account": d.account_name,
+                    "Tier": d.risk_tier,
+                    "Play": d.play,
+                    "To": d.to,
+                    "First email": d.email.send_on,
+                    "Subject": d.email.subject,
+                }
+                for d in plan.drafts
+            ]
+        ),
+        hide_index=True,
+    )
+    names = [f"{d.account_name} ({d.risk_tier})" for d in plan.drafts]
+    i = st.selectbox("Read the drafts", range(len(names)), format_func=lambda k: names[k], key="outreach_account")
+    draft = plan.drafts[i]
+    if claude_available() and st.button("Rewrite the first email with Claude (one paid API call)"):
+        draft = rewrite_with_claude(draft, load_outreach_config())
+        if draft.note:
+            st.warning(draft.note)
+    st.markdown(draft_markdown(draft))
+    st.download_button("Download every draft (CSV, one row per touch)", outreach_csv(plan), "outreach.csv", "text/csv")
+    st.download_button("Download every draft (Markdown)", outreach_markdown(plan), "outreach.md", "text/markdown")
 
 
 def changes_panel(ch: dict) -> None:
@@ -987,6 +1048,7 @@ def main() -> None:
         [
             "Priority list",
             "Account detail",
+            "Outreach",
             "Portfolio",
             "Price uplift",
             "Expansion",
@@ -1001,18 +1063,20 @@ def main() -> None:
     with tabs[1]:
         account_tab(result, book, run, history, demo=source == "Synthetic demo")
     with tabs[2]:
-        portfolio_tab(result)
+        outreach_tab(result, book, demo=source == "Synthetic demo")
     with tabs[3]:
-        uplift_tab(result, book, model)
+        portfolio_tab(result)
     with tabs[4]:
-        expansion_tab(result, book)
+        uplift_tab(result, book, model)
     with tabs[5]:
-        forecast_tab(result, book, model, demo=source == "Synthetic demo")
+        expansion_tab(result, book)
     with tabs[6]:
-        reasons_tab(result, profile, as_of, demo=source == "Synthetic demo")
+        forecast_tab(result, book, model, demo=source == "Synthetic demo")
     with tabs[7]:
-        model_tab(result)
+        reasons_tab(result, profile, as_of, demo=source == "Synthetic demo")
     with tabs[8]:
+        model_tab(result)
+    with tabs[9]:
         st.subheader("Data add-ons")
         addons_report(run, book)
         st.subheader("Columns and coverage")
