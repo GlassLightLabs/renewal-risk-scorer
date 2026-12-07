@@ -73,6 +73,12 @@ tiers:
   watch: index_only
   low: full
 
+# The scorer lifts the book's biggest dollar exposures to high so someone works them, whatever their odds
+# (tier_reason "large expected loss"). Odds alone would leave such an account at watch or low, so holding its
+# price flat would forgo an increase on the largest, often healthiest, renewals. This sets what they get instead.
+# Set hold to treat them like any other high-tier account. It never goes past what the low tier gets.
+size_lift: index_only
+
 watermelon: index_only   # green scorecard, red underneath
 
 # Alerts that limit the action, with the reason shown to the rep. Alerts that read the planned uplift

@@ -52,7 +52,7 @@ GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
   3  now        Stonebridge Labs                 391,000    44    66%      44%     273,298  critical Three or more P1 tickets or escalations in the last 90 days (from…
 ```
 
-**ARR@20%** is the share of churned ARR caught in the fifth of accounts with the highest expected loss, the order the list is worked in. Ranked by churn probability alone, the scorecard and the model are close (66% and 64%); weighting each account by its dollars is where the model pulls ahead.
+**ARR@20%** is the share of churned ARR caught in the fifth of accounts with the highest expected churned ARR (churn odds × ARR). Ranked by churn probability alone, the scorecard and the model are close (66% and 64%); weighting each account by its dollars is where the model pulls ahead.
 
 ## What you get
 
@@ -96,9 +96,11 @@ Beyond AI, three things are uncommon in public tools: the scorecard and the mode
 6. **Prepare the QBR.** Download the account's QBR deck and its internal prep sheet from the account view, or build them for a list of accounts with `renewal-risk qbr`.
 7. **Plan the price increase.** The Price uplift tab gives each renewal a recommended increase, why, and how to put it to the customer, and checks the increases you had planned against contract caps and risk.
 8. **Find the expansion.** The Expansion tab lists the accounts ready to grow, the play for each and whether to propose it now or with the renewal, plus the book's expected NRR once that expansion lands.
-9. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
+9. **Call the forecast.** The Forecast tab puts every open renewal in commit, best case or at risk with the reason, rolls them up by quarter as GRR and NRR with a P10 to P90 range, and shows where reps' own calls disagree with the model.
+10. **Learn why customers leave.** The Churn reasons tab reads cancellation notes, call notes, tickets and surveys, names the root cause behind each loss, and puts dollars on each cause with the fix that would have saved it.
+11. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
 
-Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, and the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set.
+Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set, the churn-reason analyzer's optional Claude pass sends the notes it labels (never ARR or account names), and webhook events go only to a URL you give.
 
 ## Bring your own data
 
@@ -155,12 +157,12 @@ Every open renewal is called commit, best case or at risk from its churn and dow
 
 ```
 Next 365 days: 600 renewals, $99.51M up for renewal.
-Commit $65.50M (65.8% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.2% with price increases.
-Best case GRR 97.9%, NRR 100.7%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
+Commit $62.94M (63.2% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.7% with price increases.
+Best case GRR 97.9%, NRR 101.2%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
 Rep calls: 110 renewals ($24.10M) called higher than the model, 6 of them commit the model has at risk.
 ```
 
-The commit bar is strict by default, so commit reads as a floor. With `--with-expansion` (on by default in the app), the expansion finder's pipeline joins most likely and NRR: 95.1% in the same demo. [docs/forecast.md](docs/forecast.md) explains every rule, the defaults most teams change, and the expansion inputs.
+The commit bar is strict by default and commit counts each renewal net of its expected downsell, so commit reads as a floor. With `--with-expansion` (on by default in the app), the expansion finder's pipeline joins most likely and NRR: 95.5% in the same demo. [docs/forecast.md](docs/forecast.md) explains every rule, the defaults most teams change, and the expansion inputs.
 
 ## Price uplift
 
@@ -169,18 +171,18 @@ renewal-risk uplift --demo                                  # sample plan on syn
 renewal-risk uplift my_renewals.csv --model model.json      # your book; add --uplift-config my_rules.yaml to change rules
 ```
 
-Every renewal gets a recommended increase built in three steps. **Build up:** the headline CPI-U (3.7% over the 12 months ended September 2026, the latest BLS figure, with a 3% floor), up to 3 points for visible value (health, seat use, adoption, usage growth, NPS), a step-down of a signing discount deeper than 30%, and a partial catch-up after 18+ months without an increase. **Guard:** critical and high tiers hold flat, watch accounts and weak usage get the index only, and alerts such as a competitor in the deal or a late invoice hold the price. **Limit:** the contract's renewal cap (fixed, CPI, lesser of CPI or X%, CPI plus X), a price lock, a 7% ceiling and, for profiles whose model reads the uplift, a check that the increase still adds expected ARR after the churn it causes. It also checks the increases you had already planned. From the saas demo, shortened:
+Every renewal gets a recommended increase built in three steps. **Build up:** the headline CPI-U (3.7% over the 12 months ended September 2026, the latest BLS figure, with a 3% floor), up to 3 points for visible value (health, seat use, adoption, usage growth, NPS), a step-down of a signing discount deeper than 30%, and a partial catch-up after 18+ months without an increase. **Guard:** critical and high tiers hold flat (a high tier given only for an account's size gets the index), watch accounts and weak usage get the index only, and alerts such as a competitor in the deal or a late invoice hold the price. **Limit:** the contract's renewal cap (fixed, CPI, lesser of CPI or X%, CPI plus X), a price lock, a 7% ceiling and, for profiles whose model reads the uplift, a check that the increase still adds expected ARR after the churn it causes. It also checks the increases you had already planned. From the saas demo, shortened:
 
 ```
-$2.78M ARR added if every recommendation lands ($2.72M after churn risk), on $99.51M ARR across 600 renewals.
-Raise: 198 accounts. Index only: 259. Held flat: 122, plus 21 locked by contract. Average increase where raised: 4.1%.
-Planned increases: 146 break a contract cap; 191 are above what the account's risk supports.
+$3.30M ARR added if every recommendation lands ($3.20M after churn risk), on $99.51M ARR across 600 renewals.
+Raise: 198 accounts. Index only: 272. Held flat: 109, plus 21 locked by contract. Average increase where raised: 4.0%.
+Planned increases: 146 break a contract cap; 185 are above what the account's risk supports.
 
 Ironleaf Manufacturing: Raise 7.0% (+$64k ARR). Built from: Index base 3.7%; Value premium 3.0% (health score 97,
 seat utilization 90%, feature adoption 80%, latest NPS response 10/10); Catch-up 1.9% (last increase 26 months
 before this renewal). Trimmed to the 7% ceiling. Within the contract cap of 7%.
 
-Halcyon Freight: Hold flat. Risk tier is high (large expected loss). Also: the champion left; usage has collapsed.
+Halcyon Freight: Hold flat. Usage has collapsed. Also: risk tier high only for its size; the champion left.
   Check: The planned 12% breaks the contract cap of 5%.
   Check: The planned 12% increase is itself one of this account's top risk drivers.
 ```
@@ -330,6 +332,8 @@ src/renewal_risk/
   scorecard.py   measures, groups, reweighting, bands, alerts
   model.py       LightGBM churn and downsell models, calibration, SHAP reasons, stacking
   pipeline.py    expected loss, urgency, tiers, watermelons, GRR forecast
+  metrics.py     ROC AUC, PR AUC, Brier, lift and ARR capture
+  changes.py     what changed since the last run: tier moves, new alerts, accounts in and out
   evaluate.py    time-ordered backtest and the accuracy report
   forecast.py    quarterly renewal forecast: commit, most likely, best case, GRR and NRR, rep calls
   forecast_rules/ the default forecast rules (YAML)
@@ -356,6 +360,7 @@ src/renewal_risk/
                  Zendesk, Jira, ChurnZero, Pendo, and a shared CRM core for HubSpot,
                  Salesforce, Dynamics 365, Zoho CRM and Pipedrive
 app/streamlit_app.py
+scripts/         build_zapier_kit.py, which rebuilds the Zapier sample events and JSON Schemas
 tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, expansion plans, churn reasons, webhook events, CLI and app smoke tests
 ```
 

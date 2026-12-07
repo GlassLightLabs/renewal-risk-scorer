@@ -8,7 +8,7 @@ import pytest
 
 from renewal_risk.cli import main
 from renewal_risk.config import load_config
-from renewal_risk.pipeline import score
+from renewal_risk.pipeline import TIER_REASON_DOLLARS, score
 from renewal_risk.synth import PROFILES, STORY_TERMS, _contract_terms, generate_book
 from renewal_risk.uplift import (
     ModelCheck,
@@ -163,7 +163,11 @@ def test_limits_are_never_exceeded(plans, profile):
 @pytest.mark.parametrize("profile", PROFILES)
 def test_at_risk_and_locked_accounts_are_held(plans, profile):
     a = plans[profile].accounts
-    assert (a.loc[a["risk_tier"].isin(["critical", "high"]), "uplift_pct"] == 0).all()
+    size_only = a["guards"].map(lambda gs: any("only for its size" in g["why"] for g in gs))
+    hot = a["risk_tier"].isin(["critical", "high"])
+    assert (a.loc[hot & ~size_only, "uplift_pct"] == 0).all()
+    # A tier given only for an account's size eases to index only by default, never a full raise.
+    assert (a.loc[hot & size_only, "uplift_pct"] <= plans[profile].config.base_pct + 1e-9).all()
     locked = a[a["action"] == "locked"]
     assert len(locked) and (locked["uplift_pct"] == 0).all()
     assert locked["rationale"].str.startswith("Price locked until").all()
@@ -299,3 +303,20 @@ def test_plan_dates_the_index_and_flags_a_stale_one(scored, books, tmp_path):
     plan = plan_uplift(scored["saas"], books["saas"], load_uplift_config(stale))
     assert plan.summary["index"]["age_days"] > 60
     assert "- **Index:** the 3.7% figure was published" in uplift_markdown(plan)
+
+
+def test_size_only_high_tier_gets_index_only_not_a_hold(scored, books, trained, tmp_path):
+    p = "saas"
+    acc = scored[p].accounts
+    sized = acc.loc[acc["tier_reason"] == TIER_REASON_DOLLARS, "account_id"]
+    assert len(sized), "the sample book should have accounts tiered high for their size alone"
+    plan = plan_uplift(scored[p], books[p], model=trained[p][1]).accounts.set_index("account_id")
+    tier = plan.loc[sized].apply(lambda r: next(g for g in r["guards"] if g["rule"] == "tier"), axis=1)
+    assert (tier.map(lambda g: g["action"]) == "index_only").all()
+    assert tier.map(lambda g: "only for its size" in g["why"]).all()
+
+    f = tmp_path / "rules.yaml"
+    f.write_text("size_lift: hold\n")
+    held = plan_uplift(scored[p], books[p], model=trained[p][1], config=load_uplift_config(f)).accounts
+    held = held.set_index("account_id").loc[sized]
+    assert (held["uplift_pct"] == 0).all()

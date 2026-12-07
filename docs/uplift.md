@@ -43,6 +43,7 @@ Each guard can only lower the action, never raise it. There are three actions:
 |---|---|---|
 | **Price lock** (`price_locked_until` on or after the renewal date) | No increase | The contract says so. The plan flags any planned increase on a locked account. |
 | **Risk tier** critical or high | Hold flat | An increase on an account that is likely to leave or shrink speeds that up. |
+| **Risk tier** high only for its size | Index only (`size_lift`) | The scorer lifts the largest dollar exposures to high even at low churn odds. Holding them all flat would forgo an increase on the biggest, often healthiest, renewals. It never gets more than the low tier allows. |
 | **Risk tier** watch | Index only | Keep to the adjustment the customer expects; no premiums. |
 | **Watermelon** | Index only | Green on the scorecard, red underneath. |
 | **Alerts:** competitor evaluation, invoice 60+ days late, bill shock, stalled pilot, experimental budget, usage collapse | Hold flat | Each one is a reason the renewal itself is in question. |
@@ -75,8 +76,9 @@ The strictest guard wins, and the rationale names it, along with up to three oth
 Write a YAML file with only the keys you want to change and pass it with `--uplift-config`. Mappings merge key by key; lists replace the built-in list.
 
 ```yaml
-# my_rules.yaml: a more conservative policy
+# my_rules.yaml: a more conservative policy (the index figure is illustrative)
 index: {pct: 2.9, label: "CPI-U, 12 months ended November 2026", released: 2026-12-10}
+size_lift: hold
 limits: {max_total_pct: 5}
 tiers: {watch: hold}
 discount: {target_pct: 35}
@@ -155,7 +157,7 @@ Published practice is thin and mostly comes from companies that sell procurement
 | Value premium, up to 3 points | Design choice | The sources agree an increase should be tied to visible value (SaaStr, Custify) but publish no size. The index plus the full 3 points is 6.7%, just inside the 7% ceiling. No source says what share of a book should be raised above inflation, so there is nothing to check the premium's reach against. |
 | Discount target 30%, recover a third, at most 3 points | Benchmark-informed target, design-choice pace | 30% is the top of McKinsey's healthy 10% to 30% band and about where Vertice's category averages sit (24% to 42%), so only discounts deeper than the market norm are stepped down. Recovering a third at a time, at most 3 points, follows the "smaller and more frequent" advice (Paddle) and keeps the step-down near 5%. |
 | Catch-up, half the index per missed year | Design choice | Recovers some skipped inflation without a jump the customer reads as punitive. |
-| Hold critical and high, index only for watch | Design choice | Follows the advice not to raise on accounts already at risk (SaaStr, Custify); no source gives tier rules. |
+| Hold critical and high, index only for watch and for a high tier given only for size | Design choice | Follows the advice not to raise on accounts already at risk (SaaStr, Custify); no source gives tier rules. |
 | 1% minimum | Design choice | Below that, the conversation costs more than it brings. |
 | 90-day notice | Benchmark-informed | Contract minimums run 15 to 90 days, most often 30 (Cledara, Zylo, Tropic); practitioners advise three to four months (SaaStr) and plan renewals 90 to 120 days out (HubSpot). 90 days is above most contract minimums on purpose. |
 | Multi-year: 3 years at 3% a year | Benchmark-informed | Three-year terms and 3% escalators are the common pattern (UpperEdge, Rework, Redress). |

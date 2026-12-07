@@ -32,7 +32,7 @@ import pandas as pd
 import yaml
 
 from .model import RiskModel
-from .pipeline import ScoreResult, fmt_money
+from .pipeline import TIER_REASON_DOLLARS, ScoreResult, fmt_money
 from .scorecard import _condition, compute_health, scorecard_prior_probability
 
 
@@ -43,6 +43,13 @@ class UpliftError(ValueError):
 # Actions from strictest to most permissive. A guard can only move an account toward the start of this list.
 HOLD, INDEX_ONLY, FULL = "hold", "index_only", "full"
 ACTIONS = (HOLD, INDEX_ONLY, FULL)
+
+
+def _rank(action: str) -> int:
+    """How much an action allows: hold < index_only < full."""
+    return ACTIONS.index(action)
+
+
 ACTION_LABELS = {
     "locked": "Price locked",
     HOLD: "Hold flat",
@@ -91,6 +98,7 @@ class UpliftConfig:
     min_raise_pct: float
     round_to: float
     tiers: dict[str, str]
+    size_lift: str
     watermelon: str
     alerts: dict[str, tuple[str, str]]
     weak_value: tuple[Check, ...]
@@ -211,6 +219,7 @@ def parse_uplift_config(data: dict[str, Any]) -> UpliftConfig:
         min_raise_pct=_num(limits, "min_raise_pct", "limits", hi=100),
         round_to=_num(limits, "round_to", "limits", lo=0.01, hi=5),
         tiers=tiers,
+        size_lift=_action(data.get("size_lift", INDEX_ONLY), "size_lift"),
         watermelon=_action(data.get("watermelon", INDEX_ONLY), "watermelon"),
         alerts=alerts,
         weak_value=_checks(data.get("weak_value"), "weak_value"),
@@ -440,13 +449,30 @@ def _guards(rec: pd.Series, cfg: UpliftConfig) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     tier = str(rec.get("risk_tier", ""))
     allowed = cfg.tiers.get(tier, FULL)
+    # A tier the scorer lifted only because the account is one of the book's biggest dollar exposures says how
+    # much is at stake, not that the account is in trouble: its odds alone would have left it at watch or low.
+    # It gets the size_lift action instead (the index by default), unless its own tier allows more.
+    size_only = str(rec.get("tier_reason") or "").strip() == TIER_REASON_DOLLARS
+    # A size-only tier eases to size_lift, but never past what the low tier allows: an account can't get
+    # more room than the book's safest accounts.
+    size_cap = min(cfg.size_lift, cfg.tiers.get("low", FULL), key=_rank)
+    eased = size_only and _rank(size_cap) > _rank(allowed)
+    if eased:
+        allowed = size_cap
     if allowed != FULL:
         chance: Any = rec.get("churn_probability")
         reason = str(rec.get("tier_reason") or "").strip()
         detail = [reason] if reason and reason not in ("nan", "churn odds") else []
         if not _missing(chance):
             detail.append(f"{float(chance):.0%} churn odds")
-        out.append({"rule": "tier", "action": allowed, "why": f"Risk tier is {tier} ({', '.join(detail)})."})
+        why = f"Risk tier is {tier} ({', '.join(detail)})."
+        if eased:
+            odds = f", at {detail[-1]}" if len(detail) > 1 else ""
+            why = (
+                f"Risk tier is {tier} only for its size (expected loss among the book's largest{odds}), which on "
+                f"its own allows {ACTION_LABELS[allowed].lower()}."
+            )
+        out.append({"rule": "tier", "action": allowed, "why": why})
     if bool(rec.get("watermelon")) and cfg.watermelon != FULL:
         out.append(
             {
@@ -1060,6 +1086,7 @@ def uplift_markdown(plan: UpliftPlan, *, top: int = 15) -> str:
         f"without an increase, up to {cfg.catch_up_max_pct:g}%. Ceiling {cfg.max_total_pct:g}%; increases under "
         f"{cfg.min_raise_pct:g}% are held flat. Tiers: "
         + ", ".join(f"{t} {ACTION_LABELS[v].lower()}" for t, v in cfg.tiers.items())
+        + f" (a tier given only for an account's size: {ACTION_LABELS[cfg.size_lift].lower()})"
         + ". See docs/uplift.md for the published practice behind each default.",
         "",
     ]

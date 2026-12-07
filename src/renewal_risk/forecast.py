@@ -65,8 +65,10 @@ class ForecastConfig:
     commit_blocked_by_high_alert: bool
     commit_blocked_by_size_lift: bool
     commit_includes_uplift: bool
+    commit_net_of_downsell: bool
     best_case_includes_uplift: bool
     best_case_includes_expansion: bool
+    best_case_expansion_at_likelihood: bool
     simulations: int
     top_per_quarter: int
     rep_categories: dict[str, str]
@@ -126,8 +128,10 @@ def parse_forecast_config(data: dict[str, Any]) -> ForecastConfig:
         commit_blocked_by_high_alert=not bool(commit.get("high_severity_alert", False)),
         commit_blocked_by_size_lift=bool(commit.get("size_lift_blocks", False)),
         commit_includes_uplift=bool(amounts.get("commit_includes_uplift", False)),
+        commit_net_of_downsell=bool(amounts.get("commit_net_of_downsell", True)),
         best_case_includes_uplift=bool(amounts.get("best_case_includes_uplift", True)),
         best_case_includes_expansion=bool(amounts.get("best_case_includes_expansion", True)),
+        best_case_expansion_at_likelihood=bool(amounts.get("best_case_expansion_at_likelihood", True)),
         simulations=int(_num(data, "simulations", "", lo=100, hi=100_000)),
         top_per_quarter=int(_num(data, "top_per_quarter", "", hi=50)),
         rep_categories={str(k).strip().lower(): str(v) for k, v in reps.items()},
@@ -397,19 +401,30 @@ def build_forecast(
     is_commit = df["category"] == COMMIT
     in_best = df["category"].isin([COMMIT, BEST_CASE])
     exp_prob = df["expansion_probability"].fillna(0.0)
-    df["commit_amount"] = np.where(is_commit, arr + (df["arr_added"] if cfg.commit_includes_uplift else 0.0), 0.0)
+    # Commit renewals renew, but a commit renewal can still renew smaller: by default commit counts each one net
+    # of its expected downsell (odds x typical depth), so commit stays a floor and not a list of full contracts.
+    commit_keep = (1 - pc * depth) if cfg.commit_net_of_downsell else 1.0
+    df["commit_gross_amount"] = np.where(is_commit, arr * commit_keep, 0.0)
+    df["commit_amount"] = df["commit_gross_amount"] + np.where(
+        is_commit & cfg.commit_includes_uplift, df["arr_added"] * commit_keep, 0.0
+    )
     df["expected_renewed_gross"] = arr * keep
     df["expected_uplift"] = df["arr_added"] * keep
     df["expected_expansion"] = df["expansion_arr"] * exp_prob * (1 - p)
     df["expected_renewed_net"] = df["expected_renewed_gross"] + df["expected_uplift"] + df["expected_expansion"]
     # Best case: commit and best-case renewals close in full; at-risk renewals land where the model expects.
     # So best case is never below most likely, and an at-risk renewal still counts for what it should bring.
+    # Expansion counts at its likelihood by default: "every renewal closes" is a fair upside, "every expansion
+    # opportunity closes too" is not one anyone forecasts. Expansion given without odds still counts in full here,
+    # since best case is the only line it can reach.
+    best_prob = df["expansion_probability"].fillna(1.0) if cfg.best_case_expansion_at_likelihood else 1.0
+    best_expansion = df["expansion_arr"] * best_prob
     df["best_case_gross"] = np.where(in_best, arr, df["expected_renewed_gross"])
     df["best_case_amount"] = np.where(
         in_best,
         arr
         + (df["arr_added"] if cfg.best_case_includes_uplift else 0.0)
-        + (df["expansion_arr"] if cfg.best_case_includes_expansion else 0.0),
+        + (best_expansion if cfg.best_case_includes_expansion else 0.0),
         df["expected_renewed_net"],
     )
     df["expected_loss"] = arr - df["expected_renewed_gross"]
@@ -484,7 +499,7 @@ def _quarter_row(
 ) -> dict[str, Any]:
     atr = float(part["arr"].sum())
     commit = float(part["commit_amount"].sum())
-    commit_gross = float(part.loc[part["category"] == COMMIT, "arr"].sum())
+    commit_gross = float(part["commit_gross_amount"].sum())
     best_gross = float(part["best_case_gross"].sum())
     best = float(part["best_case_amount"].sum())
     gross = float(part["expected_renewed_gross"].sum())
@@ -565,10 +580,10 @@ def call_note(q: dict[str, Any]) -> str:
     out = f"Commit covers {c:.0%} of the ARR up for renewal."
     if c > lo:
         out += f" That is above the model's bad-quarter GRR (P10 {lo:.1%}), so a few slips would miss it."
-    base = q.get("commit_gross", q["commit"])  # the commit renewals' ARR, without any increase on top
+    base = q.get("commit_gross", q["commit"])  # the commit number without any increase on top
     slip = base - q["commit_expected"]
     if base > 0 and slip > 0:
-        out += f" The model expects {fmt_money(slip)} of the commit itself to slip to churn or downsell."
+        out += f" The model expects {fmt_money(slip)} of the commit itself to slip."
     gap = q["most_likely_gross"] - (base - max(slip, 0))
     if gap > 0:
         out += f" The other {fmt_money(gap)} of the most likely number has to come from best-case and at-risk renewals."
@@ -642,6 +657,8 @@ def _summary(
             "commit_includes_uplift": cfg.commit_includes_uplift,
             "best_case_includes_uplift": cfg.best_case_includes_uplift,
             "best_case_includes_expansion": cfg.best_case_includes_expansion,
+            "commit_net_of_downsell": cfg.commit_net_of_downsell,
+            "best_case_expansion_at_likelihood": cfg.best_case_expansion_at_likelihood,
         },
     }
     if uplift is not None:
@@ -841,22 +858,35 @@ def forecast_markdown(fc: Forecast) -> str:
             else ""
         )
         + ".",
-        f"- **Commit:** {fmt_money(t['commit'])} from {t['commit_renewals']} renewals, "
-        f"**{_r(t['grr_commit'])}** of the ARR up for renewal: the floor if nothing else renews.",
+        f"- **Commit:** {fmt_money(t['commit'])} from {t['commit_renewals']} renewals"
+        + (
+            f" ({fmt_money(t['commit_arr'])} of ARR, net of {fmt_money(t['commit_arr'] - t['commit_gross'])} of "
+            "expected downsell)"
+            if cfg.commit_net_of_downsell and t["commit_arr"] > t["commit_gross"]
+            else ""
+        )
+        + f", **{_r(t['grr_commit'])}** of the ARR up for renewal: the floor if nothing else renews.",
         f"- **Most likely:** GRR **{_r(t['grr_most_likely'])}** (P10 {_r(t['grr_p10'])} to P90 {_r(t['grr_p90'])}), "
         f"NRR **{_r(t['nrr_most_likely'])}** with {fmt_money(t['expected_uplift'])} of price increases"
         + (f" and {fmt_money(t['expected_expansion'])} of expansion" if t["expected_expansion"] else "")
         + ".",
         f"- **Best case:** GRR **{_r(t['grr_best_case'])}**, NRR **{_r(t['nrr_best_case'])}**, if every commit "
-        f"and best-case renewal closes in full and at-risk renewals land where the model expects.",
+        "and best-case renewal closes in full"
+        + (
+            ", expansion lands at its likelihood,"
+            if t["expected_expansion"] and cfg.best_case_expansion_at_likelihood
+            else ""
+        )
+        + " and at-risk renewals land where the model expects.",
         f"- **At risk:** {t['at_risk_renewals']} renewals, {fmt_money(t['at_risk_arr'])} ARR, "
         f"{fmt_money(t['at_risk_expected_loss'])} expected loss.",
     ]
     if t["commit_gross"] > 0:
         slip = t["commit_gross"] - t["commit_expected"]
         lines.append(
-            f"- **Commit check:** the model expects {fmt_money(slip)} of the commit renewals' ARR to slip to churn "
-            f"or downsell ({slip / t['commit_gross']:.1%} of it)."
+            f"- **Commit check:** the model expects {fmt_money(slip)} of the commit number to slip to "
+            + ("churn" if cfg.commit_net_of_downsell else "churn or downsell")
+            + f" ({slip / t['commit_gross']:.1%} of it)."
         )
     if s["beyond_horizon"]["renewals"]:
         b = s["beyond_horizon"]
@@ -872,8 +902,10 @@ def forecast_markdown(fc: Forecast) -> str:
         "",
         "## By quarter",
         "",
-        "Renewed ARR. Commit is commit renewals at today's price. Most likely weights every renewal by its odds; "
-        "most likely and best case include the recommended price increases.",
+        "Renewed ARR. Commit is commit renewals at today's price"
+        + (", net of expected downsell" if cfg.commit_net_of_downsell else "")
+        + ". Most likely weights every renewal by its odds; most likely and best case include the recommended "
+        "price increases.",
         "",
     ]
     lines.append("| Quarter | Renewals | Up for renewal | Commit | Most likely | Best case | At risk ARR |")
@@ -969,7 +1001,13 @@ def forecast_markdown(fc: Forecast) -> str:
         + (", not past its renewal date" if not r["commit"]["overdue"] else "")
         + ". Everything else is best case. Commit counts today's ARR"
         + (" plus the recommended increase" if r["commit_includes_uplift"] else "")
+        + (", less each renewal's expected downsell (odds x typical depth)" if r["commit_net_of_downsell"] else "")
         + ". Best case counts commit and best-case renewals in full and at-risk renewals at their expected value"
+        + (
+            ("; expansion at its likelihood" if r["best_case_expansion_at_likelihood"] else "; expansion in full")
+            if r["best_case_includes_expansion"] and s["expansion_given"]
+            else ""
+        )
         + f". Typical downsell depth {s['downsell_depth']:.0%}. Range from {s['simulations']:,} simulated "
         "quarters with independent outcomes, so P10 reads as a bad quarter, not the worst case. "
         "See docs/forecast.md.",
