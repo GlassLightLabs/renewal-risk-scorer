@@ -1,0 +1,285 @@
+Record Id,Deal Name,Account Name,Account Name.id,Amount,Closing Date,Stage,Type,Competitor,Discount
+zcrm_4877000000000000,Halcyon Freight - New business,Halcyon Freight,zcrm_4876000000000000,1240000.00,2026-02-14,Closed Won,New Business,,15
+zcrm_4877000000000001,Halcyon Freight - Renewal,Halcyon Freight,zcrm_4876000000000000,1388800.00,2027-02-15,Needs Analysis,Existing Business,,
+zcrm_4877000000000002,Brightwater Clinics - New business,Brightwater Clinics,zcrm_4876000000000001,243000.00,2026-01-10,Closed Won,New Business,,5
+zcrm_4877000000000003,Brightwater Clinics - Renewal,Brightwater Clinics,zcrm_4876000000000001,260010.00,2027-01-11,Needs Analysis,Existing Business,,
+zcrm_4877000000000004,Quarry Lane Software - New business,Quarry Lane Software,zcrm_4876000000000002,38400.00,2025-12-01,Closed Won,New Business,,10
+zcrm_4877000000000005,Ironleaf Manufacturing - New business,Ironleaf Manufacturing,zcrm_4876000000000003,910000.00,2026-09-27,Closed Won,New Business,,15
+zcrm_4877000000000006,Copperline Media - New business,Copperline Media,zcrm_4876000000000004,186000.00,2026-04-30,Closed Won,New Business,,10
+zcrm_4877000000000007,Copperline Media - Renewal,Copperline Media,zcrm_4876000000000004,195300.00,2027-05-01,Needs Analysis,Existing Business,,
+zcrm_4877000000000008,Foxglove Logistics - New business,Foxglove Logistics,zcrm_4876000000000005,12100.00,2026-01-20,Closed Won,New Business,,0
+zcrm_4877000000000009,Foxglove Logistics - Renewal,Foxglove Logistics,zcrm_4876000000000005,12947.00,2027-01-21,Needs Analysis,Existing Business,,
+zcrm_4877000000000010,Meridian Properties - New business,Meridian Properties,zcrm_4876000000000006,164700.00,2026-08-08,Closed Won,New Business,,0
+zcrm_4877000000000011,Maple Bay Health - New business,Maple Bay Health,zcrm_4876000000000007,44400.00,2025-12-05,Closed Won,New Business,,0
+zcrm_4877000000000012,Maple Bay Health - Renewal,Maple Bay Health,zcrm_4876000000000007,44400.00,2026-12-06,Negotiation/Review,Existing Business,,
+zcrm_4877000000000013,Fairhaven Credit Union - New business,Fairhaven Credit Union,zcrm_4876000000000008,32100.00,2025-12-24,Closed Won,New Business,,20
+zcrm_4877000000000014,Hawthorn Clinics - New business,Hawthorn Clinics,zcrm_4876000000000009,10300.00,2026-07-26,Closed Won,New Business,,20
+zcrm_4877000000000015,Hawthorn Clinics - Renewal,Hawthorn Clinics,zcrm_4876000000000009,10815.00,2027-07-27,Negotiation/Review,Existing Business,,
+zcrm_4877000000000016,Ironleaf Energy - New business,Ironleaf Energy,zcrm_4876000000000010,185800.00,2026-07-04,Closed Won,New Business,,0
+zcrm_4877000000000017,Ironleaf Energy - Renewal,Ironleaf Energy,zcrm_4876000000000010,195090.00,2027-07-05,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000018,Northgate Credit Union - New business,Northgate Credit Union,zcrm_4876000000000011,16700.00,2026-07-01,Closed Won,New Business,,0
+zcrm_4877000000000019,Northgate Credit Union - Renewal,Northgate Credit Union,zcrm_4876000000000011,17535.00,2027-07-02,Negotiation/Review,Existing Business,,
+zcrm_4877000000000020,Meridian Logistics - New business,Meridian Logistics,zcrm_4876000000000012,9800.00,2025-12-01,Closed Won,New Business,,10
+zcrm_4877000000000021,Ironleaf Transit - New business,Ironleaf Transit,zcrm_4876000000000013,702800.00,2026-07-31,Closed Won,New Business,,20
+zcrm_4877000000000022,Hawthorn Schools - New business,Hawthorn Schools,zcrm_4876000000000014,34900.00,2026-01-12,Closed Won,New Business,,0
+zcrm_4877000000000023,Hawthorn Schools - Renewal,Hawthorn Schools,zcrm_4876000000000014,34900.00,2027-01-13,Needs Analysis,Existing Business,,
+zcrm_4877000000000024,Millbrook Biotech - New business,Millbrook Biotech,zcrm_4876000000000016,90000.00,2026-03-30,Closed Won,New Business,,5
+zcrm_4877000000000025,Millbrook Biotech - Renewal,Millbrook Biotech,zcrm_4876000000000016,94500.00,2027-03-31,Negotiation/Review,Existing Business,,
+zcrm_4877000000000026,Windward Builders - New business,Windward Builders,zcrm_4876000000000017,88000.00,2026-06-11,Closed Won,New Business,,20
+zcrm_4877000000000027,Windward Builders - Renewal,Windward Builders,zcrm_4876000000000017,94160.00,2027-06-12,Needs Analysis,Existing Business,,
+zcrm_4877000000000028,Pinecrest Labs - New business,Pinecrest Labs,zcrm_4876000000000018,12300.00,2026-10-17,Closed Won,New Business,,15
+zcrm_4877000000000029,Sandstone Health - New business,Sandstone Health,zcrm_4876000000000019,23200.00,2026-04-03,Closed Won,New Business,,0
+zcrm_4877000000000030,Sandstone Health - Renewal,Sandstone Health,zcrm_4876000000000019,23200.00,2027-04-04,Needs Analysis,Existing Business,,
+zcrm_4877000000000031,Windward Retail - New business,Windward Retail,zcrm_4876000000000020,198900.00,2026-03-07,Closed Won,New Business,,15
+zcrm_4877000000000032,Windward Retail - Renewal,Windward Retail,zcrm_4876000000000020,198900.00,2027-03-08,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000033,Birch Clinics - New business,Birch Clinics,zcrm_4876000000000021,218600.00,2026-02-16,Closed Won,New Business,,10
+zcrm_4877000000000034,Evergreen Energy - New business,Evergreen Energy,zcrm_4876000000000022,78400.00,2026-04-22,Closed Won,New Business,,15
+zcrm_4877000000000035,Tidewater Robotics - New business,Tidewater Robotics,zcrm_4876000000000023,1452200.00,2026-05-31,Closed Won,New Business,,0
+zcrm_4877000000000036,Brightwater Manufacturing - New business,Brightwater Manufacturing,zcrm_4876000000000025,980600.00,2026-04-28,Closed Won,New Business,,0
+zcrm_4877000000000037,Brightwater Manufacturing - Renewal,Brightwater Manufacturing,zcrm_4876000000000025,1010018.00,2027-04-29,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000038,Pinecrest Travel - New business,Pinecrest Travel,zcrm_4876000000000026,7700.00,2026-09-17,Closed Won,New Business,,0
+zcrm_4877000000000039,Fairhaven Medical - New business,Fairhaven Medical,zcrm_4876000000000029,9600.00,2026-02-22,Closed Won,New Business,,10
+zcrm_4877000000000040,Fairhaven Medical - Renewal,Fairhaven Medical,zcrm_4876000000000029,10080.00,2027-02-23,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000041,Oakmont Medical - New business,Oakmont Medical,zcrm_4876000000000030,46200.00,2025-12-01,Closed Won,New Business,,0
+zcrm_4877000000000042,Amber Wealth - New business,Amber Wealth,zcrm_4876000000000031,6900.00,2026-01-25,Closed Won,New Business,,5
+zcrm_4877000000000043,Amber Wealth - Renewal,Amber Wealth,zcrm_4876000000000031,7935.00,2027-01-26,Negotiation/Review,Existing Business,,
+zcrm_4877000000000044,Ember Wealth - New business,Ember Wealth,zcrm_4876000000000032,1003900.00,2026-09-26,Closed Won,New Business,,15
+zcrm_4877000000000045,Atlas Outfitters - New business,Atlas Outfitters,zcrm_4876000000000033,218000.00,2026-09-13,Closed Won,New Business,,0
+zcrm_4877000000000046,Prairie Software - New business,Prairie Software,zcrm_4876000000000034,3900.00,2026-05-04,Closed Won,New Business,,0
+zcrm_4877000000000047,Prairie Software - Renewal,Prairie Software,zcrm_4876000000000034,3900.00,2027-05-05,Negotiation/Review,Existing Business,,
+zcrm_4877000000000048,Stonebridge Robotics - New business,Stonebridge Robotics,zcrm_4876000000000035,138500.00,2026-11-22,Closed Won,New Business,,0
+zcrm_4877000000000049,Copperline Consulting - New business,Copperline Consulting,zcrm_4876000000000036,12400.00,2026-04-27,Closed Won,New Business,,0
+zcrm_4877000000000050,Copperline Consulting - Renewal,Copperline Consulting,zcrm_4876000000000036,12772.00,2027-04-28,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000051,Oakmont Outfitters - New business,Oakmont Outfitters,zcrm_4876000000000037,8100.00,2026-07-27,Closed Won,New Business,,20
+zcrm_4877000000000052,Oakmont Outfitters - Renewal,Oakmont Outfitters,zcrm_4876000000000037,8100.00,2027-07-28,Negotiation/Review,Existing Business,,
+zcrm_4877000000000053,Keystone Foods - New business,Keystone Foods,zcrm_4876000000000038,425600.00,2026-06-26,Closed Won,New Business,,20
+zcrm_4877000000000054,Falcon Consulting - New business,Falcon Consulting,zcrm_4876000000000040,7200.00,2026-07-26,Closed Won,New Business,,10
+zcrm_4877000000000055,Falcon Consulting - Renewal,Falcon Consulting,zcrm_4876000000000040,7200.00,2027-07-27,Needs Analysis,Existing Business,,
+zcrm_4877000000000056,Atlas Analytics - New business,Atlas Analytics,zcrm_4876000000000041,32200.00,2026-01-15,Closed Won,New Business,,5
+zcrm_4877000000000057,Atlas Analytics - Renewal,Atlas Analytics,zcrm_4876000000000041,32200.00,2027-01-16,Negotiation/Review,Existing Business,,
+zcrm_4877000000000058,Northgate Therapeutics - New business,Northgate Therapeutics,zcrm_4876000000000042,12800.00,2026-01-12,Closed Won,New Business,,0
+zcrm_4877000000000059,Northgate Therapeutics - Renewal,Northgate Therapeutics,zcrm_4876000000000042,13440.00,2027-01-13,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000060,Oakmont Schools - New business,Oakmont Schools,zcrm_4876000000000043,1028200.00,2026-05-02,Closed Won,New Business,,20
+zcrm_4877000000000061,Oakmont Schools - Renewal,Oakmont Schools,zcrm_4876000000000043,1059046.00,2027-05-03,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000062,Evergreen Software - New business,Evergreen Software,zcrm_4876000000000044,6000.00,2026-02-08,Closed Won,New Business,,20
+zcrm_4877000000000063,Evergreen Software - Renewal,Evergreen Software,zcrm_4876000000000044,6000.00,2027-02-09,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000064,Riverbend Engineering - New business,Riverbend Engineering,zcrm_4876000000000045,11300.00,2026-11-09,Closed Won,New Business,,15
+zcrm_4877000000000065,Amber Insurance Partners - New business,Amber Insurance Partners,zcrm_4876000000000046,11200.00,2026-11-28,Closed Won,New Business,,20
+zcrm_4877000000000066,Timberline Credit Union - New business,Timberline Credit Union,zcrm_4876000000000047,15600.00,2026-11-17,Closed Won,New Business,,0
+zcrm_4877000000000067,Driftwood Outfitters - New business,Driftwood Outfitters,zcrm_4876000000000048,211900.00,2025-12-04,Closed Won,New Business,,20
+zcrm_4877000000000068,Driftwood Outfitters - Renewal,Driftwood Outfitters,zcrm_4876000000000048,226733.00,2026-12-05,Needs Analysis,Existing Business,,
+zcrm_4877000000000069,Driftwood Telecom - New business,Driftwood Telecom,zcrm_4876000000000049,742700.00,2025-12-09,Closed Won,New Business,,10
+zcrm_4877000000000070,Driftwood Telecom - Renewal,Driftwood Telecom,zcrm_4876000000000049,794689.00,2026-12-10,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000071,Highland Staffing - New business,Highland Staffing,zcrm_4876000000000050,140100.00,2026-06-15,Closed Won,New Business,,10
+zcrm_4877000000000072,Cobalt Utilities - New business,Cobalt Utilities,zcrm_4876000000000051,15800.00,2026-10-01,Closed Won,New Business,,10
+zcrm_4877000000000073,Falcon Energy - New business,Falcon Energy,zcrm_4876000000000052,10200.00,2026-04-09,Closed Won,New Business,,20
+zcrm_4877000000000074,Highland Robotics - New business,Highland Robotics,zcrm_4876000000000053,7200.00,2026-02-02,Closed Won,New Business,,5
+zcrm_4877000000000075,Highland Robotics - Renewal,Highland Robotics,zcrm_4876000000000053,7704.00,2027-02-03,Negotiation/Review,Existing Business,,
+zcrm_4877000000000076,Fairhaven Cloudworks - New business,Fairhaven Cloudworks,zcrm_4876000000000054,706600.00,2026-07-17,Closed Won,New Business,,20
+zcrm_4877000000000077,Sandstone Media - New business,Sandstone Media,zcrm_4876000000000055,145900.00,2026-11-10,Closed Won,New Business,,0
+zcrm_4877000000000078,Westbrook Cloudworks - New business,Westbrook Cloudworks,zcrm_4876000000000056,162800.00,2026-08-20,Closed Won,New Business,,20
+zcrm_4877000000000079,Riverbend Media - New business,Riverbend Media,zcrm_4876000000000057,51300.00,2026-02-06,Closed Won,New Business,,0
+zcrm_4877000000000080,Riverbend Media - Renewal,Riverbend Media,zcrm_4876000000000057,53865.00,2027-02-07,Negotiation/Review,Existing Business,,
+zcrm_4877000000000081,Riverbend Media Group - New business,Riverbend Media Group,zcrm_4876000000000058,3900.00,2025-12-01,Closed Won,New Business,,0
+zcrm_4877000000000082,Foxglove Legal - New business,Foxglove Legal,zcrm_4876000000000059,499900.00,2026-09-04,Closed Won,New Business,,0
+zcrm_4877000000000083,Foxglove Freight - New business,Foxglove Freight,zcrm_4876000000000060,26300.00,2026-04-16,Closed Won,New Business,,0
+zcrm_4877000000000084,Foxglove Freight - Renewal,Foxglove Freight,zcrm_4876000000000060,26300.00,2027-04-17,Needs Analysis,Existing Business,,
+zcrm_4877000000000085,Prairie Clinics - New business,Prairie Clinics,zcrm_4876000000000061,7500.00,2026-11-15,Closed Won,New Business,,15
+zcrm_4877000000000086,Hawthorn Biotech - New business,Hawthorn Biotech,zcrm_4876000000000063,12500.00,2025-12-01,Closed Won,New Business,,0
+zcrm_4877000000000087,Bluefin Ventures - New business,Bluefin Ventures,zcrm_4876000000000064,14000.00,2025-12-12,Closed Won,New Business,,15
+zcrm_4877000000000088,Bluefin Ventures - Renewal,Bluefin Ventures,zcrm_4876000000000064,15400.00,2026-12-13,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000089,Ember Engineering - New business,Ember Engineering,zcrm_4876000000000065,5500.00,2025-12-01,Closed Won,New Business,,0
+zcrm_4877000000000090,Summit Energy - New business,Summit Energy,zcrm_4876000000000066,637000.00,2026-07-29,Closed Won,New Business,,0
+zcrm_4877000000000091,Summit Energy - Renewal,Summit Energy,zcrm_4876000000000066,668850.00,2027-07-30,Needs Analysis,Existing Business,,
+zcrm_4877000000000092,Windward Consulting - New business,Windward Consulting,zcrm_4876000000000067,130800.00,2026-06-05,Closed Won,New Business,,15
+zcrm_4877000000000093,Granite Logistics - New business,Granite Logistics,zcrm_4876000000000068,21300.00,2026-05-07,Closed Won,New Business,,0
+zcrm_4877000000000094,Granite Logistics - Renewal,Granite Logistics,zcrm_4876000000000068,22365.00,2027-05-08,Negotiation/Review,Existing Business,,
+zcrm_4877000000000095,Tidewater Outfitters - New business,Tidewater Outfitters,zcrm_4876000000000069,112900.00,2026-04-26,Closed Won,New Business,,5
+zcrm_4877000000000096,Tidewater Outfitters - Renewal,Tidewater Outfitters,zcrm_4876000000000069,120803.00,2027-04-27,Needs Analysis,Existing Business,,
+zcrm_4877000000000097,Tidewater Ventures - New business,Tidewater Ventures,zcrm_4876000000000070,9400.00,2026-10-06,Closed Won,New Business,,20
+zcrm_4877000000000098,Copperline Software - New business,Copperline Software,zcrm_4876000000000071,6600.00,2026-11-09,Closed Won,New Business,,10
+zcrm_4877000000000099,Ember Utilities - New business,Ember Utilities,zcrm_4876000000000072,109200.00,2025-12-08,Closed Won,New Business,,20
+zcrm_4877000000000100,Ember Utilities - Renewal,Ember Utilities,zcrm_4876000000000072,109200.00,2026-12-09,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000101,Prairie Manufacturing - New business,Prairie Manufacturing,zcrm_4876000000000073,522400.00,2026-03-03,Closed Won,New Business,,0
+zcrm_4877000000000102,Prairie Manufacturing - Renewal,Prairie Manufacturing,zcrm_4876000000000073,548520.00,2027-03-04,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000103,Willow Cloudworks - New business,Willow Cloudworks,zcrm_4876000000000075,292400.00,2025-12-01,Closed Won,New Business,,0
+zcrm_4877000000000104,Foxglove Telecom - New business,Foxglove Telecom,zcrm_4876000000000076,16000.00,2026-08-06,Closed Won,New Business,,0
+zcrm_4877000000000105,Quarry Lane Medical - New business,Quarry Lane Medical,zcrm_4876000000000077,6800.00,2026-10-12,Closed Won,New Business,,5
+zcrm_4877000000000106,Prairie Hospitality - New business,Prairie Hospitality,zcrm_4876000000000078,7700.00,2025-12-25,Closed Won,New Business,,5
+zcrm_4877000000000107,Prairie Hospitality - Renewal,Prairie Hospitality,zcrm_4876000000000078,8085.00,2026-12-26,Needs Analysis,Existing Business,,
+zcrm_4877000000000108,Copperline Freight - New business,Copperline Freight,zcrm_4876000000000079,13300.00,2026-07-01,Closed Won,New Business,,10
+zcrm_4877000000000109,Copperline Freight - Renewal,Copperline Freight,zcrm_4876000000000079,13300.00,2027-07-02,Negotiation/Review,Existing Business,,
+zcrm_4877000000000110,Tidewater Dental Group - New business,Tidewater Dental Group,zcrm_4876000000000080,66600.00,2026-04-05,Closed Won,New Business,,5
+zcrm_4877000000000111,Tidewater Dental Group - Renewal,Tidewater Dental Group,zcrm_4876000000000080,69930.00,2027-04-06,Negotiation/Review,Existing Business,,
+zcrm_4877000000000112,Bluefin Outfitters - New business,Bluefin Outfitters,zcrm_4876000000000082,215600.00,2026-10-16,Closed Won,New Business,,15
+zcrm_4877000000000113,Beacon Supply - New business,Beacon Supply,zcrm_4876000000000083,15600.00,2026-07-12,Closed Won,New Business,,5
+zcrm_4877000000000114,Beacon Supply - Renewal,Beacon Supply,zcrm_4876000000000083,16068.00,2027-07-13,Needs Analysis,Existing Business,,
+zcrm_4877000000000115,Ironleaf Pharma - New business,Ironleaf Pharma,zcrm_4876000000000084,3000.00,2026-07-23,Closed Won,New Business,,15
+zcrm_4877000000000116,Ironleaf Pharma - Renewal,Ironleaf Pharma,zcrm_4876000000000084,3000.00,2027-07-24,Needs Analysis,Existing Business,,
+zcrm_4877000000000117,Northgate Wealth - New business,Northgate Wealth,zcrm_4876000000000085,2600.00,2026-10-26,Closed Won,New Business,,15
+zcrm_4877000000000118,Ember Engineering Holdings - New business,Ember Engineering Holdings,zcrm_4876000000000086,239200.00,2026-07-27,Closed Won,New Business,,5
+zcrm_4877000000000119,Ember Engineering Holdings - Renewal,Ember Engineering Holdings,zcrm_4876000000000086,246376.00,2027-07-28,Negotiation/Review,Existing Business,,
+zcrm_4877000000000120,Maple Bay Engineering - New business,Maple Bay Engineering,zcrm_4876000000000087,410200.00,2026-02-20,Closed Won,New Business,,5
+zcrm_4877000000000121,Atlas Therapeutics - New business,Atlas Therapeutics,zcrm_4876000000000088,5600.00,2026-01-19,Closed Won,New Business,,0
+zcrm_4877000000000122,Atlas Therapeutics - Renewal,Atlas Therapeutics,zcrm_4876000000000088,5992.00,2027-01-20,Needs Analysis,Existing Business,,
+zcrm_4877000000000123,Clearpath Biotech - New business,Clearpath Biotech,zcrm_4876000000000089,3300.00,2026-02-15,Closed Won,New Business,,20
+zcrm_4877000000000124,Clearpath Biotech - Renewal,Clearpath Biotech,zcrm_4876000000000089,3465.00,2027-02-16,Negotiation/Review,Existing Business,,
+zcrm_4877000000000125,Willow Energy - New business,Willow Energy,zcrm_4876000000000090,15900.00,2026-01-01,Closed Won,New Business,,0
+zcrm_4877000000000126,Willow Energy - Renewal,Willow Energy,zcrm_4876000000000090,17013.00,2027-01-02,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000127,Atlas Credit Union - New business,Atlas Credit Union,zcrm_4876000000000091,51500.00,2026-11-27,Closed Won,New Business,,15
+zcrm_4877000000000128,Granite Legal - New business,Granite Legal,zcrm_4876000000000092,5300.00,2026-10-11,Closed Won,New Business,,0
+zcrm_4877000000000129,Oakmont Insurance Partners - New business,Oakmont Insurance Partners,zcrm_4876000000000094,6800.00,2025-12-01,Closed Won,New Business,,15
+zcrm_4877000000000130,Harbor Therapeutics - New business,Harbor Therapeutics,zcrm_4876000000000095,12800.00,2025-12-01,Closed Won,New Business,,5
+zcrm_4877000000000131,Lakeshore Outfitters - New business,Lakeshore Outfitters,zcrm_4876000000000096,772200.00,2026-09-06,Closed Won,New Business,,0
+zcrm_4877000000000132,Orchard Hospitality - New business,Orchard Hospitality,zcrm_4876000000000098,179600.00,2026-11-11,Closed Won,New Business,,0
+zcrm_4877000000000133,Juniper Supply - New business,Juniper Supply,zcrm_4876000000000099,67500.00,2026-06-16,Closed Won,New Business,,0
+zcrm_4877000000000134,Juniper Supply - Renewal,Juniper Supply,zcrm_4876000000000099,70875.00,2027-06-17,Needs Analysis,Existing Business,,
+zcrm_4877000000000135,Evergreen Manufacturing - New business,Evergreen Manufacturing,zcrm_4876000000000100,65600.00,2026-03-12,Closed Won,New Business,,5
+zcrm_4877000000000136,Evergreen Manufacturing - Renewal,Evergreen Manufacturing,zcrm_4876000000000100,68880.00,2027-03-13,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000137,Blue Heron Software - New business,Blue Heron Software,zcrm_4876000000000101,136800.00,2025-12-01,Closed Won,New Business,,0
+zcrm_4877000000000138,Cedar Ridge Travel - New business,Cedar Ridge Travel,zcrm_4876000000000102,281500.00,2026-10-16,Closed Won,New Business,,10
+zcrm_4877000000000139,Foxglove Pharma - New business,Foxglove Pharma,zcrm_4876000000000103,13600.00,2026-04-04,Closed Won,New Business,,0
+zcrm_4877000000000140,Foxglove Pharma - Renewal,Foxglove Pharma,zcrm_4876000000000103,14280.00,2027-04-05,Negotiation/Review,Existing Business,,
+zcrm_4877000000000141,Quarry Lane Labs - New business,Quarry Lane Labs,zcrm_4876000000000104,79900.00,2026-10-28,Closed Won,New Business,,10
+zcrm_4877000000000142,Cobalt Engineering - New business,Cobalt Engineering,zcrm_4876000000000105,5300.00,2026-06-28,Closed Won,New Business,,5
+zcrm_4877000000000143,Cobalt Engineering - Renewal,Cobalt Engineering,zcrm_4876000000000105,5830.00,2027-06-29,Negotiation/Review,Existing Business,,
+zcrm_4877000000000144,Orchard Travel - New business,Orchard Travel,zcrm_4876000000000106,13500.00,2026-05-29,Closed Won,New Business,,20
+zcrm_4877000000000145,Tidewater Staffing - New business,Tidewater Staffing,zcrm_4876000000000107,142500.00,2026-10-10,Closed Won,New Business,,15
+zcrm_4877000000000146,Silverline Supply - New business,Silverline Supply,zcrm_4876000000000108,57700.00,2026-08-22,Closed Won,New Business,,5
+zcrm_4877000000000147,Foxglove Distribution - New business,Foxglove Distribution,zcrm_4876000000000109,85900.00,2026-07-24,Closed Won,New Business,,0
+zcrm_4877000000000148,Foxglove Distribution - Renewal,Foxglove Distribution,zcrm_4876000000000109,88477.00,2027-07-25,Negotiation/Review,Existing Business,,
+zcrm_4877000000000149,Timberline Labs - New business,Timberline Labs,zcrm_4876000000000110,8000.00,2025-12-26,Closed Won,New Business,,0
+zcrm_4877000000000150,Timberline Labs - Renewal,Timberline Labs,zcrm_4876000000000110,8560.00,2026-12-27,Negotiation/Review,Existing Business,,
+zcrm_4877000000000151,Oakmont Transit - New business,Oakmont Transit,zcrm_4876000000000111,15400.00,2026-07-14,Closed Won,New Business,,15
+zcrm_4877000000000152,Oakmont Transit - Renewal,Oakmont Transit,zcrm_4876000000000111,16940.00,2027-07-15,Needs Analysis,Existing Business,,
+zcrm_4877000000000153,Silverline Energy - New business,Silverline Energy,zcrm_4876000000000112,6600.00,2026-01-28,Closed Won,New Business,,0
+zcrm_4877000000000154,Silverline Energy - Renewal,Silverline Energy,zcrm_4876000000000112,6930.00,2027-01-29,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000155,Westbrook Supply - New business,Westbrook Supply,zcrm_4876000000000113,269500.00,2026-08-25,Closed Won,New Business,,0
+zcrm_4877000000000156,Amber Media - New business,Amber Media,zcrm_4876000000000114,12100.00,2026-01-31,Closed Won,New Business,,0
+zcrm_4877000000000157,Amber Media - Renewal,Amber Media,zcrm_4876000000000114,12463.00,2027-02-01,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000158,Amber Distribution - New business,Amber Distribution,zcrm_4876000000000115,11900.00,2026-04-22,Closed Won,New Business,,15
+zcrm_4877000000000159,Amber Distribution - Renewal,Amber Distribution,zcrm_4876000000000115,12495.00,2027-04-23,Needs Analysis,Existing Business,,
+zcrm_4877000000000160,Oakmont Hospitality - New business,Oakmont Hospitality,zcrm_4876000000000116,3700.00,2026-11-10,Closed Won,New Business,,5
+zcrm_4877000000000161,Millbrook Builders - New business,Millbrook Builders,zcrm_4876000000000117,2800.00,2026-09-20,Closed Won,New Business,,15
+zcrm_4877000000000162,Boulder Retail - New business,Boulder Retail,zcrm_4876000000000118,327800.00,2026-07-02,Closed Won,New Business,,15
+zcrm_4877000000000163,Boulder Retail - Renewal,Boulder Retail,zcrm_4876000000000118,327800.00,2027-07-03,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000164,Cobalt Schools - New business,Cobalt Schools,zcrm_4876000000000119,14300.00,2026-08-17,Closed Won,New Business,,20
+zcrm_4877000000000165,Copperline Biotech - New business,Copperline Biotech,zcrm_4876000000000120,6500.00,2026-03-13,Closed Won,New Business,,0
+zcrm_4877000000000166,Copperline Biotech - Renewal,Copperline Biotech,zcrm_4876000000000120,6500.00,2027-03-14,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000167,Atlas Foods - New business,Atlas Foods,zcrm_4876000000000121,130600.00,2025-12-17,Closed Won,New Business,,5
+zcrm_4877000000000168,Atlas Foods - Renewal,Atlas Foods,zcrm_4876000000000121,137130.00,2026-12-18,Needs Analysis,Existing Business,,
+zcrm_4877000000000169,Beacon Staffing - New business,Beacon Staffing,zcrm_4876000000000122,5400.00,2025-12-18,Closed Won,New Business,,15
+zcrm_4877000000000170,Beacon Staffing - Renewal,Beacon Staffing,zcrm_4876000000000122,5670.00,2026-12-19,Needs Analysis,Existing Business,,
+zcrm_4877000000000171,Birch Dental Group - New business,Birch Dental Group,zcrm_4876000000000123,108000.00,2026-08-17,Closed Won,New Business,,10
+zcrm_4877000000000172,Oakmont Media - New business,Oakmont Media,zcrm_4876000000000124,5900.00,2026-01-18,Closed Won,New Business,,20
+zcrm_4877000000000173,Oakmont Media - Renewal,Oakmont Media,zcrm_4876000000000124,6490.00,2027-01-19,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000174,Meridian Supply - New business,Meridian Supply,zcrm_4876000000000125,13400.00,2026-10-21,Closed Won,New Business,,0
+zcrm_4877000000000175,Oakmont Medical Co - New business,Oakmont Medical Co,zcrm_4876000000000126,15500.00,2026-04-30,Closed Won,New Business,,0
+zcrm_4877000000000176,Oakmont Medical Co - Renewal,Oakmont Medical Co,zcrm_4876000000000126,15500.00,2027-05-01,Negotiation/Review,Existing Business,,
+zcrm_4877000000000177,Boulder Ventures - New business,Boulder Ventures,zcrm_4876000000000127,174000.00,2026-11-10,Closed Won,New Business,,20
+zcrm_4877000000000178,Union Grove Retail - New business,Union Grove Retail,zcrm_4876000000000128,73700.00,2026-01-15,Closed Won,New Business,,5
+zcrm_4877000000000179,Union Grove Retail - Renewal,Union Grove Retail,zcrm_4876000000000128,73700.00,2027-01-16,Negotiation/Review,Existing Business,,
+zcrm_4877000000000180,Redwood Logistics - New business,Redwood Logistics,zcrm_4876000000000129,13400.00,2026-04-30,Closed Won,New Business,,0
+zcrm_4877000000000181,Redwood Logistics - Renewal,Redwood Logistics,zcrm_4876000000000129,13802.00,2027-05-01,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000182,Maple Bay Robotics - New business,Maple Bay Robotics,zcrm_4876000000000130,118300.00,2026-05-30,Closed Won,New Business,,10
+zcrm_4877000000000183,Maple Bay Robotics - Renewal,Maple Bay Robotics,zcrm_4876000000000130,118300.00,2027-05-31,Needs Analysis,Existing Business,,
+zcrm_4877000000000184,Falcon Legal - New business,Falcon Legal,zcrm_4876000000000131,5700.00,2025-12-27,Closed Won,New Business,,0
+zcrm_4877000000000185,Falcon Legal - Renewal,Falcon Legal,zcrm_4876000000000131,5871.00,2026-12-28,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000186,Meridian Therapeutics - New business,Meridian Therapeutics,zcrm_4876000000000132,16900.00,2026-11-28,Closed Won,New Business,,10
+zcrm_4877000000000187,Harbor Biotech - New business,Harbor Biotech,zcrm_4876000000000133,5100.00,2026-06-18,Closed Won,New Business,,5
+zcrm_4877000000000188,Harbor Biotech - Renewal,Harbor Biotech,zcrm_4876000000000133,5865.00,2027-06-19,Needs Analysis,Existing Business,,
+zcrm_4877000000000189,Boulder Clinics - New business,Boulder Clinics,zcrm_4876000000000134,8900.00,2026-09-04,Closed Won,New Business,,5
+zcrm_4877000000000190,Boulder Telecom - New business,Boulder Telecom,zcrm_4876000000000135,2330800.00,2025-12-19,Closed Won,New Business,,5
+zcrm_4877000000000191,Boulder Telecom - Renewal,Boulder Telecom,zcrm_4876000000000135,2330800.00,2026-12-20,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000192,Beacon Schools - New business,Beacon Schools,zcrm_4876000000000136,13700.00,2026-10-22,Closed Won,New Business,,20
+zcrm_4877000000000193,Crescent Manufacturing - New business,Crescent Manufacturing,zcrm_4876000000000138,106200.00,2025-12-01,Closed Won,New Business,,0
+zcrm_4877000000000194,Crescent Manufacturing - Renewal,Crescent Manufacturing,zcrm_4876000000000138,106200.00,2026-12-02,Negotiation/Review,Existing Business,,
+zcrm_4877000000000195,Oakmont Outfitters Partners - New business,Oakmont Outfitters Partners,zcrm_4876000000000139,245400.00,2026-08-26,Closed Won,New Business,,15
+zcrm_4877000000000196,Boulder Outfitters - New business,Boulder Outfitters,zcrm_4876000000000140,445200.00,2026-04-13,Closed Won,New Business,,10
+zcrm_4877000000000197,Boulder Outfitters - Renewal,Boulder Outfitters,zcrm_4876000000000140,467460.00,2027-04-14,Needs Analysis,Existing Business,,
+zcrm_4877000000000198,Blue Heron Telecom - New business,Blue Heron Telecom,zcrm_4876000000000141,39900.00,2026-06-28,Closed Won,New Business,,15
+zcrm_4877000000000199,Blue Heron Telecom - Renewal,Blue Heron Telecom,zcrm_4876000000000141,41895.00,2027-06-29,Needs Analysis,Existing Business,,
+zcrm_4877000000000200,Birch Clinics Group - New business,Birch Clinics Group,zcrm_4876000000000142,10100.00,2026-09-29,Closed Won,New Business,,5
+zcrm_4877000000000201,Harbor Therapeutics Group - New business,Harbor Therapeutics Group,zcrm_4876000000000143,253400.00,2026-08-05,Closed Won,New Business,,5
+zcrm_4877000000000202,Clearpath Insurance Partners - New business,Clearpath Insurance Partners,zcrm_4876000000000144,101900.00,2026-11-08,Closed Won,New Business,,0
+zcrm_4877000000000203,Copperline Builders - New business,Copperline Builders,zcrm_4876000000000145,11700.00,2026-08-27,Closed Won,New Business,,5
+zcrm_4877000000000204,Maple Bay Builders - New business,Maple Bay Builders,zcrm_4876000000000146,134500.00,2026-10-22,Closed Won,New Business,,15
+zcrm_4877000000000205,Quarry Lane Clinics - New business,Quarry Lane Clinics,zcrm_4876000000000147,29400.00,2026-05-14,Closed Won,New Business,,20
+zcrm_4877000000000206,Quarry Lane Clinics - Renewal,Quarry Lane Clinics,zcrm_4876000000000147,33810.00,2027-05-15,Negotiation/Review,Existing Business,,
+zcrm_4877000000000207,Highland Hospitality - New business,Highland Hospitality,zcrm_4876000000000148,204400.00,2026-01-01,Closed Won,New Business,,0
+zcrm_4877000000000208,Highland Hospitality - Renewal,Highland Hospitality,zcrm_4876000000000148,218708.00,2027-01-02,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000209,Riverbend Software - New business,Riverbend Software,zcrm_4876000000000149,47200.00,2026-02-18,Closed Won,New Business,,10
+zcrm_4877000000000210,Riverbend Software - Renewal,Riverbend Software,zcrm_4876000000000149,48616.00,2027-02-19,Needs Analysis,Existing Business,,
+zcrm_4877000000000211,Juniper Engineering - New business,Juniper Engineering,zcrm_4876000000000150,196500.00,2026-05-16,Closed Won,New Business,,0
+zcrm_4877000000000212,Juniper Engineering - Renewal,Juniper Engineering,zcrm_4876000000000150,216150.00,2027-05-17,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000213,Summit Software - New business,Summit Software,zcrm_4876000000000151,49300.00,2026-09-11,Closed Won,New Business,,15
+zcrm_4877000000000214,Driftwood Distribution - New business,Driftwood Distribution,zcrm_4876000000000152,9600.00,2026-10-25,Closed Won,New Business,,0
+zcrm_4877000000000215,Tidewater Engineering - New business,Tidewater Engineering,zcrm_4876000000000153,55200.00,2026-05-26,Closed Won,New Business,,0
+zcrm_4877000000000216,Tidewater Engineering - Renewal,Tidewater Engineering,zcrm_4876000000000153,57960.00,2027-05-27,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000217,Brightwater Legal - New business,Brightwater Legal,zcrm_4876000000000154,4600.00,2026-03-03,Closed Won,New Business,,20
+zcrm_4877000000000218,Brightwater Legal - Renewal,Brightwater Legal,zcrm_4876000000000154,4600.00,2027-03-04,Needs Analysis,Existing Business,,
+zcrm_4877000000000219,Maple Bay Builders Holdings - New business,Maple Bay Builders Holdings,zcrm_4876000000000155,3800.00,2026-08-07,Closed Won,New Business,,5
+zcrm_4877000000000220,Ironleaf Properties - New business,Ironleaf Properties,zcrm_4876000000000156,5500.00,2026-06-27,Closed Won,New Business,,0
+zcrm_4877000000000221,Ironleaf Properties - Renewal,Ironleaf Properties,zcrm_4876000000000156,5500.00,2027-06-28,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000222,Meridian Travel - New business,Meridian Travel,zcrm_4876000000000157,73000.00,2026-04-09,Closed Won,New Business,,5
+zcrm_4877000000000223,Meridian Travel - Renewal,Meridian Travel,zcrm_4876000000000157,76650.00,2027-04-10,Needs Analysis,Existing Business,,
+zcrm_4877000000000224,Silverline Hospitality - New business,Silverline Hospitality,zcrm_4876000000000158,9900.00,2026-11-05,Closed Won,New Business,,0
+zcrm_4877000000000225,Beacon Pharma - New business,Beacon Pharma,zcrm_4876000000000159,29200.00,2026-10-26,Closed Won,New Business,,5
+zcrm_4877000000000226,Sandstone Therapeutics - New business,Sandstone Therapeutics,zcrm_4876000000000160,69300.00,2026-10-22,Closed Won,New Business,,0
+zcrm_4877000000000227,Maple Bay Media - New business,Maple Bay Media,zcrm_4876000000000161,13000.00,2026-04-12,Closed Won,New Business,,10
+zcrm_4877000000000228,Maple Bay Media - Renewal,Maple Bay Media,zcrm_4876000000000161,13650.00,2027-04-13,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000229,Meridian Consulting - New business,Meridian Consulting,zcrm_4876000000000162,86900.00,2025-12-01,Closed Won,New Business,,10
+zcrm_4877000000000230,Beacon Legal - New business,Beacon Legal,zcrm_4876000000000163,3900.00,2026-06-30,Closed Won,New Business,,15
+zcrm_4877000000000231,Tidewater Foods - New business,Tidewater Foods,zcrm_4876000000000164,92300.00,2026-02-20,Closed Won,New Business,,5
+zcrm_4877000000000232,Tidewater Foods - Renewal,Tidewater Foods,zcrm_4876000000000164,92300.00,2027-02-21,Needs Analysis,Existing Business,,
+zcrm_4877000000000233,Ember Wealth Partners - New business,Ember Wealth Partners,zcrm_4876000000000165,15200.00,2026-07-13,Closed Won,New Business,,0
+zcrm_4877000000000234,Ember Wealth Partners - Renewal,Ember Wealth Partners,zcrm_4876000000000165,15960.00,2027-07-14,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000235,Blue Heron Media - New business,Blue Heron Media,zcrm_4876000000000166,99500.00,2025-12-17,Closed Won,New Business,,10
+zcrm_4877000000000236,Blue Heron Media - Renewal,Blue Heron Media,zcrm_4876000000000166,109450.00,2026-12-18,Needs Analysis,Existing Business,,
+zcrm_4877000000000237,Atlas Travel - New business,Atlas Travel,zcrm_4876000000000167,3500.00,2026-06-03,Closed Won,New Business,,0
+zcrm_4877000000000238,Sandstone Outfitters - New business,Sandstone Outfitters,zcrm_4876000000000168,26000.00,2026-01-30,Closed Won,New Business,,0
+zcrm_4877000000000239,Sandstone Outfitters - Renewal,Sandstone Outfitters,zcrm_4876000000000168,26780.00,2027-01-31,Negotiation/Review,Existing Business,,
+zcrm_4877000000000240,Windward Wealth - New business,Windward Wealth,zcrm_4876000000000169,66700.00,2026-09-13,Closed Won,New Business,,0
+zcrm_4877000000000241,Granite Distribution - New business,Granite Distribution,zcrm_4876000000000170,46200.00,2026-11-01,Closed Won,New Business,,20
+zcrm_4877000000000242,Ember Retail - New business,Ember Retail,zcrm_4876000000000171,3400.00,2026-02-22,Closed Won,New Business,,0
+zcrm_4877000000000243,Ember Retail - Renewal,Ember Retail,zcrm_4876000000000171,3740.00,2027-02-23,Negotiation/Review,Existing Business,,
+zcrm_4877000000000244,Crescent Medical - New business,Crescent Medical,zcrm_4876000000000172,693100.00,2026-01-01,Closed Won,New Business,,20
+zcrm_4877000000000245,Crescent Medical - Renewal,Crescent Medical,zcrm_4876000000000172,727755.00,2027-01-02,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000246,Keystone Manufacturing - New business,Keystone Manufacturing,zcrm_4876000000000173,13700.00,2025-12-05,Closed Won,New Business,,10
+zcrm_4877000000000247,Saltmarsh Pharma - New business,Saltmarsh Pharma,zcrm_4876000000000174,14100.00,2026-10-03,Closed Won,New Business,,15
+zcrm_4877000000000248,Larkspur Media - New business,Larkspur Media,zcrm_4876000000000175,219500.00,2026-01-09,Closed Won,New Business,,15
+zcrm_4877000000000249,Larkspur Media - Renewal,Larkspur Media,zcrm_4876000000000175,230475.00,2027-01-10,Negotiation/Review,Existing Business,,
+zcrm_4877000000000250,Harbor Freight - New business,Harbor Freight,zcrm_4876000000000176,18100.00,2025-12-24,Closed Won,New Business,,0
+zcrm_4877000000000251,Harbor Freight - Renewal,Harbor Freight,zcrm_4876000000000176,18643.00,2026-12-25,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000252,Stonebridge Properties - New business,Stonebridge Properties,zcrm_4876000000000177,4300.00,2026-04-24,Closed Won,New Business,,20
+zcrm_4877000000000253,Stonebridge Properties - Renewal,Stonebridge Properties,zcrm_4876000000000177,4300.00,2027-04-25,Needs Analysis,Existing Business,,
+zcrm_4877000000000254,Granite Clinics - New business,Granite Clinics,zcrm_4876000000000178,166500.00,2026-07-01,Closed Won,New Business,,10
+zcrm_4877000000000255,Granite Clinics - Renewal,Granite Clinics,zcrm_4876000000000178,166500.00,2027-07-02,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000256,Silverline Logistics - New business,Silverline Logistics,zcrm_4876000000000179,90500.00,2026-08-08,Closed Won,New Business,,15
+zcrm_4877000000000257,Saltmarsh Legal - New business,Saltmarsh Legal,zcrm_4876000000000180,117800.00,2026-06-05,Closed Won,New Business,,5
+zcrm_4877000000000258,Orchard Distribution - New business,Orchard Distribution,zcrm_4876000000000181,1459200.00,2026-01-09,Closed Won,New Business,,15
+zcrm_4877000000000259,Clearpath Medical - New business,Clearpath Medical,zcrm_4876000000000182,87400.00,2026-10-15,Closed Won,New Business,,10
+zcrm_4877000000000260,Redwood Retail - New business,Redwood Retail,zcrm_4876000000000183,19000.00,2026-04-22,Closed Won,New Business,,0
+zcrm_4877000000000261,Prairie Cloudworks - New business,Prairie Cloudworks,zcrm_4876000000000184,77200.00,2026-07-13,Closed Won,New Business,,20
+zcrm_4877000000000262,Riverbend Foods - New business,Riverbend Foods,zcrm_4876000000000185,7600.00,2026-07-12,Closed Won,New Business,,20
+zcrm_4877000000000263,Riverbend Foods - Renewal,Riverbend Foods,zcrm_4876000000000185,8740.00,2027-07-13,Needs Analysis,Existing Business,,
+zcrm_4877000000000264,Maple Bay Builders Group - New business,Maple Bay Builders Group,zcrm_4876000000000186,47800.00,2026-03-07,Closed Won,New Business,,20
+zcrm_4877000000000265,Maple Bay Builders Group - Renewal,Maple Bay Builders Group,zcrm_4876000000000186,47800.00,2027-03-08,Needs Analysis,Existing Business,,
+zcrm_4877000000000266,Millbrook Ventures - New business,Millbrook Ventures,zcrm_4876000000000187,6900.00,2026-01-29,Closed Won,New Business,,5
+zcrm_4877000000000267,Millbrook Ventures - Renewal,Millbrook Ventures,zcrm_4876000000000187,7245.00,2027-01-30,Negotiation/Review,Existing Business,,
+zcrm_4877000000000268,Blue Heron Dental Group - New business,Blue Heron Dental Group,zcrm_4876000000000188,3500.00,2026-06-02,Closed Won,New Business,,0
+zcrm_4877000000000269,Blue Heron Dental Group - Renewal,Blue Heron Dental Group,zcrm_4876000000000188,3605.00,2027-06-03,Proposal/Price Quote,Existing Business,,
+zcrm_4877000000000270,Copperline Robotics - New business,Copperline Robotics,zcrm_4876000000000189,645500.00,2026-07-17,Closed Won,New Business,,0
+zcrm_4877000000000271,Copperline Robotics - Renewal,Copperline Robotics,zcrm_4876000000000189,645500.00,2027-07-18,Needs Analysis,Existing Business,,
+zcrm_4877000000000272,Ironleaf Supply - New business,Ironleaf Supply,zcrm_4876000000000190,63100.00,2026-03-08,Closed Won,New Business,,15
+zcrm_4877000000000273,Ironleaf Supply - Renewal,Ironleaf Supply,zcrm_4876000000000190,64993.00,2027-03-09,Needs Analysis,Existing Business,,
+zcrm_4877000000000274,Ironleaf Travel - New business,Ironleaf Travel,zcrm_4876000000000191,56400.00,2026-07-20,Closed Won,New Business,,10
+zcrm_4877000000000275,Atlas Medical - New business,Atlas Medical,zcrm_4876000000000192,25800.00,2026-04-29,Closed Won,New Business,,0
+zcrm_4877000000000276,Atlas Medical - Renewal,Atlas Medical,zcrm_4876000000000192,26574.00,2027-04-30,Negotiation/Review,Existing Business,,
+zcrm_4877000000000277,Willow Software - New business,Willow Software,zcrm_4876000000000193,20500.00,2026-02-07,Closed Won,New Business,,5
+zcrm_4877000000000278,Copperline Credit Union - New business,Copperline Credit Union,zcrm_4876000000000194,15300.00,2026-08-11,Closed Won,New Business,,0
+zcrm_4877000000000279,Millbrook Clinics - New business,Millbrook Clinics,zcrm_4876000000000195,34900.00,2026-10-21,Closed Won,New Business,,0
+zcrm_4877000000000280,Copperline Media - New business,Copperline Media,zcrm_4876000000000196,18400.00,2026-08-25,Closed Won,New Business,,20
+zcrm_4877000000000281,Meridian Transit - New business,Meridian Transit,zcrm_4876000000000197,58600.00,2026-11-12,Closed Won,New Business,,5
+zcrm_4877000000000282,Foxglove Energy - New business,Foxglove Energy,zcrm_4876000000000198,842500.00,2026-10-12,Closed Won,New Business,,5
+zcrm_4877000000000283,Fairhaven Outfitters - New business,Fairhaven Outfitters,zcrm_4876000000000199,39800.00,2026-11-05,Closed Won,New Business,,20

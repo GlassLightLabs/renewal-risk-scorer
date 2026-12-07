@@ -1,0 +1,38 @@
+# Salesforce, Dynamics 365, Zoho CRM and Pipedrive add-ons reading CSV exports: no tokens needed.
+# The sample files in examples/crm/ are synthetic and match the accounts in examples/salesforce_report.csv.
+# A real book normally uses one CRM, so pick the block for yours. Try one at a time, for example:
+#
+#   renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.yaml \
+#     --as-of 2026-12-01 --sources examples/sources.crm.yaml
+#
+# All four fill the same signals (last meeting, renewal price change, competitor, discount), so when
+# more than one is on, the one listed later wins. Paths are relative to the folder you run from.
+sources:
+  salesforce:
+    accounts_file: examples/crm/salesforce_accounts.csv          # Reports > Accounts report > Export (CSV)
+    opportunities_file: examples/crm/salesforce_opportunities.csv  # Opportunities report > Export (CSV)
+    account_id_column: ""                     # blank uses the 18-character Account ID itself
+    competitor_field: Main Competitor(s)
+    discount_field: Discount
+    renewal_keyword: renewal
+  dynamics:
+    accounts_file: examples/crm/dynamics_accounts.csv            # Accounts view > Export to Excel, saved as CSV
+    opportunities_file: examples/crm/dynamics_opportunities.csv
+    activities_file: examples/crm/dynamics_activities.csv        # optional: completed activities for last contact
+    account_id_column: Account Number
+    competitor_field: Competitor
+    renewal_keyword: renewal
+  zoho:
+    accounts_file: examples/crm/zoho_accounts.csv                # Setup > Data Administration > Export
+    deals_file: examples/crm/zoho_deals.csv
+    account_id_column: Account Number
+    competitor_field: Competitor
+    discount_field: Discount
+    renewal_keyword: renewal
+  pipedrive:
+    organizations_file: examples/crm/pipedrive_organizations.csv  # Organizations list > Export (CSV)
+    deals_file: examples/crm/pipedrive_deals.csv
+    account_id_column: Organization - Account ID
+    competitor_field: Deal - Competitor
+    discount_field: Deal - Discount
+    renewal_keyword: renewal

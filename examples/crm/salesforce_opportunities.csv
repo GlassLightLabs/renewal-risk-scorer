@@ -1,0 +1,293 @@
+Opportunity ID,Opportunity Name,Account ID,Account Name,Amount,Close Date,Stage,Type,Closed,Won,Main Competitor(s),Discount
+006SIM000000000000,Halcyon Freight - New business,A-90001,Halcyon Freight,1240000.00,02/14/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000001,Halcyon Freight - Renewal,A-90001,Halcyon Freight,1388800.00,02/15/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000002,Brightwater Clinics - New business,A-90002,Brightwater Clinics,243000.00,01/10/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000003,Brightwater Clinics - Renewal,A-90002,Brightwater Clinics,260010.00,01/11/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000004,Quarry Lane Software - New business,A-90003,Quarry Lane Software,38400.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000005,Ironleaf Manufacturing - New business,A-90004,Ironleaf Manufacturing,910000.00,09/27/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000006,Copperline Media - New business,A-90005,Copperline Media,186000.00,04/30/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000007,Copperline Media - Renewal,A-90005,Copperline Media,195300.00,05/01/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000008,Foxglove Logistics - New business,A-00001,Foxglove Logistics,12100.00,01/20/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000009,Foxglove Logistics - Renewal,A-00001,Foxglove Logistics,12947.00,01/21/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000010,Meridian Properties - New business,A-00002,Meridian Properties,164700.00,08/08/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000011,Maple Bay Health - New business,A-00003,Maple Bay Health,44400.00,12/05/2025,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000012,Maple Bay Health - Renewal,A-00003,Maple Bay Health,44400.00,12/06/2026,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000013,Fairhaven Credit Union - New business,A-00004,Fairhaven Credit Union,32100.00,12/24/2025,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000014,Fairhaven Credit Union - Renewal,A-00004,Fairhaven Credit Union,32100.00,12/25/2026,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000015,Hawthorn Clinics - New business,A-00005,Hawthorn Clinics,10300.00,07/26/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000016,Hawthorn Clinics - Renewal,A-00005,Hawthorn Clinics,10815.00,07/27/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000017,Ironleaf Energy - New business,A-00006,Ironleaf Energy,185800.00,07/04/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000018,Northgate Credit Union - New business,001SIM000000000011,Northgate Credit Union,16700.00,07/01/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000019,Northgate Credit Union - Renewal,001SIM000000000011,Northgate Credit Union,17535.00,07/02/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000020,Meridian Logistics - New business,A-00008,Meridian Logistics,9800.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000021,Ironleaf Transit - New business,A-00009,Ironleaf Transit,702800.00,07/31/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000022,Hawthorn Schools - New business,A-00010,Hawthorn Schools,34900.00,01/12/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000023,Hawthorn Schools - Renewal,A-00010,Hawthorn Schools,34900.00,01/13/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000024,Bluefin Dental Group - New business,A-00011,Bluefin Dental Group,8000.00,10/02/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000025,Millbrook Biotech - New business,001SIM000000000016,Millbrook Biotech,90000.00,03/30/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000026,Millbrook Biotech - Renewal,001SIM000000000016,Millbrook Biotech,94500.00,03/31/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000027,Windward Builders - New business,A-00013,Windward Builders,88000.00,06/11/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000028,Windward Builders - Renewal,A-00013,Windward Builders,94160.00,06/12/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000029,Pinecrest Labs - New business,A-00014,Pinecrest Labs,12300.00,10/17/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000030,Sandstone Health - New business,001SIM000000000019,Sandstone Health,23200.00,04/03/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000031,Sandstone Health - Renewal,001SIM000000000019,Sandstone Health,23200.00,04/04/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000032,Windward Retail - New business,A-00016,Windward Retail,198900.00,03/07/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000033,Windward Retail - Renewal,A-00016,Windward Retail,198900.00,03/08/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000034,Birch Clinics - New business,A-00017,Birch Clinics,218600.00,02/16/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000035,Birch Clinics - Renewal,A-00017,Birch Clinics,225158.00,02/17/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000036,Evergreen Energy - New business,A-00018,Evergreen Energy,78400.00,04/22/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000037,Tidewater Robotics - New business,A-00019,Tidewater Robotics,1452200.00,05/31/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000038,Tidewater Robotics - Renewal,A-00019,Tidewater Robotics,1452200.00,06/01/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000039,Sandstone Medical - New business,A-00020,Sandstone Medical,79300.00,04/01/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000040,Sandstone Medical - Renewal,A-00020,Sandstone Medical,83265.00,04/02/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000041,Brightwater Manufacturing - New business,001SIM000000000025,Brightwater Manufacturing,980600.00,04/28/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000042,Brightwater Manufacturing - Renewal,001SIM000000000025,Brightwater Manufacturing,1010018.00,04/29/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000043,Pinecrest Travel - New business,A-00022,Pinecrest Travel,7700.00,09/17/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000044,Granite Cloudworks - New business,A-00023,Granite Cloudworks,36200.00,04/29/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000045,Granite Cloudworks - Renewal,A-00023,Granite Cloudworks,38010.00,04/30/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000046,Ember Dental Group - New business,A-00024,Ember Dental Group,23000.00,08/09/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000047,Fairhaven Medical - New business,A-00025,Fairhaven Medical,9600.00,02/22/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000048,Fairhaven Medical - Renewal,A-00025,Fairhaven Medical,10080.00,02/23/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000049,Oakmont Medical - New business,A-00026,Oakmont Medical,46200.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000050,Amber Wealth - New business,A-00027,Amber Wealth,6900.00,01/25/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000051,Amber Wealth - Renewal,A-00027,Amber Wealth,7935.00,01/26/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000052,Ember Wealth - New business,A-00028,Ember Wealth,1003900.00,09/26/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000053,Atlas Outfitters - New business,A-00029,Atlas Outfitters,218000.00,09/13/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000054,Prairie Software - New business,A-00030,Prairie Software,3900.00,05/04/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000055,Prairie Software - Renewal,A-00030,Prairie Software,3900.00,05/05/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000056,Stonebridge Robotics - New business,A-00031,Stonebridge Robotics,138500.00,11/22/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000057,Copperline Consulting - New business,A-00032,Copperline Consulting,12400.00,04/27/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000058,Copperline Consulting - Renewal,A-00032,Copperline Consulting,12772.00,04/28/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000059,Oakmont Outfitters - New business,A-00033,Oakmont Outfitters,8100.00,07/27/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000060,Oakmont Outfitters - Renewal,A-00033,Oakmont Outfitters,8100.00,07/28/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000061,Keystone Foods - New business,A-00034,Keystone Foods,425600.00,06/26/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000062,Keystone Foods - Renewal,A-00034,Keystone Foods,438368.00,06/27/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000063,Boulder Health - New business,A-00035,Boulder Health,3500.00,07/02/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000064,Boulder Health - Renewal,A-00035,Boulder Health,3850.00,07/03/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000065,Falcon Consulting - New business,A-00036,Falcon Consulting,7200.00,07/26/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000066,Atlas Analytics - New business,A-00037,Atlas Analytics,32200.00,01/15/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000067,Atlas Analytics - Renewal,A-00037,Atlas Analytics,32200.00,01/16/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000068,Northgate Therapeutics - New business,A-00038,Northgate Therapeutics,12800.00,01/12/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000069,Northgate Therapeutics - Renewal,A-00038,Northgate Therapeutics,13440.00,01/13/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000070,Oakmont Schools - New business,A-00039,Oakmont Schools,1028200.00,05/02/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000071,Oakmont Schools - Renewal,A-00039,Oakmont Schools,1059046.00,05/03/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000072,Evergreen Software - New business,A-00040,Evergreen Software,6000.00,02/08/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000073,Evergreen Software - Renewal,A-00040,Evergreen Software,6000.00,02/09/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000074,Riverbend Engineering - New business,A-00041,Riverbend Engineering,11300.00,11/09/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000075,Amber Insurance Partners - New business,A-00042,Amber Insurance Partners,11200.00,11/28/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000076,Timberline Credit Union - New business,A-00043,Timberline Credit Union,15600.00,11/17/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000077,Driftwood Outfitters - New business,A-00044,Driftwood Outfitters,211900.00,12/04/2025,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000078,Driftwood Outfitters - Renewal,A-00044,Driftwood Outfitters,226733.00,12/05/2026,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000079,Driftwood Telecom - New business,A-00045,Driftwood Telecom,742700.00,12/09/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000080,Driftwood Telecom - Renewal,A-00045,Driftwood Telecom,794689.00,12/10/2026,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000081,Highland Staffing - New business,A-00046,Highland Staffing,140100.00,06/15/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000082,Cobalt Utilities - New business,A-00047,Cobalt Utilities,15800.00,10/01/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000083,Falcon Energy - New business,A-00048,Falcon Energy,10200.00,04/09/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000084,Falcon Energy - Renewal,A-00048,Falcon Energy,11220.00,04/10/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000085,Highland Robotics - New business,A-00049,Highland Robotics,7200.00,02/02/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000086,Highland Robotics - Renewal,A-00049,Highland Robotics,7704.00,02/03/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000087,Fairhaven Cloudworks - New business,A-00050,Fairhaven Cloudworks,706600.00,07/17/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000088,Fairhaven Cloudworks - Renewal,A-00050,Fairhaven Cloudworks,777260.00,07/18/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000089,Sandstone Media - New business,A-00051,Sandstone Media,145900.00,11/10/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000090,Westbrook Cloudworks - New business,A-00052,Westbrook Cloudworks,162800.00,08/20/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000091,Riverbend Media - New business,A-00053,Riverbend Media,51300.00,02/06/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000092,Riverbend Media - Renewal,A-00053,Riverbend Media,53865.00,02/07/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000093,Riverbend Media Group - New business,A-00054,Riverbend Media Group,3900.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000094,Foxglove Legal - New business,A-00055,Foxglove Legal,499900.00,09/04/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000095,Foxglove Freight - New business,A-00056,Foxglove Freight,26300.00,04/16/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000096,Foxglove Freight - Renewal,A-00056,Foxglove Freight,26300.00,04/17/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000097,Prairie Clinics - New business,A-00057,Prairie Clinics,7500.00,11/15/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000098,Keystone Ventures - New business,001SIM000000000062,Keystone Ventures,3200.00,03/08/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000099,Hawthorn Biotech - New business,A-00059,Hawthorn Biotech,12500.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000100,Bluefin Ventures - New business,A-00060,Bluefin Ventures,14000.00,12/12/2025,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000101,Bluefin Ventures - Renewal,A-00060,Bluefin Ventures,15400.00,12/13/2026,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000102,Summit Energy - New business,A-00062,Summit Energy,637000.00,07/29/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000103,Summit Energy - Renewal,A-00062,Summit Energy,668850.00,07/30/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000104,Windward Consulting - New business,001SIM000000000067,Windward Consulting,130800.00,06/05/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000105,Windward Consulting - Renewal,001SIM000000000067,Windward Consulting,130800.00,06/06/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000106,Granite Logistics - New business,A-00064,Granite Logistics,21300.00,05/07/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000107,Granite Logistics - Renewal,A-00064,Granite Logistics,22365.00,05/08/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000108,Tidewater Outfitters - New business,A-00065,Tidewater Outfitters,112900.00,04/26/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000109,Tidewater Outfitters - Renewal,A-00065,Tidewater Outfitters,120803.00,04/27/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000110,Tidewater Ventures - New business,A-00066,Tidewater Ventures,9400.00,10/06/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000111,Copperline Software - New business,A-00067,Copperline Software,6600.00,11/09/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000112,Ember Utilities - New business,A-00068,Ember Utilities,109200.00,12/08/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000113,Ember Utilities - Renewal,A-00068,Ember Utilities,109200.00,12/09/2026,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000114,Prairie Manufacturing - New business,A-00069,Prairie Manufacturing,522400.00,03/03/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000115,Prairie Manufacturing - Renewal,A-00069,Prairie Manufacturing,548520.00,03/04/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000116,Evergreen Properties - New business,A-00070,Evergreen Properties,6100.00,12/26/2025,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000117,Evergreen Properties - Renewal,A-00070,Evergreen Properties,6283.00,12/27/2026,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000118,Willow Cloudworks - New business,A-00071,Willow Cloudworks,292400.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000119,Foxglove Telecom - New business,A-00072,Foxglove Telecom,16000.00,08/06/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000120,Quarry Lane Medical - New business,001SIM000000000077,Quarry Lane Medical,6800.00,10/12/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000121,Prairie Hospitality - New business,A-00074,Prairie Hospitality,7700.00,12/25/2025,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000122,Prairie Hospitality - Renewal,A-00074,Prairie Hospitality,8085.00,12/26/2026,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000123,Copperline Freight - New business,A-00075,Copperline Freight,13300.00,07/01/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000124,Copperline Freight - Renewal,A-00075,Copperline Freight,13300.00,07/02/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000125,Tidewater Dental Group - New business,A-00076,Tidewater Dental Group,66600.00,04/05/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000126,Tidewater Dental Group - Renewal,A-00076,Tidewater Dental Group,69930.00,04/06/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000127,Falcon Builders - New business,A-00077,Falcon Builders,163700.00,05/28/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000128,Falcon Builders - Renewal,A-00077,Falcon Builders,180070.00,05/29/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000129,Beacon Supply - New business,A-00079,Beacon Supply,15600.00,07/12/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000130,Beacon Supply - Renewal,A-00079,Beacon Supply,16068.00,07/13/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000131,Ironleaf Pharma - New business,A-00080,Ironleaf Pharma,3000.00,07/23/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000132,Northgate Wealth - New business,A-00081,Northgate Wealth,2600.00,10/26/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000133,Ember Engineering Holdings - New business,A-00082,Ember Engineering Holdings,239200.00,07/27/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000134,Ember Engineering Holdings - Renewal,A-00082,Ember Engineering Holdings,246376.00,07/28/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000135,Maple Bay Engineering - New business,A-00083,Maple Bay Engineering,410200.00,02/20/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000136,Maple Bay Engineering - Renewal,A-00083,Maple Bay Engineering,430710.00,02/21/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000137,Atlas Therapeutics - New business,A-00084,Atlas Therapeutics,5600.00,01/19/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000138,Atlas Therapeutics - Renewal,A-00084,Atlas Therapeutics,5992.00,01/20/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000139,Clearpath Biotech - New business,001SIM000000000089,Clearpath Biotech,3300.00,02/15/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000140,Clearpath Biotech - Renewal,001SIM000000000089,Clearpath Biotech,3465.00,02/16/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000141,Willow Energy - New business,A-00086,Willow Energy,15900.00,01/01/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000142,Willow Energy - Renewal,A-00086,Willow Energy,17013.00,01/02/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000143,Atlas Credit Union - New business,A-00087,Atlas Credit Union,51500.00,11/27/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000144,Granite Legal - New business,A-00088,Granite Legal,5300.00,10/11/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000145,Keystone Health - New business,A-00089,Keystone Health,9300.00,05/30/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000146,Keystone Health - Renewal,A-00089,Keystone Health,9579.00,05/31/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000147,Oakmont Insurance Partners - New business,A-00090,Oakmont Insurance Partners,6800.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000148,Harbor Therapeutics - New business,A-00091,Harbor Therapeutics,12800.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000149,Lakeshore Outfitters - New business,A-00092,Lakeshore Outfitters,772200.00,09/06/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000150,Evergreen Pharma - New business,A-00093,Evergreen Pharma,67800.00,08/31/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000151,Orchard Hospitality - New business,A-00094,Orchard Hospitality,179600.00,11/11/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000152,Juniper Supply - New business,A-00095,Juniper Supply,67500.00,06/16/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000153,Juniper Supply - Renewal,A-00095,Juniper Supply,70875.00,06/17/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000154,Evergreen Manufacturing - New business,001SIM000000000100,Evergreen Manufacturing,65600.00,03/12/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000155,Evergreen Manufacturing - Renewal,001SIM000000000100,Evergreen Manufacturing,68880.00,03/13/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000156,Blue Heron Software - New business,A-00097,Blue Heron Software,136800.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000157,Cedar Ridge Travel - New business,A-00098,Cedar Ridge Travel,281500.00,10/16/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000158,Foxglove Pharma - New business,A-00099,Foxglove Pharma,13600.00,04/04/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000159,Foxglove Pharma - Renewal,A-00099,Foxglove Pharma,14280.00,04/05/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000160,Cobalt Engineering - New business,A-00101,Cobalt Engineering,5300.00,06/28/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000161,Cobalt Engineering - Renewal,A-00101,Cobalt Engineering,5830.00,06/29/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000162,Orchard Travel - New business,A-00102,Orchard Travel,13500.00,05/29/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000163,Orchard Travel - Renewal,A-00102,Orchard Travel,15525.00,05/30/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000164,Tidewater Staffing - New business,A-00103,Tidewater Staffing,142500.00,10/10/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000165,Silverline Supply - New business,A-00104,Silverline Supply,57700.00,08/22/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000166,Foxglove Distribution - New business,001SIM000000000109,Foxglove Distribution,85900.00,07/24/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000167,Foxglove Distribution - Renewal,001SIM000000000109,Foxglove Distribution,88477.00,07/25/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000168,Timberline Labs - New business,A-00106,Timberline Labs,8000.00,12/26/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000169,Timberline Labs - Renewal,A-00106,Timberline Labs,8560.00,12/27/2026,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000170,Oakmont Transit - New business,A-00107,Oakmont Transit,15400.00,07/14/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000171,Oakmont Transit - Renewal,A-00107,Oakmont Transit,16940.00,07/15/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000172,Silverline Energy - New business,A-00108,Silverline Energy,6600.00,01/28/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000173,Silverline Energy - Renewal,A-00108,Silverline Energy,6930.00,01/29/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000174,Westbrook Supply - New business,A-00109,Westbrook Supply,269500.00,08/25/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000175,Amber Media - New business,A-00110,Amber Media,12100.00,01/31/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000176,Amber Media - Renewal,A-00110,Amber Media,12463.00,02/01/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000177,Amber Distribution - New business,A-00111,Amber Distribution,11900.00,04/22/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000178,Amber Distribution - Renewal,A-00111,Amber Distribution,12495.00,04/23/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000179,Oakmont Hospitality - New business,A-00112,Oakmont Hospitality,3700.00,11/10/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000180,Millbrook Builders - New business,A-00113,Millbrook Builders,2800.00,09/20/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000181,Boulder Retail - New business,A-00114,Boulder Retail,327800.00,07/02/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000182,Boulder Retail - Renewal,A-00114,Boulder Retail,327800.00,07/03/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000183,Cobalt Schools - New business,A-00115,Cobalt Schools,14300.00,08/17/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000184,Copperline Biotech - New business,A-00116,Copperline Biotech,6500.00,03/13/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000185,Copperline Biotech - Renewal,A-00116,Copperline Biotech,6500.00,03/14/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000186,Atlas Foods - New business,A-00117,Atlas Foods,130600.00,12/17/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000187,Atlas Foods - Renewal,A-00117,Atlas Foods,137130.00,12/18/2026,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000188,Beacon Staffing - New business,A-00118,Beacon Staffing,5400.00,12/18/2025,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000189,Beacon Staffing - Renewal,A-00118,Beacon Staffing,5670.00,12/19/2026,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000190,Birch Dental Group - New business,A-00119,Birch Dental Group,108000.00,08/17/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000191,Oakmont Media - New business,A-00120,Oakmont Media,5900.00,01/18/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000192,Oakmont Media - Renewal,A-00120,Oakmont Media,6490.00,01/19/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000193,Meridian Supply - New business,A-00121,Meridian Supply,13400.00,10/21/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000194,Boulder Ventures - New business,A-00123,Boulder Ventures,174000.00,11/10/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000195,Union Grove Retail - New business,A-00124,Union Grove Retail,73700.00,01/15/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000196,Redwood Logistics - New business,A-00125,Redwood Logistics,13400.00,04/30/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000197,Redwood Logistics - Renewal,A-00125,Redwood Logistics,13802.00,05/01/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000198,Maple Bay Robotics - New business,A-00126,Maple Bay Robotics,118300.00,05/30/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000199,Maple Bay Robotics - Renewal,A-00126,Maple Bay Robotics,118300.00,05/31/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000200,Falcon Legal - New business,A-00127,Falcon Legal,5700.00,12/27/2025,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000201,Falcon Legal - Renewal,A-00127,Falcon Legal,5871.00,12/28/2026,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000202,Meridian Therapeutics - New business,A-00128,Meridian Therapeutics,16900.00,11/28/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000203,Harbor Biotech - New business,A-00129,Harbor Biotech,5100.00,06/18/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000204,Harbor Biotech - Renewal,A-00129,Harbor Biotech,5865.00,06/19/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000205,Boulder Clinics - New business,A-00130,Boulder Clinics,8900.00,09/04/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000206,Boulder Telecom - New business,A-00131,Boulder Telecom,2330800.00,12/19/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000207,Boulder Telecom - Renewal,A-00131,Boulder Telecom,2330800.00,12/20/2026,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000208,Beacon Schools - New business,A-00132,Beacon Schools,13700.00,10/22/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000209,Cedar Ridge Distribution - New business,A-00133,Cedar Ridge Distribution,4200.00,06/20/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000210,Cedar Ridge Distribution - Renewal,A-00133,Cedar Ridge Distribution,4620.00,06/21/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000211,Crescent Manufacturing - New business,A-00134,Crescent Manufacturing,106200.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000212,Oakmont Outfitters Partners - New business,A-00135,Oakmont Outfitters Partners,245400.00,08/26/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000213,Boulder Outfitters - New business,001SIM000000000140,Boulder Outfitters,445200.00,04/13/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000214,Blue Heron Telecom - New business,A-00137,Blue Heron Telecom,39900.00,06/28/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000215,Blue Heron Telecom - Renewal,A-00137,Blue Heron Telecom,41895.00,06/29/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000216,Birch Clinics Group - New business,A-00138,Birch Clinics Group,10100.00,09/29/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000217,Harbor Therapeutics Group - New business,A-00139,Harbor Therapeutics Group,253400.00,08/05/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000218,Clearpath Insurance Partners - New business,A-00140,Clearpath Insurance Partners,101900.00,11/08/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000219,Copperline Builders - New business,A-00141,Copperline Builders,11700.00,08/27/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000220,Maple Bay Builders - New business,A-00142,Maple Bay Builders,134500.00,10/22/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000221,Quarry Lane Clinics - New business,A-00143,Quarry Lane Clinics,29400.00,05/14/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000222,Quarry Lane Clinics - Renewal,A-00143,Quarry Lane Clinics,33810.00,05/15/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000223,Highland Hospitality - New business,A-00144,Highland Hospitality,204400.00,01/01/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000224,Highland Hospitality - Renewal,A-00144,Highland Hospitality,218708.00,01/02/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000225,Juniper Engineering - New business,A-00146,Juniper Engineering,196500.00,05/16/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000226,Juniper Engineering - Renewal,A-00146,Juniper Engineering,216150.00,05/17/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000227,Summit Software - New business,A-00147,Summit Software,49300.00,09/11/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000228,Driftwood Distribution - New business,A-00148,Driftwood Distribution,9600.00,10/25/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000229,Tidewater Engineering - New business,A-00149,Tidewater Engineering,55200.00,05/26/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000230,Brightwater Legal - New business,A-00150,Brightwater Legal,4600.00,03/03/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000231,Maple Bay Builders Holdings - New business,A-00151,Maple Bay Builders Holdings,3800.00,08/07/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000232,Ironleaf Properties - New business,A-00152,Ironleaf Properties,5500.00,06/27/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000233,Ironleaf Properties - Renewal,A-00152,Ironleaf Properties,5500.00,06/28/2027,Proposal/Price Quote,Renewal,FALSE,FALSE,,
+006SIM000000000234,Meridian Travel - New business,A-00153,Meridian Travel,73000.00,04/09/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000235,Silverline Hospitality - New business,001SIM000000000158,Silverline Hospitality,9900.00,11/05/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000236,Beacon Pharma - New business,001SIM000000000159,Beacon Pharma,29200.00,10/26/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000237,Sandstone Therapeutics - New business,A-00156,Sandstone Therapeutics,69300.00,10/22/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000238,Meridian Consulting - New business,A-00158,Meridian Consulting,86900.00,12/01/2025,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000239,Beacon Legal - New business,A-00159,Beacon Legal,3900.00,06/30/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000240,Beacon Legal - Renewal,A-00159,Beacon Legal,4095.00,07/01/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000241,Tidewater Foods - New business,001SIM000000000164,Tidewater Foods,92300.00,02/20/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000242,Tidewater Foods - Renewal,001SIM000000000164,Tidewater Foods,92300.00,02/21/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000243,Ember Wealth Partners - New business,A-00161,Ember Wealth Partners,15200.00,07/13/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000244,Ember Wealth Partners - Renewal,A-00161,Ember Wealth Partners,15960.00,07/14/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000245,Blue Heron Media - New business,A-00162,Blue Heron Media,99500.00,12/17/2025,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000246,Blue Heron Media - Renewal,A-00162,Blue Heron Media,109450.00,12/18/2026,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000247,Atlas Travel - New business,A-00163,Atlas Travel,3500.00,06/03/2026,Closed Won,New Customer,TRUE,TRUE,,15
+006SIM000000000248,Sandstone Outfitters - New business,A-00164,Sandstone Outfitters,26000.00,01/30/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000249,Sandstone Outfitters - Renewal,A-00164,Sandstone Outfitters,26780.00,01/31/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000250,Windward Wealth - New business,A-00165,Windward Wealth,66700.00,09/13/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000251,Granite Distribution - New business,001SIM000000000170,Granite Distribution,46200.00,11/01/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000252,Ember Retail - New business,A-00167,Ember Retail,3400.00,02/22/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000253,Ember Retail - Renewal,A-00167,Ember Retail,3740.00,02/23/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000254,Keystone Manufacturing - New business,A-00169,Keystone Manufacturing,13700.00,12/05/2025,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000255,Keystone Manufacturing - Renewal,A-00169,Keystone Manufacturing,14385.00,12/06/2026,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000256,Saltmarsh Pharma - New business,A-00170,Saltmarsh Pharma,14100.00,10/03/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000257,Larkspur Media - New business,A-00171,Larkspur Media,219500.00,01/09/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000258,Larkspur Media - Renewal,A-00171,Larkspur Media,230475.00,01/10/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000259,Harbor Freight - New business,A-00172,Harbor Freight,18100.00,12/24/2025,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000260,Harbor Freight - Renewal,A-00172,Harbor Freight,18643.00,12/25/2026,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000261,Stonebridge Properties - New business,A-00173,Stonebridge Properties,4300.00,04/24/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000262,Granite Clinics - New business,A-00174,Granite Clinics,166500.00,07/01/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000263,Granite Clinics - Renewal,A-00174,Granite Clinics,166500.00,07/02/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000264,Silverline Logistics - New business,A-00175,Silverline Logistics,90500.00,08/08/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000265,Saltmarsh Legal - New business,A-00176,Saltmarsh Legal,117800.00,06/05/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000266,Saltmarsh Legal - Renewal,A-00176,Saltmarsh Legal,117800.00,06/06/2027,Needs Analysis,Renewal,FALSE,FALSE,,
+006SIM000000000267,Orchard Distribution - New business,A-00177,Orchard Distribution,1459200.00,01/09/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000268,Orchard Distribution - Renewal,A-00177,Orchard Distribution,1561344.00,01/10/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000269,Clearpath Medical - New business,A-00178,Clearpath Medical,87400.00,10/15/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000270,Redwood Retail - New business,A-00179,Redwood Retail,19000.00,04/22/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000271,Redwood Retail - Renewal,A-00179,Redwood Retail,19570.00,04/23/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000272,Prairie Cloudworks - New business,001SIM000000000184,Prairie Cloudworks,77200.00,07/13/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000273,Prairie Cloudworks - Renewal,001SIM000000000184,Prairie Cloudworks,82604.00,07/14/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000274,Millbrook Ventures - New business,A-00183,Millbrook Ventures,6900.00,01/29/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000275,Millbrook Ventures - Renewal,A-00183,Millbrook Ventures,7245.00,01/30/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000276,Copperline Robotics - New business,001SIM000000000189,Copperline Robotics,645500.00,07/17/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000277,Copperline Robotics - Renewal,001SIM000000000189,Copperline Robotics,645500.00,07/18/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000278,Ironleaf Supply - New business,A-00186,Ironleaf Supply,63100.00,03/08/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000279,Ironleaf Supply - Renewal,A-00186,Ironleaf Supply,64993.00,03/09/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000280,Ironleaf Travel - New business,A-00187,Ironleaf Travel,56400.00,07/20/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000281,Ironleaf Travel - Renewal,A-00187,Ironleaf Travel,60348.00,07/21/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000282,Atlas Medical - New business,A-00188,Atlas Medical,25800.00,04/29/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000283,Atlas Medical - Renewal,A-00188,Atlas Medical,26574.00,04/30/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000284,Willow Software - New business,A-00189,Willow Software,20500.00,02/07/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000285,Willow Software - Renewal,A-00189,Willow Software,21525.00,02/08/2027,Negotiation/Review,Renewal,FALSE,FALSE,,
+006SIM000000000286,Copperline Credit Union - New business,A-00190,Copperline Credit Union,15300.00,08/11/2026,Closed Won,New Customer,TRUE,TRUE,,0
+006SIM000000000287,Millbrook Clinics - New business,A-00191,Millbrook Clinics,34900.00,10/21/2026,Closed Won,New Customer,TRUE,TRUE,,5
+006SIM000000000288,Copperline Media - New business,A-00192,Copperline Media,18400.00,08/25/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000289,Meridian Transit - New business,A-00193,Meridian Transit,58600.00,11/12/2026,Closed Won,New Customer,TRUE,TRUE,,20
+006SIM000000000290,Foxglove Energy - New business,A-00194,Foxglove Energy,842500.00,10/12/2026,Closed Won,New Customer,TRUE,TRUE,,10
+006SIM000000000291,Fairhaven Outfitters - New business,A-00195,Fairhaven Outfitters,39800.00,11/05/2026,Closed Won,New Customer,TRUE,TRUE,,10

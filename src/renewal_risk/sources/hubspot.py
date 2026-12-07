@@ -33,17 +33,14 @@ import numpy as np
 import pandas as pd
 
 from .base import ConfigField, DataSource, SourceError, SourceResult
+from .crm import compute_crm_signals, link_records
 from .exports import (
     MATCH_FIELD,
     account_id_field,
-    days_since,
     end_of,
-    flags,
     match_records,
     normalize_export,
-    numbers,
     read_export,
-    timestamps,
 )
 from .http import JsonClient, Transport
 
@@ -308,51 +305,12 @@ class HubSpotSource(DataSource):
 
 
 # -- linking and metrics --------------------------------------------------------------------------------------
+# The renewal logic is shared with the other CRM add-ons (see crm.py); these names stay for existing callers.
 def link_deals(
     deals: pd.DataFrame, companies: pd.DataFrame, accounts: pd.DataFrame, warnings: list[str]
 ) -> pd.DataFrame:
     """Give each deal the account of its company: by HubSpot company ID, otherwise by company name."""
-    out = deals.copy()
-    out["account_id"] = np.nan
-    out["account_id"] = out["account_id"].astype(object)
-    if "company_ref" in out.columns and "record_id" in companies.columns:
-        by_record = dict(zip(companies["record_id"].astype(str), companies["account_id"], strict=True))
-        first_ref = out["company_ref"].astype(str).str.split(r"[;,]").str[0].str.strip()
-        out["account_id"] = first_ref.map(by_record)
-    pending = out["account_id"].isna()
-    if pending.any() and "company_name" in out.columns:
-        by_name, _, _ = match_records(
-            out.loc[pending, ["company_name"]].rename(columns={"company_name": "name"}),
-            accounts,
-            mode="name",
-            service="HubSpot deal company",
-            one_per_account=False,
-        )
-        out.loc[pending, "account_id"] = by_name
-    unlinked = int(out["account_id"].isna().sum())
-    if unlinked:
-        what = "1 deal is" if unlinked == 1 else f"{unlinked:,} deals are"
-        warnings.append(f"{what} on companies that matched no account and were not used.")
-    return out
-
-
-def _is_renewal(deals: pd.DataFrame, keyword: str) -> pd.Series:
-    hit = pd.Series(False, index=deals.index)
-    for col in ("deal_name", "pipeline", "deal_type", "stage"):
-        if col in deals.columns:
-            hit |= deals[col].astype(str).str.lower().str.contains(keyword, regex=False, na=False)
-    if "deal_type" in deals.columns:
-        hit |= deals["deal_type"].astype(str).str.lower().str.replace(r"[^a-z]", "", regex=True).eq("existingbusiness")
-    return hit
-
-
-def _closed_won(deals: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
-    stage = deals.get("stage", pd.Series("", index=deals.index)).astype(str).str.lower().str.replace(" ", "")
-    closed = flags(deals["is_closed"]) == 1 if "is_closed" in deals.columns else pd.Series(False, index=deals.index)
-    won = flags(deals["is_won"]) == 1 if "is_won" in deals.columns else pd.Series(False, index=deals.index)
-    closed = closed | stage.str.contains("closedwon|closedlost", regex=True)
-    won = won | stage.str.contains("closedwon", regex=False)
-    return closed, won
+    return link_records(deals, companies, accounts, warnings, service="HubSpot deal company")
 
 
 def compute_signals(
@@ -362,48 +320,7 @@ def compute_signals(
     as_of: date,
     renewal_keyword: str = "renewal",
 ) -> pd.DataFrame:
-    cols = list(HubSpotSource.provides)
-    matched = companies[companies["account_id"].notna()].copy()
-    ids = sorted(set(matched["account_id"].astype(str)))
-    out = pd.DataFrame(index=pd.Index(ids, name="account_id"), columns=cols, dtype=float)
-    if not ids:
-        return out
-    matched["account_id"] = matched["account_id"].astype(str)
-    if "last_contacted" in matched.columns:
-        matched["days"] = days_since(matched["last_contacted"], as_of)
-        out["days_since_last_meeting"] = matched.groupby("account_id")["days"].min().reindex(ids)
-    comp_flag = pd.Series(np.nan, index=pd.Index(ids))
-    have_competitor = "competitor" in matched.columns
-    if have_competitor:
-        comp_flag = flags(matched["competitor"]).groupby(matched["account_id"]).max().reindex(ids)
-
-    if deals is not None and len(deals) and "account_id" in deals.columns:
-        d = deals[deals["account_id"].astype(str).isin(ids)].copy()
-        d["account_id"] = d["account_id"].astype(str)
-        d["amount_num"] = numbers(d["amount"]) if "amount" in d.columns else np.nan
-        d["close_ts"] = timestamps(d["close_date"]) if "close_date" in d.columns else pd.NaT
-        closed, won = _closed_won(d)
-        renewal_open = d[_is_renewal(d, renewal_keyword) & ~closed & (d["amount_num"] > 0)]
-        nxt = renewal_open.sort_values("close_ts", na_position="last").groupby("account_id").first()
-        if len(nxt) and "arr" in accounts.columns:
-            arr = pd.to_numeric(accounts.set_index(accounts["account_id"].astype(str))["arr"], errors="coerce")
-            arr = arr[~arr.index.duplicated()].reindex(nxt.index)
-            change = (nxt["amount_num"] / arr.where(arr > 0) - 1) * 100
-            out["price_increase_pct"] = change.clip(-100, 300).round(1).reindex(ids)
-        have_competitor |= "competitor" in d.columns
-        if "competitor" in d.columns and len(renewal_open):
-            deal_flag = flags(renewal_open["competitor"]).groupby(renewal_open["account_id"]).max().reindex(ids)
-            comp_flag = pd.concat([comp_flag, deal_flag], axis=1).max(axis=1)
-        if "discount" in d.columns:
-            won_deals = d[won & numbers(d["discount"]).notna()]
-            last = won_deals.sort_values("close_ts", na_position="first").groupby("account_id").last()
-            disc = numbers(last["discount"]) if len(last) else pd.Series(dtype=float)
-            disc = disc.where(disc.abs() > 1, disc * 100)  # 0.25 and 25 both mean 25%
-            out["discount_pct"] = disc.clip(0, 100).reindex(ids)
-    # A competitor property that exists but is blank means "none recorded": 0, not unknown.
-    if have_competitor:
-        out["competitor_eval"] = comp_flag.reindex(ids).fillna(0.0)
-    return out
+    return compute_crm_signals(companies, deals, accounts, as_of, renewal_keyword, ("existingbusiness",))
 
 
 # -- simulated export -----------------------------------------------------------------------------------------

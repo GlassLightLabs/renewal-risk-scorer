@@ -70,7 +70,7 @@ What the scorer returns:
 - a **price uplift planner**: a recommended increase for every renewal, built from the inflation index, the value the customer gets, a signing discount to step down and years without an increase, then held back by the risk tier, alerts, weak usage, contract caps and price locks, with the ARR it adds and the reasoning in plain words,
 - an **expansion finder**: accounts ready for seat growth, a true-up, a bigger commit, more hours, more coverage or the next edition, read from seat use, usage and consumption trends, adoption and health, ranked by expected expansion dollars with the reason, the play and when to propose it. Accounts the risk scorer rates critical or high on their odds are held back as "fix first", and watch-tier accounts carry a caveat, so the pipeline never leans on an account that may not renew,
 - a **churn-reason analyzer**: reads cancellation notes, call notes, tickets and survey comments, gives each a root cause from a ten-cause taxonomy, and puts dollars on each cause for last year's lost renewals and this year's open risk, with the play for each account and the program-level fix for each cause. Keyword rules run free; Claude reads the notes when you ask, and every Claude label is checked against the note it came from,
-- **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
+- **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot**, **Salesforce**, **Dynamics 365 Sales**, **Zoho CRM** and **Pipedrive** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
 ## Why another churn tool
 
@@ -230,7 +230,7 @@ Claude only labels notes: it never sees ARR and never computes a number. A Claud
 
 ## Data add-ons
 
-A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The demo, in the app and from `renewal-risk demo`, runs simulated versions of all five, so you can see them without any account (`--no-add-ons` turns them off). On the command line:
+A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The demo, in the app and from `renewal-risk demo`, runs simulated versions of five of them (Zendesk, Jira, HubSpot, ChurnZero, Pendo), so you can see them without any account (`--no-add-ons` turns them off). The other CRM add-ons have a simulated mode too. On the command line:
 
 ```bash
 renewal-risk sources test --sources examples/sources.yaml
@@ -238,6 +238,9 @@ renewal-risk score my_renewals.csv --model model.json --sources examples/sources
 # Jira, HubSpot, ChurnZero and Pendo from CSV exports, no tokens (synthetic sample files included):
 renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.yaml \
   --as-of 2026-12-01 --sources examples/sources.exports.yaml
+# Salesforce, Dynamics 365, Zoho CRM and Pipedrive from CSV exports (pick the one your team uses):
+renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.yaml \
+  --as-of 2026-12-01 --sources examples/sources.crm.yaml
 ```
 
 | Add-on | Reads | Adds per account |
@@ -245,6 +248,10 @@ renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.y
 | Zendesk | API | Ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution |
 | Jira | Issue export or API | Open customer bugs, their median age, engineering escalations (with two new alerts) |
 | HubSpot | Companies and deals export, or API | Days since last contact, renewal deal versus ARR, competitor in play, discount |
+| Salesforce | Accounts and opportunities reports, or REST API | The same four CRM signals, with Last Activity for last contact |
+| Dynamics 365 Sales | Accounts, opportunities and activities views, or Dataverse Web API | The same four, with completed activities for last contact |
+| Zoho CRM | Accounts and deals export, or REST API | The same four, with an optional last-contacted field of your own |
+| Pipedrive | Organizations and deals export, or API v2 | The same four, with a Renewals pipeline counted as renewals |
 | ChurnZero | Account export | Active users and trend, last login, NPS, sentiment, sponsor and champion flags |
 | Pendo | Account report export | Active visitors and trend, last visit, core feature adoption, NPS polls |
 
@@ -330,7 +337,8 @@ src/renewal_risk/
   synth.py       synthetic history and books for every profile
   cli.py         the renewal-risk command
   sources/       data add-ons: plug-in contract, HTTP client, CSV export helpers, registry,
-                 Zendesk, Jira, HubSpot, ChurnZero, Pendo
+                 Zendesk, Jira, ChurnZero, Pendo, and a shared CRM core for HubSpot,
+                 Salesforce, Dynamics 365, Zoho CRM and Pipedrive
 app/streamlit_app.py
 tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, expansion plans, churn reasons, CLI and app smoke tests
 ```

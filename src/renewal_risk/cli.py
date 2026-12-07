@@ -76,9 +76,13 @@ from .uplift import load_uplift_config, plan_uplift, write_uplift
 
 
 def simulated_sources() -> dict[str, dict[str, Any]]:
-    """Every installed add-on that can simulate, switched on with simulated data: what the app opens with."""
+    """Every installed demo add-on that can simulate, switched on with simulated data: what the app opens with."""
     sources, _ = discover()
-    return {name: {"simulate": True} for name, cls in sorted(sources.items()) if cls.supports_simulation}
+    return {
+        name: {"simulate": True}
+        for name, cls in sorted(sources.items())
+        if cls.supports_simulation and getattr(cls, "in_demo", True)
+    }
 
 
 def _with_sources(
