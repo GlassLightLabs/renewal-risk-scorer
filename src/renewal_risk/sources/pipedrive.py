@@ -174,8 +174,8 @@ class PipedriveSource(CrmSource):
             for r in self._pages(client, "activities", {"done": "true", "updated_since": since}, warnings)
         ]
         comp_df, deal_df, _ = self.frames(companies, deals, None)
-        act_df = pd.DataFrame(activities, columns=["company_ref", "deal_ref", "done_at"])
-        act_df = act_df.astype(object).where(act_df.notna(), None)
+        # object dtype keeps IDs as given (no 7 -> 7.0) and blanks as None.
+        act_df = pd.DataFrame(activities, columns=["company_ref", "deal_ref", "done_at"], dtype=object)
         return comp_df, deal_df, act_df
 
     def _pages(self, client: JsonClient, path: str, params: dict[str, Any], warnings: list[str]) -> list[dict]:
