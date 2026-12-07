@@ -1,12 +1,14 @@
 # Renewal Risk Scorer
 
-[![CI](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml) ![Python 3.10 to 3.13](https://img.shields.io/badge/python-3.10%20to%203.13-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GlassLightLabs/renewal-risk-scorer/actions/workflows/ci.yml) ![Python 3.10 to 3.13](https://img.shields.io/badge/python-3.10%20to%203.13-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://renewal-risk-scorer.streamlit.app/)
 
 **Find the renewals you're about to lose, know why, and know what to do this week.** Built first for AI companies, whose renewals break in ways classic SaaS health scores miss, with profiles for seat-based SaaS, consumption and compute, hardware and services too.
 
 Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, builds the QBR deck, drafts the customer email behind each play, recommends a price increase for every renewal with the reasoning behind it, and reads your cancellation and call notes to say why customers leave, in dollars. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
 
 Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs, from 9+ years in enterprise renewals and customer success.
+
+**[Try the live demo](https://renewal-risk-scorer.streamlit.app/)**, no install or sign-up, on synthetic data.
 
 [Quick start](#quick-start) · [What you get](#what-you-get) · [Why another churn tool](#why-another-churn-tool) · [How a rep uses it](#how-a-rep-uses-it) · [Accuracy](#results-on-synthetic-data) · [How it works](#how-it-works)
 
@@ -431,7 +433,9 @@ tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narrati
 
 ## Host the demo
 
-The app runs on [Streamlit Community Cloud](https://streamlit.io/cloud) with no secrets: it opens on synthetic data with all five data add-ons simulated. Sign in there with GitHub, choose **Create app**, pick this repository, branch `main` and main file `app/streamlit_app.py`, and set Python 3.12 under Advanced settings. `app/requirements.txt` and `packages.txt` cover the dependencies.
+A live copy runs at [renewal-risk-scorer.streamlit.app](https://renewal-risk-scorer.streamlit.app/). Free Streamlit apps sleep when nobody has opened them for a while, so the first visit may need a click to wake it and a minute to train the demo model.
+
+To host your own, the app runs on [Streamlit Community Cloud](https://streamlit.io/cloud) with no secrets: it opens on synthetic data with all five data add-ons simulated. Sign in there with GitHub, choose **Create app**, pick this repository, branch `main` and main file `app/streamlit_app.py`, and set Python 3.12 under Advanced settings. `app/requirements.txt` and `packages.txt` cover the dependencies.
 
 ## Development
 
