@@ -1,0 +1,297 @@
+# What the renewal outreach copilot writes: a first email, a follow-up, then a call or a closing email, per play.
+#
+# Every account's email is built from its play in the playbook: the play's talk track is the heart of the
+# email, because it is already written in words a customer can hear. This file adds what an email needs on
+# top: who it goes to, a subject line, and, for the few plays whose talk track shouldn't go in writing, an
+# email body of its own. What's working for the customer comes from the QBR's customer-facing measures, so
+# churn odds, tiers, alerts and the CSM's own read never reach a draft. Each draft is also checked for
+# internal words and for numbers the customer-facing data doesn't hold.
+#
+# Override any part with your own YAML:  renewal-risk outreach book.csv --outreach-config my_outreach.yaml
+# A play entry in your file replaces the built-in entry for that play. A setting replaces the built-in one,
+# except window and follow_up_days, where you can change one tier and keep the rest. Everything else is kept.
+#
+# Plays are keyed by play id: special:<key>, alert:<id> or group:<id>, the same keys as the playbook. A
+# play with no entry here uses its talk track with special:default's subject, so a custom play still gets
+# an email.
+#
+# Each entry can set:
+#   to        who the email is for, as a role (the draft leaves the name for the rep to fill in)
+#   subject   the subject line; {account} and {renewal} (e.g. "March 2027 renewal") are filled in
+#   body      the email's core message, replacing the play's talk track
+#   proof     false leaves out the line on what's working (for apologies and hard conversations)
+#   minutes   meeting length asked for (default below)
+#   attach    what the rep should attach or prepare before sending (internal checklist only)
+#   avoid     a reminder of what not to put in writing (internal checklist only)
+
+settings:
+  greeting: "Hi [first name],"
+  sign_off: "Best,"
+  no_name: "[your name]"
+  minutes: 30
+  # How soon the email asks to meet, by risk tier.
+  window:
+    critical: this week
+    high: in the next week or so
+    watch: in the next two weeks
+    low: in the next few weeks
+  # Days after the first email for the follow-up email and the third touch, by risk tier. Weekend days move
+  # to the Monday.
+  follow_up_days:
+    critical: [2, 5]
+    high: [3, 7]
+    watch: [5, 12]
+    low: [7, 14]
+  # Tiers whose third touch is a call; the others get a short closing email.
+  call_tiers: [critical, high]
+  # Words that never belong in a customer email. A draft that uses one is flagged (the rules drafts never do;
+  # a Claude rewrite that does is replaced by the rules draft).
+  internal_terms:
+    - churn
+    - at risk
+    - at-risk
+    - risk score
+    - risk tier
+    - health score
+    - scorecard
+    - probability
+    - likelihood
+    - odds
+    - tier
+    - watermelon
+    - save play
+    - playbook
+    - forecast
+    - expected loss
+    - downsell
+    - contraction
+    - detractor
+    - competitor
+    - competitive
+    - past due
+    - overdue
+    - collections
+    - price increase
+    - uplift
+    - escalation
+    - red flag
+    - alert
+
+plays:
+  # Special plays
+  special:watermelon:
+    to: Primary contact
+    subject: "Checking in ahead of your {renewal}"
+  special:downsell:
+    to: Primary contact
+    subject: "Shaping your next term around how your team works today"
+    attach: A one-page usage summary showing where the account is growing
+    avoid: Don't open with a smaller quote. Lead with fit and growth.
+  special:healthy:
+    to: Primary contact
+    subject: "A quick recap ahead of your {renewal}"
+    minutes: 20
+  special:default:
+    to: Primary contact
+    subject: "Planning your {renewal}"
+
+  # Relationship and commercial
+  alert:champion_left:
+    to: New decision maker (ask your remaining contacts who it is)
+    subject: "A quick introduction, and what your team has achieved with us"
+  alert:competitor_eval:
+    to: Economic buyer
+    subject: "Your next term with us: a value review"
+    body: >-
+      As we get closer to your renewal, I'd like to put together a review of what your team has achieved with
+      us this year and walk you through what's coming next on our roadmap. I want to make sure you have the full
+      picture as you plan for next year.
+    avoid: Never mention the evaluation in writing. Ask what they're comparing on during the call.
+  alert:signer_gone:
+    to: Your champion (ask them to introduce the new approver)
+    subject: "Who should own the {renewal}?"
+  alert:discount_cliff:
+    to: Economic buyer
+    subject: "Renewal pricing notice for your next term"
+    avoid: Don't put the new price in this email. Share it on the call, tied to value delivered.
+  alert:payment_risk:
+    to: Accounts payable contact
+    subject: "Checking on an open invoice"
+    proof: false
+    avoid: Don't mention days late, the renewal or any change in terms. Keep it a friendly check.
+  alert:detractor:
+    to: The person who gave the survey score
+    subject: "Thank you for the honest feedback"
+    proof: false
+  alert:dark_account:
+    to: Primary contact, plus one other stakeholder on copy
+    subject: "Catching up before your {renewal}"
+  alert:no_exec_sponsor_enterprise:
+    to: Your champion
+    subject: "Sharing your team's results with leadership"
+  alert:first_renewal:
+    to: Original buyer
+    subject: "Checking in on the goals you set at signing"
+
+  # Support
+  alert:critical_support:
+    to: Technical lead, with the primary contact on copy
+    subject: "Our plan to resolve your open issue"
+    proof: false
+    attach: The dated remediation plan with the named engineering owner
+  alert:support_strain:
+    to: Technical lead
+    subject: "What we're changing in how we support your team"
+    proof: false
+    attach: The summary of the ticket pattern and what support is changing
+  alert:engineering_escalations:
+    to: Technical lead
+    subject: "Status of your open engineering issues"
+    proof: false
+    attach: One table of open engineering issues with owner and fix date
+  alert:aging_bugs:
+    to: Technical lead
+    subject: "Fix dates for your open bugs"
+    proof: false
+    attach: Fix dates and workarounds for the bugs that matter most to them
+  alert:support_gone_quiet:
+    to: Primary contact
+    subject: "How is the rollout going?"
+
+  # AI and usage-priced products
+  alert:stalled_pilot:
+    to: Pilot owner
+    subject: "Turning the pilot into results your team keeps"
+  alert:bill_shock:
+    to: Economic buyer
+    subject: "Keeping your costs predictable as usage grows"
+    attach: A usage breakdown by team or workload
+  alert:under_burn:
+    to: Primary contact
+    subject: "Putting your remaining commitment to work"
+  alert:seat_compression:
+    to: Economic buyer
+    subject: "A plan that matches how your team works now"
+  alert:model_retirement:
+    to: Technical lead
+    subject: "Planning your move to the replacement model"
+    attach: Benchmark results for the replacement model on their use cases
+  alert:experimental_budget:
+    to: Project sponsor
+    subject: "Making the case for a permanent budget"
+  alert:usage_decline:
+    to: Primary contact
+    subject: "A quick question about your team's usage"
+  alert:usage_collapse:
+    to: Primary contact
+    subject: "Checking in on your team"
+    body: >-
+      We've noticed fewer people on your team logging in lately, and I'd rather ask than guess at why. Has
+      something changed on your side? I'd like to understand it and help get those teams back on track.
+    proof: false
+  alert:shelfware:
+    to: Primary contact
+    subject: "Getting the rest of your team onboarded"
+  alert:uplift_without_value:
+    to: Primary contact
+    subject: "Making sure you're getting full value before your {renewal}"
+    avoid: Don't mention pricing for next term in this email.
+
+  # Consumption and cloud
+  alert:under_consuming:
+    to: Technical lead
+    subject: "Bringing your planned workloads across"
+  alert:consumption_decline:
+    to: Technical lead
+    subject: "A look at your recent usage"
+  alert:single_workload:
+    to: Technical lead
+    subject: "What's next on your roadmap?"
+  alert:idle_capacity:
+    to: Technical lead
+    subject: "Making the most of your reserved capacity"
+
+  # Hardware and installed base
+  alert:eosl_cliff:
+    to: IT or operations lead
+    subject: "Planning ahead for end of support on some of your equipment"
+    attach: The list of units reaching end of support, with dates
+  alert:coverage_erosion:
+    to: IT or operations lead
+    subject: "Bringing all your units under one support contract"
+    attach: The list of uncovered units
+  alert:reliability:
+    to: IT or operations lead
+    subject: "Our plan to improve your fleet's reliability"
+    proof: false
+    attach: The failure pattern analysis and fix plan
+  alert:blind_fleet:
+    to: IT or operations lead
+    subject: "Connecting your units so we can warn you before failures"
+
+  # Services
+  alert:sla_breach:
+    to: Project sponsor
+    subject: "Our recovery plan and the dates you can hold us to"
+    proof: false
+    attach: What went wrong, what's changing and the committed dates
+  alert:underused_retainer:
+    to: Project sponsor
+    subject: "Planning how to use your remaining hours"
+  alert:delivery_slipping:
+    to: Project sponsor
+    subject: "A revised plan for your milestones"
+    proof: false
+    attach: The revised milestone plan
+  alert:delivery_lead_change:
+    to: Project sponsor
+    subject: "Introducing your new delivery lead"
+
+  # Risk groups (used when no alert picked the play)
+  group:product_adoption:
+    to: Primary contact
+    subject: "Helping more of your team get value"
+  group:relationship:
+    to: Your champion
+    subject: "A short review with your leadership"
+  group:support:
+    to: Technical lead
+    subject: "Fixing root causes, not just tickets"
+    proof: false
+    attach: The summary of recent support cases and their root causes
+  group:sentiment:
+    to: Primary contact
+    subject: "How are things going for your team?"
+  group:commercial:
+    to: Economic buyer
+    subject: "Options for your next term"
+  group:consumption:
+    to: Technical lead
+    subject: "Closing the gap on your commitment"
+  group:capacity:
+    to: Technical lead
+    subject: "Making the most of your reserved capacity"
+  group:installed_base:
+    to: IT or operations lead
+    subject: "A walkthrough of your installed equipment"
+  group:product_health:
+    to: IT or operations lead
+    subject: "A health check on your fleet"
+  group:service:
+    to: Technical lead
+    subject: "Improving your support experience"
+    proof: false
+    attach: The summary of recent cases and what support is improving
+  group:delivery:
+    to: Project sponsor
+    subject: "Resetting the delivery plan together"
+    proof: false
+  group:burn:
+    to: Primary contact
+    subject: "Putting your remaining commitment to work"
+  group:production:
+    to: Technical lead
+    subject: "Getting one more workflow into production"
+  group:experience:
+    to: Project sponsor
+    subject: "Your feedback on the engagement"

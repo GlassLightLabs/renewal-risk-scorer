@@ -42,6 +42,7 @@ jobs:
             renewal-risk expand --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/expansion" --events
             renewal-risk forecast --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/forecast" --events
             renewal-risk reasons --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/reasons"
+            renewal-risk outreach --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/outreach"
           done
           renewal-risk zapier flows
           renewal-risk zapier sample --out demo_out/zapier_samples
@@ -57,3 +58,4 @@ jobs:
             demo_out/*/expansion/
             demo_out/*/forecast/
             demo_out/*/reasons/
+            demo_out/*/outreach/

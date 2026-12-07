@@ -105,3 +105,14 @@ def test_churn_reasons_tab_renders() -> None:
     assert any(s.value == "Why open renewals are at risk" for s in at.subheader)
     assert any(m.value.startswith("**Expected or not, avoidable or not.**") for m in at.markdown)
     assert any(m.label == "ARR lost" for m in at.metric)
+
+
+def test_outreach_tab_drafts_emails_without_sending() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any("Nothing is sent from here" in c.value for c in at.caption), "expected the Outreach tab"
+    assert any(m.label == "Drafts flagged" and m.value == "0" for m in at.metric)
+    assert any("Before you send (internal, don't share)" in m.value for m in at.markdown)
+    at.multiselect(key="outreach_tiers").set_value(["low"]).run()
+    assert not at.exception, at.exception
