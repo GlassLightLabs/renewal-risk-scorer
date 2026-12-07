@@ -227,7 +227,9 @@ def test_commit_can_include_the_increase(scored, books, trained, tmp_path, forec
     f = tmp_path / "rules.yaml"
     f.write_text("amounts:\n  commit_includes_uplift: true\n")
     plan = plan_uplift(scored["saas"], books["saas"], model=trained["saas"][1])
-    fc = build_forecast(scored["saas"], books["saas"], uplift=plan, config=load_forecast_config(f))
+    fc = build_forecast(
+        scored["saas"], books["saas"], uplift=plan, model=trained["saas"][1], config=load_forecast_config(f)
+    )
     base = forecasts["saas"].summary["total"]
     t = fc.summary["total"]
     assert t["commit"] > base["commit"] and t["grr_commit"] == pytest.approx(base["grr_commit"])
@@ -425,3 +427,49 @@ def test_cli_forecast_rejects_bad_rules(books, tmp_path, capsys):
     bad.write_text("categories:\n  commit:\n    max_churn_probability: 2\n")
     assert main(["forecast", str(book_csv), "--forecast-config", str(bad), "--out", str(tmp_path / "o")]) == 2
     assert "Forecast rules" in capsys.readouterr().err
+
+
+def test_commit_is_net_of_expected_downsell(scored, books, trained, tmp_path, forecasts):
+    fc = forecasts["saas"]
+    acc, t = fc.accounts, fc.summary["total"]
+    commit = acc[acc["category"] == "commit"]
+    assert len(commit) and (commit["contraction_probability"] > 0).any()
+    depth = fc.summary["downsell_depth"]
+    want = float((commit["arr"] * (1 - commit["contraction_probability"] * depth)).sum())
+    assert t["commit_gross"] == pytest.approx(want, rel=1e-3)
+    assert t["commit_gross"] < t["commit_arr"]
+    # The commit floor never sits above what the model expects those renewals to bring before churn.
+    assert t["commit_gross"] >= t["commit_expected"]
+    md = forecast_markdown(fc)
+    assert "of expected downsell" in md and "to slip to churn (" in md
+
+    f = tmp_path / "rules.yaml"
+    f.write_text("amounts:\n  commit_net_of_downsell: false\n")
+    plan = plan_uplift(scored["saas"], books["saas"], model=trained["saas"][1])
+    full = build_forecast(
+        scored["saas"], books["saas"], uplift=plan, model=trained["saas"][1], config=load_forecast_config(f)
+    )
+    assert full.summary["total"]["commit_gross"] == pytest.approx(t["commit_arr"])
+    assert full.summary["rules"]["commit_net_of_downsell"] is False
+
+
+def test_best_case_expansion_counts_at_its_likelihood(scored, books, trained, tmp_path):
+    p = "ai_usage"
+    plan = plan_uplift(scored[p], books[p], model=trained[p][1])
+    exp = pd.DataFrame(
+        {
+            "account_id": scored[p].accounts["account_id"].head(40),
+            "expansion_arr": 10_000.0,
+            "expansion_probability": 0.25,
+        }
+    )
+    weighted = build_forecast(scored[p], books[p], uplift=plan, model=trained[p][1], expansion=exp)
+    f = tmp_path / "rules.yaml"
+    f.write_text("amounts:\n  best_case_expansion_at_likelihood: false\n")
+    full = build_forecast(
+        scored[p], books[p], uplift=plan, model=trained[p][1], expansion=exp, config=load_forecast_config(f)
+    )
+    tw, tf = weighted.summary["total"], full.summary["total"]
+    assert tw["best_case"] < tf["best_case"]
+    assert tw["best_case"] >= tw["most_likely_net"]
+    assert tw["best_case_gross"] == pytest.approx(tf["best_case_gross"])

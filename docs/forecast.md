@@ -25,25 +25,25 @@ From the saas demo (600 synthetic renewals, as of December 1, 2026):
 
 ```
 Next 365 days: 600 renewals, $99.51M up for renewal.
-Commit $65.50M (65.8% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.2% with price increases.
-Best case GRR 97.9%, NRR 100.7%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
+Commit $62.94M (63.2% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 92.7% with price increases.
+Best case GRR 97.9%, NRR 101.2%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
 Rep calls: 110 renewals ($24.10M) called higher than the model, 6 of them commit the model has at risk.
 ```
 
 With `--with-expansion`, the expansion finder's pipeline joins most likely and best case. GRR doesn't move; NRR does:
 
 ```
-Commit $65.50M (65.8% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 95.1% with price increases and expansion.
-Best case GRR 97.9%, NRR 106.5%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
+Commit $62.94M (63.2% of the ARR up for renewal). Most likely GRR 89.6%, P10 87.2% to P90 91.9%; NRR 95.5% with price increases and expansion.
+Best case GRR 97.9%, NRR 104.1%. At risk: 67 renewals, $4.47M ARR, $2.08M expected loss.
 ```
 
 ## The three lines
 
 | Line | What it counts | What it's for |
 |---|---|---|
-| **Commit** | The ARR of commit renewals, at today's price | The number the team signs up to. If nothing else renews, this does. |
+| **Commit** | The ARR of commit renewals, at today's price, less each one's expected downsell (downsell odds × typical depth) | The number the team signs up to. If nothing else renews, this does. |
 | **Most likely** | Every renewal, weighted by its odds: ARR × (1 − churn odds) × (1 − downsell odds × typical downsell depth). Adds the uplift planner's recommended increase and any expansion, weighted the same way | The number to plan on. A simulation of 5,000 quarters gives its P10 to P90 range. |
-| **Best case** | Every commit and best-case renewal in full, with the recommended increase and any expansion. At-risk renewals count at their most likely value | The upside if the deals the team is working on close. Best case is never below most likely. |
+| **Best case** | Every commit and best-case renewal in full, with the recommended increase and any expansion at its likelihood. At-risk renewals count at their most likely value | The upside if the deals the team is working on close. Best case is never below most likely. |
 
 **At risk** is the renewals the model expects to lose real money on, with their expected loss. The typical downsell depth is the one the model learned from your history (25% when there's no model).
 
@@ -83,7 +83,7 @@ A high-severity alert, such as a competitor evaluation, a champion who left or t
 
 All of these are judgment calls, not published standards. Set them to how your team calls its forecast.
 
-1. **The commit bar is strict.** 10% churn odds, no high-severity alert, and the low or watch tier. That makes commit a floor. In the saas demo it covers 66% of the ARR up for renewal, and the model still expects 6.1% of it to slip. In the ai_usage demo, high-severity alerts (bill shock, under-burn, a stalled pilot) hold commit to 39%. A team that commits more aggressively would raise `max_churn_probability` to 0.15 or let high alerts into commit.
+1. **The commit bar is strict.** 10% churn odds, no high-severity alert, and the low or watch tier. That makes commit a floor. In the saas demo it covers 63% of the ARR up for renewal, and the model still expects 2.3% of it to slip to churn. In the ai_usage demo, high-severity alerts (bill shock, under-burn, a stalled pilot) hold commit to 37%. A team that commits more aggressively would raise `max_churn_probability` to 0.15 or let high alerts into commit.
 2. **High alerts go to best case, not at risk** (see above).
 3. **The at-risk line is 25% churn odds.**
 4. **Commit leaves out price increases.** Most teams commit the renewal and treat the increase as upside. Set `amounts.commit_includes_uplift: true` if yours commits both.
@@ -91,6 +91,8 @@ All of these are judgment calls, not published standards. Set them to how your t
 6. **The fiscal year starts in January.**
 7. **Expansion counts in most likely only when it comes with odds** (see below).
 8. **A high tier given only for size doesn't block commit** (`categories.commit.size_lift_blocks`).
+9. **Commit is net of expected downsell.** A commit renewal can still renew smaller, so each one counts at its ARR less its downsell odds times the typical downsell depth (about 27% in the demos). In the saas demo that takes $2.56M off $65.50M of commit ARR. Set `amounts.commit_net_of_downsell: false` to commit full contracts.
+10. **Best case counts expansion at its likelihood.** "Every renewal closes" is a fair upside; "every expansion opportunity closes too" is not. An opportunity at 40% adds 40% of its ARR to best case. Expansion given without odds still counts in full, since best case is the only line it reaches. Set `amounts.best_case_expansion_at_likelihood: false` to count all of it.
 
 To change any of them, write a YAML file with just the keys you want and pass `--forecast-config my_rules.yaml`:
 
@@ -123,7 +125,7 @@ Expansion is optional. There are three ways in:
 | `expansion_arr` | yes | Expected added ARR at renewal |
 | `probability` | no | Odds it closes, 0 to 1 (a value over 1 is read as a percentage) |
 
-Expansion counts in best case in full. It counts in most likely only when it comes with a probability, weighted by that probability and by the odds the account renews at all. The forecast won't weight upsell it has no odds for. Rows for the same account are added up, and their odds combine as a dollar-weighted average.
+Expansion counts in best case at its likelihood, or in full when it comes without odds. It counts in most likely only when it comes with a probability, weighted by that probability and by the odds the account renews at all. The forecast won't weight upsell it has no odds for. Rows for the same account are added up, and their odds combine as a dollar-weighted average.
 
 Expansion counts in the quarter the account renews, whether the finder says to quote it with the renewal or as a mid-term add-on co-termed to the renewal date. Accounts that renew after the window aren't counted.
 
