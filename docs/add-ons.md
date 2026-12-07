@@ -1,12 +1,16 @@
 # Data add-ons
 
-Add-ons pull signals from tools other than your CRM export into the book before it is scored. Five are built in: Zendesk, Jira, HubSpot, ChurnZero and Pendo. Each add-on is read-only, runs only when you turn it on, and can only add information: if it can't match an account, that account keeps what your export said.
+Add-ons pull signals from tools other than your CRM export into the book before it is scored. Nine are built in: Zendesk, Jira, five CRMs (HubSpot, Salesforce, Microsoft Dynamics 365 Sales, Zoho CRM and Pipedrive), ChurnZero and Pendo. Each add-on is read-only, runs only when you turn it on, and can only add information: if it can't match an account, that account keeps what your export said.
 
 | Add-on | How it reads | Signals it fills |
 |---|---|---|
 | [Zendesk](#zendesk) | API (admin token) | `tickets_90d`, `tickets_90d_prior`, `p1_tickets_90d`, `csat`, `ticket_reopen_rate_pct`, `ticket_resolution_hours` |
 | [Jira](#jira) | Issue export (CSV) or API (API token) | `open_bugs`, `open_bug_age_days`, `escalations_90d` |
 | [HubSpot](#hubspot) | Companies and deals exports (CSV) or API (private app token) | `days_since_last_meeting`, `price_increase_pct`, `competitor_eval`, `discount_pct` |
+| [Salesforce](#salesforce) | Accounts and opportunities reports (CSV) or REST API (access token) | `days_since_last_meeting`, `price_increase_pct`, `competitor_eval`, `discount_pct` |
+| [Dynamics 365 Sales](#dynamics-365-sales) | Accounts, opportunities and activities views (CSV) or Dataverse Web API (access token) | `days_since_last_meeting`, `price_increase_pct`, `competitor_eval`, `discount_pct` |
+| [Zoho CRM](#zoho-crm) | Accounts and deals exports (CSV) or REST API (OAuth token) | `days_since_last_meeting`, `price_increase_pct`, `competitor_eval`, `discount_pct` |
+| [Pipedrive](#pipedrive) | Organizations and deals exports (CSV) or API v2 (API token) | `days_since_last_meeting`, `price_increase_pct`, `competitor_eval`, `discount_pct` |
 | [ChurnZero](#churnzero) | Account export (CSV) | `active_users`, `active_users_prior`, `days_since_last_login`, `nps`, `csm_sentiment`, `exec_sponsor`, `champion_change_90d` |
 | [Pendo](#pendo) | Account report (CSV) | `active_users`, `active_users_prior`, `days_since_last_login`, `feature_adoption_pct`, `nps` |
 
@@ -111,7 +115,7 @@ The merge records, for each account, which add-on wrote each field. A value no a
 
 ## Working from CSV exports
 
-Jira, HubSpot, ChurnZero and Pendo can each read the CSV their tool exports, which is often quicker than getting an API token approved. What they have in common:
+Jira, the five CRM add-ons, ChurnZero and Pendo can each read the CSV their tool exports, which is often quicker than getting an API token approved. What they have in common:
 
 - **Columns are found by name.** Each add-on knows the headers its tool uses ("Last Contacted", "Number of Active Visitors"...) and common variants. Case and punctuation don't matter. Columns it doesn't need are ignored. If a required column is missing, the message names it and lists the columns it did find.
 - **Rows are matched to accounts** by an account ID column first, then by company name, the same way Zendesk organizations are. Set `match_on` to `id` or `name` to use only one. If your ID lives in an unusual column, name it with `account_id_column`. Two records or accounts with the same name are never guessed.
@@ -172,6 +176,92 @@ sources:
 | `discount_pct` | The discount property on the most recent won deal (0.25 and 25 both read as 25%) |
 
 A renewal deal is one whose name, pipeline or type contains the renewal keyword, or whose type is Existing Business. A renewal quoted below current ARR comes out negative: that's a downsell already in the forecast. Deals reach accounts through their company (by HubSpot company ID, or by company name when there is no ID).
+
+### The other CRM add-ons
+
+Salesforce, Dynamics 365 Sales, Zoho CRM and Pipedrive fill the same four signals as HubSpot, with the same logic, so a book scores the same way whichever CRM your team uses:
+
+| Signal | Meaning |
+|---|---|
+| `days_since_last_meeting` | Days since the customer was last contacted: the CRM's last activity date on the account, or the most recent completed activity |
+| `price_increase_pct` | The open renewal opportunity closing soonest, versus the account's current ARR, as a percent change |
+| `competitor_eval` | 1 when the competitor field you name is filled in on the account or its open renewal; 0 when that field exists but is blank |
+| `discount_pct` | The discount field on the most recent won opportunity (0.25 and 25 both read as 25%) |
+
+An opportunity counts as a renewal when its name, type, pipeline or stage contains `renewal_keyword` (`renewal` by default), or, in Zoho and HubSpot, when its type is Existing Business. Opportunities reach accounts through the CRM's own account ID, or by account name when there is none. Records are matched to the book by the field you name in `account_id_column`, then by name. Each one reads exports with no token at all, or its vendor's documented API with a token you supply. Tokens go only in a request header, are never written to output, and each add-on only talks to its vendor's own hosts. Sample exports for all four are in `examples/crm/`, wired up in `examples/sources.crm.yaml`.
+
+These four are **off in the built-in demo**, so the demo keeps showing HubSpot and its numbers don't change. Turn one on in the app or in your settings file, or set `simulate: true` to try it on fake data.
+
+### Salesforce
+
+**Two ways in.** An Accounts report with the Last Activity column, plus an Opportunities report with Account ID, Amount, Close Date, Stage and Type, each exported as CSV. Or the REST API with your My Domain URL (`https://yourcompany.my.salesforce.com`) and an access token from a connected app or `sf org display`. The API runs SOQL queries for accounts and for opportunities that are open or closed in the last two years, and follows Salesforce's paging.
+
+```yaml
+sources:
+  salesforce:
+    accounts_file: exports/sf_accounts.csv          # or: instance_url, access_token: ${SALESFORCE_TOKEN}
+    opportunities_file: exports/sf_opportunities.csv
+    api_version: v64.0
+    account_id_column: ""                           # blank uses the Salesforce Account ID itself
+    competitor_field: Competitor__c                 # an API name for the API, a column header for exports
+    discount_field: Discount__c
+    renewal_keyword: renewal
+```
+
+Last contact is Salesforce's Last Activity date, the most recent logged event or completed task. 15-character IDs from reports match 18-character IDs in your book. Through the API, the competitor is read from the opportunity, since accounts have no standard competitor field.
+
+### Dynamics 365 Sales
+
+**Two ways in.** The Accounts, Opportunities and (optional) Activities views, each with Export to Excel and saved as CSV, keeping the hidden "(Do Not Modify)" ID columns. Or the Dataverse Web API with your environment URL (`https://yourorg.crm.dynamics.com`) and an access token from a Microsoft Entra ID app registration with read access.
+
+```yaml
+sources:
+  dynamics:
+    accounts_file: exports/d365_accounts.csv         # or: environment_url, access_token: ${DYNAMICS_TOKEN}
+    opportunities_file: exports/d365_opportunities.csv
+    activities_file: exports/d365_activities.csv     # optional, needed for last contact
+    account_id_column: Account Number                # accountnumber for the API
+    competitor_field: ""                             # a custom column, if you track one
+    discount_field: ""                               # blank uses the standard Opportunity Discount (%)
+    renewal_keyword: renewal
+```
+
+Dynamics keeps no last-contacted date on the account, so last contact comes from completed activities (calls, meetings, emails, tasks) on the account or on one of its opportunities. Without activities that signal stays blank. The API reads activities completed in the last year.
+
+### Zoho CRM
+
+**Two ways in.** Accounts and Deals module exports (Setup, Data Administration, Export) as CSV. Or the v8 REST API with an OAuth access token that has `ZohoCRM.modules.READ`, and the API domain of your data center (`www.zohoapis.com`, `.eu`, `.in`, `.com.au` and so on).
+
+```yaml
+sources:
+  zoho:
+    accounts_file: exports/zoho_accounts.csv         # or: access_token: ${ZOHO_TOKEN}, api_domain
+    deals_file: exports/zoho_deals.csv
+    account_id_column: Account Number                # Account_Number for the API
+    last_contacted_field: ""                         # blank uses Last Activity Time
+    competitor_field: Competitor
+    discount_field: Discount
+    renewal_keyword: renewal
+```
+
+Zoho's Last Activity Time also moves when someone edits the record, so it can make a customer look more recently contacted than they were. If your team keeps its own "last contacted" field, name it in `last_contacted_field`.
+
+### Pipedrive
+
+**Two ways in.** Organizations and Deals list exports as CSV. Or API v2 with a personal API token (Settings, Personal preferences, API).
+
+```yaml
+sources:
+  pipedrive:
+    organizations_file: exports/pd_organizations.csv  # or: api_token: ${PIPEDRIVE_TOKEN}
+    deals_file: exports/pd_deals.csv
+    account_id_column: Organization - Account ID      # for the API, the field's 40-character key
+    competitor_field: Deal - Competitor
+    discount_field: Deal - Discount
+    renewal_keyword: renewal                          # matches a deal title or a "Renewals" pipeline
+```
+
+In an export, last contact is the organization's Last activity date. Through the API it is the most recent activity marked done in the last year, since API v2 dropped the last-activity field. Custom fields in the API are named by their 40-character key, shown under Settings, Data fields.
 
 ## ChurnZero
 

@@ -100,6 +100,9 @@ class DataSource(ABC):
     fields: ClassVar[tuple[ConfigField, ...]] = ()
     provides: ClassVar[tuple[str, ...]] = ()
     supports_simulation: ClassVar[bool] = False
+    # Whether the demo (CLI and app) switches this add-on on, simulated. Add-ons that duplicate another's
+    # signals (a second CRM, say) set this False so the demo shows one coherent book.
+    in_demo: ClassVar[bool] = True
 
     def validate(self, config: dict[str, Any]) -> dict[str, Any]:
         """Fill defaults, coerce types and check required settings. Raises SourceError(kind="config")."""

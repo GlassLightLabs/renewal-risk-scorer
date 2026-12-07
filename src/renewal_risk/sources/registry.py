@@ -21,12 +21,26 @@ ENTRY_POINT_GROUP = "renewal_risk.sources"
 
 def _builtins() -> dict[str, type[DataSource]]:
     from .churnzero import ChurnZeroSource
+    from .dynamics import DynamicsSource
     from .hubspot import HubSpotSource
     from .jira import JiraSource
     from .pendo import PendoSource
+    from .pipedrive import PipedriveSource
+    from .salesforce import SalesforceSource
     from .zendesk import ZendeskSource
+    from .zoho import ZohoSource
 
-    built_in: list[type[DataSource]] = [ZendeskSource, JiraSource, HubSpotSource, ChurnZeroSource, PendoSource]
+    built_in: list[type[DataSource]] = [
+        ZendeskSource,
+        JiraSource,
+        HubSpotSource,
+        ChurnZeroSource,
+        PendoSource,
+        SalesforceSource,
+        DynamicsSource,
+        ZohoSource,
+        PipedriveSource,
+    ]
     return {cls.name: cls for cls in built_in}
 
 

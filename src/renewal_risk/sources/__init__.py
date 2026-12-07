@@ -1,4 +1,6 @@
-"""Data-source add-ons: pull signals from tools beyond the CRM export (Zendesk, Jira, HubSpot, ChurnZero, Pendo).
+"""Data-source add-ons: pull signals from tools beyond the CRM export.
+
+Built in: Zendesk, Jira, ChurnZero, Pendo, and the CRMs HubSpot, Salesforce, Dynamics 365, Zoho CRM and Pipedrive.
 
 See docs/add-ons.md for how to configure one and how to write your own.
 """
