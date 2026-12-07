@@ -56,7 +56,28 @@ GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
 
 ## What you get
 
-What the scorer returns:
+One book of open renewals goes in. Eight tools come out, all reading the same scored book, so the priority list, the forecast, the price plan and the expansion pipeline never disagree about an account.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img alt="How it fits together: your renewal export, past renewals, support, product and CRM add-ons and notes feed a health scorecard and calibrated churn and downsell models; the scored book drives the priority list, account briefs and QBRs, price uplift, expansion, the renewal forecast and churn reasons, delivered through the Streamlit app, the CLI and webhooks." src="docs/images/architecture-light.png">
+</picture>
+
+| Tool | The question it answers | Command | App tab |
+|---|---|---|---|
+| **Risk scorer** | Which renewals am I about to lose, how much is at stake, and why? | `renewal-risk score` | Priority list, Account detail, Portfolio |
+| **Plays and worklists** | What does each CSM do this week, in what order? | `renewal-risk score` (writes `worklists.md`) | Priority list |
+| **Account briefs and QBRs** | What do I say on the next call, and what goes in the QBR deck? | `renewal-risk qbr` | Account detail |
+| **Renewal forecast** | What will we renew this quarter: commit, most likely, best case, GRR and NRR? | `renewal-risk forecast` | Forecast |
+| **Price uplift planner** | What increase can each renewal carry, and what does it add? | `renewal-risk uplift` | Price uplift |
+| **Expansion finder** | Who is ready to grow, by how much, and when do we propose it? | `renewal-risk expand` | Expansion |
+| **Churn-reason analyzer** | Why did customers leave last year, in dollars, and what fixes it? | `renewal-risk reasons` | Churn reasons |
+| **Accuracy check** | Does it beat the health score we use today, on renewals it never saw? | `renewal-risk evaluate` | Model quality |
+
+Every tool runs on synthetic data with `--demo`, and on your own book with a CSV. Data comes from a CRM or CS platform export plus [nine optional add-ons](#data-add-ons), and results go out as CSV, JSON, Markdown, an HTML deck, or [webhook events for Zapier](#zapier-flows).
+
+<details>
+<summary><b>Everything each piece does</b></summary>
 
 - a **health scorecard** CS teams can read and tune (Gainsight-style weighted measures and groups),
 - a **calibrated churn and downsell model** trained on your renewal history, with plain-English reason codes for every account,
@@ -71,6 +92,8 @@ What the scorer returns:
 - an **expansion finder**: accounts ready for seat growth, a true-up, a bigger commit, more hours, more coverage or the next edition, read from seat use, usage and consumption trends, adoption and health, ranked by expected expansion dollars with the reason, the play and when to propose it. Accounts the risk scorer rates critical or high on their odds are held back as "fix first", and watch-tier accounts carry a caveat, so the pipeline never leans on an account that may not renew,
 - a **churn-reason analyzer**: reads cancellation notes, call notes, tickets and survey comments, gives each a root cause from a ten-cause taxonomy, and puts dollars on each cause for last year's lost renewals and this year's open risk, with the play for each account and the program-level fix for each cause. Keyword rules run free; Claude reads the notes when you ask, and every Claude label is checked against the note it came from,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot**, **Salesforce**, **Dynamics 365 Sales**, **Zoho CRM** and **Pipedrive** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
+
+</details>
 
 ## Why another churn tool
 
@@ -162,6 +185,11 @@ Best case GRR 97.9%, NRR 101.2%. At risk: 67 renewals, $4.47M ARR, $2.08M expect
 Rep calls: 110 renewals ($24.10M) called higher than the model, 6 of them commit the model has at risk.
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/forecast-dark.png">
+  <img alt="Renewal forecast by quarter for the synthetic SaaS book: commit, most likely with its P10 to P90 range, and best case for each quarter from Q4 2026 to Q4 2027." src="docs/images/forecast-light.png">
+</picture>
+
 The commit bar is strict by default and commit counts each renewal net of its expected downsell, so commit reads as a floor. With `--with-expansion` (on by default in the app), the expansion finder's pipeline joins most likely and NRR: 95.5% in the same demo. [docs/forecast.md](docs/forecast.md) explains every rule, the defaults most teams change, and the expansion inputs.
 
 ## Price uplift
@@ -227,6 +255,11 @@ Last 12 months: $34.00M ARR lost across 404 churned or contracted renewals. Top 
 Unflagged losses: $14.38M of controllable lost ARR came from 261 accounts the scorecard didn't rate critical or high; 183 of them, $12.06M, were on watch.
 Open renewals: $14.16M expected loss across 359 accounts above the low tier. Biggest cause: value not realized, $2.99M (21%).
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/churn-reasons-dark.png">
+  <img alt="Lost ARR by root cause for the synthetic AI-products book: value not realized $7.1M, price or budget $6.0M, lost champion $4.9M, and eight smaller causes; 83% controllable." src="docs/images/churn-reasons-light.png">
+</picture>
 
 Claude only labels notes: it never sees ARR and never computes a number. A Claude label is kept only if its cause is in the taxonomy and its evidence is copied word for word from the note; anything else falls back to the keyword rules. On the synthetic notes the rules find the intended cause on 66% of notes that state one and name a wrong cause on 1%, and recover the planted root cause for 84% of accounts. [docs/churn-reasons.md](docs/churn-reasons.md) cites where the taxonomy comes from, marks which parts are design choices, and gives the cost of a Claude run.
 
@@ -299,6 +332,11 @@ The model adds the most where interactions matter (hardware fleets, AI burn) and
 
 **Why these numbers are high, and what to expect on yours.** The synthetic generator draws each outcome from the same kinds of signals the model reads, plus noise and random shocks. Real books also churn for reasons no export records, such as a reorganization, a new CFO or a budget freeze, so expect noticeably lower accuracy on your own history. Judge it the way the backtest below does: against the health score you use today, on renewals the model never saw.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accuracy-dark.png">
+  <img alt="Held-out backtest on synthetic AI-products history: working the top 20% of accounts in the scorer's dollar order catches 92% of churned ARR against 86% for the scorecard alone, and predicted churn odds match actual churn in each fifth of accounts." src="docs/images/accuracy-light.png">
+</picture>
+
 **Backtest.** Cross-validation can flatter a model, so `renewal-risk evaluate` also trains on the earlier 75% of renewals and scores the later 25% it never saw, the way it would be used. It reports ranking against the scorecard alone, calibration, churn by health band, whether flagged watermelons really churned more than other green accounts, and whether actual GRR landed inside the forecast range. The full synthetic report, including where it falls short (one profile's GRR landed outside its range, and no profile flags enough watermelons to judge them on a 1,000-renewal test set), is in [docs/evaluation.md](docs/evaluation.md). Run it on your own history:
 
 ```bash
@@ -360,7 +398,8 @@ src/renewal_risk/
                  Zendesk, Jira, ChurnZero, Pendo, and a shared CRM core for HubSpot,
                  Salesforce, Dynamics 365, Zoho CRM and Pipedrive
 app/streamlit_app.py
-scripts/         build_zapier_kit.py, which rebuilds the Zapier sample events and JSON Schemas
+scripts/         build_zapier_kit.py (Zapier sample events and JSON Schemas), make_readme_figures.py (README charts)
+docs/images/     the README figures, light and dark
 tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, expansion plans, churn reasons, webhook events, CLI and app smoke tests
 ```
 
@@ -374,6 +413,8 @@ The app runs on [Streamlit Community Cloud](https://streamlit.io/cloud) with no 
 pip install -e ".[app,claude,dev]"
 ruff check . && ruff format --check . && mypy src && pytest
 ```
+
+The README figures are drawn from the synthetic demos and the backtest, so every number on them traces to a command. Rebuild them with `pip install -e ".[figures]"` and `python scripts/make_readme_figures.py`.
 
 CI runs lint, type checks, tests and the end-to-end demo for every profile on Python 3.10, 3.12 and 3.13.
 
