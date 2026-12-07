@@ -1,0 +1,46 @@
+# Weekly renewal events to Zapier, from GitHub Actions.
+#
+# Copy this file into .github/workflows/ of a PRIVATE repository that holds your book and model
+# (customer data does not belong in a public repo), then add a repository secret named
+# RENEWAL_RISK_WEBHOOK_URL with your Zapier Catch Hook URL. Optionally add RENEWAL_RISK_WEBHOOK_TOKEN
+# and require it with a Filter step in the Zap. See docs/zapier.md in renewal-risk-scorer.
+#
+# Last week's scored_accounts.csv is kept in the Actions cache, so risk.escalated and the
+# only-new renewal.needs_plan events work from the second run on.
+
+name: Weekly renewal events
+
+on:
+  schedule:
+    - cron: "0 13 * * 1" # Mondays 13:00 UTC (7:00 in US Central winter time)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  events:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install renewal-risk-scorer
+        run: pip install "renewal-risk-scorer @ git+https://github.com/GlassLightLabs/renewal-risk-scorer"
+      - name: Restore last week's scores
+        uses: actions/cache@v4
+        with:
+          path: last
+          key: renewal-scores-${{ github.run_id }}
+          restore-keys: renewal-scores-
+      - name: Score and send events
+        env:
+          RENEWAL_RISK_WEBHOOK_URL: ${{ secrets.RENEWAL_RISK_WEBHOOK_URL }}
+          RENEWAL_RISK_WEBHOOK_TOKEN: ${{ secrets.RENEWAL_RISK_WEBHOOK_TOKEN }}
+        run: |
+          PREVIOUS=""
+          if [ -f last/scored_accounts.csv ]; then PREVIOUS="--previous last/scored_accounts.csv"; fi
+          renewal-risk score data/book.csv --model data/model.json $PREVIOUS --notify --out this_week
+          renewal-risk forecast data/book.csv --model data/model.json --notify --out this_week/forecast
+          rm -rf last && mv this_week last

@@ -228,6 +228,20 @@ Open renewals: $14.16M expected loss across 359 accounts above the low tier. Big
 
 Claude only labels notes: it never sees ARR and never computes a number. A Claude label is kept only if its cause is in the taxonomy and its evidence is copied word for word from the note; anything else falls back to the keyword rules. On the synthetic notes the rules find the intended cause on 66% of notes that state one and name a wrong cause on 1%, and recover the planted root cause for 84% of accounts. [docs/churn-reasons.md](docs/churn-reasons.md) cites where the taxonomy comes from, marks which parts are design choices, and gives the cost of a Claude run.
 
+## Zapier flows
+
+```bash
+renewal-risk demo --events                       # demo_out/events.jsonl: what a run would send, nothing sent
+renewal-risk zapier flows                        # the five ready-made flows
+export RENEWAL_RISK_WEBHOOK_URL='https://hooks.zapier.com/hooks/catch/...'   # your Catch Hook, kept out of files
+renewal-risk zapier send-sample --event renewal.needs_plan                    # teach the Zap the fields
+renewal-risk score book.csv --model model.json --previous last/scored_accounts.csv --notify
+```
+
+Each run can post events to a Zapier Catch Hook: **risk.escalated** when an account moves up into critical or high or picks up new alerts, **renewal.needs_plan** when a renewal enters the 90-day window above the low tier, **worklist.digest** with each CSM's accounts for the next 30 days, **risk.summary** and **forecast.summary** for a Monday brief, and **expansion.ready** for each expansion target that passed the risk gate. Events are flat JSON with ready-made text (`message`, `crm_task_subject`, `crm_task_body`, `crm_deal_*`), so a Zap maps fields straight into Slack, email or the CRM with no Formatter or code steps. A stable `event_id` lets a Zap skip repeats, sample events are marked `test` so a Filter keeps them out of the CRM, the URL is never printed, and a run sends at most 100 events, retrying Zapier's rate limits with backoff.
+
+Five flows come ready to build, with the steps for Salesforce, HubSpot, Dynamics 365, Zoho CRM and Pipedrive: a risk escalation alert, a CRM task for each renewal that needs a plan, expansion targets to CRM deals, a Monday renewal brief and a weekly worklist email per CSM. [docs/zapier.md](docs/zapier.md) walks through each one and the weekly schedule, and marks what comes from Zapier's docs and what is a setting. Webhooks by Zapier needs a paid Zapier plan; the events work with any webhook tool.
+
 ## Data add-ons
 
 A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The demo, in the app and from `renewal-risk demo`, runs simulated versions of five of them (Zendesk, Jira, HubSpot, ChurnZero, Pendo), so you can see them without any account (`--no-add-ons` turns them off). The other CRM add-ons have a simulated mode too. On the command line:
@@ -322,6 +336,8 @@ src/renewal_risk/
   playbook.py    picks and sizes a play for every account; loads and checks playbooks
   playbooks/     the built-in playbook (YAML)
   worklists.py   one worklist per CSM: accounts to act on next, with plays and next steps
+  webhooks.py    events for Zapier and other webhook tools: build, write, send with retries
+  zapier/        flows (YAML), JSON Schemas and sample payloads for each event
   narrate.py     Claude account briefs with rules fallback
   qbr.py         QBR deck (HTML and Markdown) and internal prep sheet per account
   qbr_templates/ customer-facing wording, internal-only fields and prep questions (YAML)
@@ -340,7 +356,7 @@ src/renewal_risk/
                  Zendesk, Jira, ChurnZero, Pendo, and a shared CRM core for HubSpot,
                  Salesforce, Dynamics 365, Zoho CRM and Pipedrive
 app/streamlit_app.py
-tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, expansion plans, churn reasons, CLI and app smoke tests
+tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, uplift plans, expansion plans, churn reasons, webhook events, CLI and app smoke tests
 ```
 
 ## Host the demo
@@ -365,6 +381,7 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - The uplift rules are documented judgment, not a published standard: no source sets per-account increases by risk. Set them to your pricing policy.
 - The expansion likelihoods, sizing and risk gate are judgment too. Check them against your own expansion win rates before you forecast with them.
 - The churn-reason taxonomy and keyword patterns are a design choice, tuned on synthetic notes that are cleaner than real ones. Expect the rules to leave more of your notes unclear; Claude's accuracy hasn't been measured on this repo yet.
+- The Zapier events are checked against Zapier's documented webhook behavior and the shipped schemas, not against a live Zap. Check the Zap's history after the first real run.
 
 ## About
 
