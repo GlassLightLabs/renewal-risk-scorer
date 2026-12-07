@@ -139,10 +139,10 @@ def _secret_defaults(name: str) -> dict[str, str]:
         return {}
 
 
-def addon_settings(src: DataSource, demo: bool) -> dict[str, object] | None:
+def addon_settings(src: DataSource, demo: bool, on: bool | None = None) -> dict[str, object] | None:
     """Draw one add-on's settings from its declared fields. Returns its config, or None when it is off."""
     name = src.name
-    if not st.checkbox(f"Use {src.label}", value=demo, key=f"{name}_on", help=src.description):
+    if not st.checkbox(f"Use {src.label}", value=demo if on is None else on, key=f"{name}_on", help=src.description):
         return None
     if src.supports_simulation and st.toggle(
         "Simulated demo data", value=demo, key=f"{name}_sim", help="No account or credentials needed."
@@ -184,7 +184,8 @@ def addons_panel(demo: bool) -> dict[str, dict[str, object]]:
     with st.sidebar.expander("Data add-ons", expanded=False):
         st.caption("Pull signals from other tools into the book before scoring. Read-only.")
         for name, cls in sorted(sources.items()):
-            cfg = addon_settings(cls(), demo)
+            # A demo opens with one CRM (HubSpot); the other CRMs are there to switch on, simulated.
+            cfg = addon_settings(cls(), demo, on=demo and getattr(cls, "in_demo", True))
             if cfg is not None:
                 chosen[name] = cfg
         for p in problems:

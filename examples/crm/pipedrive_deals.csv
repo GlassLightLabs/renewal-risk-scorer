@@ -1,0 +1,292 @@
+Deal - ID,Deal - Title,Deal - Organization,Deal - Organization ID,Deal - Value,Deal - Expected close date,Deal - Deal closed on,Deal - Status,Deal - Pipeline,Deal - Stage,Deal - Competitor,Deal - Discount
+5000,Brightwater Clinics - New business,Brightwater Clinics,1001,243000.00,2026-01-10,2026-01-10 00:00:00,Won,New business,Contract signed,,0
+5001,Quarry Lane Software - New business,Quarry Lane Software,1002,38400.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,10
+5002,Ironleaf Manufacturing - New business,Ironleaf Manufacturing,1003,910000.00,2026-09-27,2026-09-27 00:00:00,Won,New business,Contract signed,,15
+5003,Copperline Media - New business,Copperline Media,1004,186000.00,2026-04-30,2026-04-30 00:00:00,Won,New business,Contract signed,,15
+5004,Copperline Media - Renewal,Copperline Media,1004,195300.00,2027-05-01,,Open,Renewals,Negotiations started,,
+5005,Foxglove Logistics - New business,Foxglove Logistics,1005,12100.00,2026-01-20,2026-01-20 00:00:00,Won,New business,Contract signed,,0
+5006,Foxglove Logistics - Renewal,Foxglove Logistics,1005,12947.00,2027-01-21,,Open,Renewals,Proposal made,,
+5007,Meridian Properties - New business,Meridian Properties,1006,164700.00,2026-08-08,2026-08-08 00:00:00,Won,New business,Contract signed,,20
+5008,Maple Bay Health - New business,Maple Bay Health,1007,44400.00,2025-12-05,2025-12-05 00:00:00,Won,New business,Contract signed,,0
+5009,Maple Bay Health - Renewal,Maple Bay Health,1007,44400.00,2026-12-06,,Open,Renewals,Qualified,,
+5010,Fairhaven Credit Union - New business,Fairhaven Credit Union,1008,32100.00,2025-12-24,2025-12-24 00:00:00,Won,New business,Contract signed,,5
+5011,Fairhaven Credit Union - Renewal,Fairhaven Credit Union,1008,32100.00,2026-12-25,,Open,Renewals,Qualified,,
+5012,Hawthorn Clinics - New business,Hawthorn Clinics,1009,10300.00,2026-07-26,2026-07-26 00:00:00,Won,New business,Contract signed,,15
+5013,Hawthorn Clinics - Renewal,Hawthorn Clinics,1009,10815.00,2027-07-27,,Open,Renewals,Proposal made,,
+5014,Ironleaf Energy - New business,Ironleaf Energy,1010,185800.00,2026-07-04,2026-07-04 00:00:00,Won,New business,Contract signed,,20
+5015,Ironleaf Energy - Renewal,Ironleaf Energy,1010,195090.00,2027-07-05,,Open,Renewals,Proposal made,,
+5016,Northgate Credit Union - New business,Northgate Credit Union,1011,16700.00,2026-07-01,2026-07-01 00:00:00,Won,New business,Contract signed,,5
+5017,Meridian Logistics - New business,Meridian Logistics,1012,9800.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,0
+5018,Ironleaf Transit - New business,Ironleaf Transit,1013,702800.00,2026-07-31,2026-07-31 00:00:00,Won,New business,Contract signed,,10
+5019,Hawthorn Schools - New business,Hawthorn Schools,1014,34900.00,2026-01-12,2026-01-12 00:00:00,Won,New business,Contract signed,,15
+5020,Hawthorn Schools - Renewal,Hawthorn Schools,1014,34900.00,2027-01-13,,Open,Renewals,Negotiations started,,
+5021,Bluefin Dental Group - New business,Bluefin Dental Group,1015,8000.00,2026-10-02,2026-10-02 00:00:00,Won,New business,Contract signed,,10
+5022,Millbrook Biotech - New business,Millbrook Biotech,1016,90000.00,2026-03-30,2026-03-30 00:00:00,Won,New business,Contract signed,,10
+5023,Millbrook Biotech - Renewal,Millbrook Biotech,1016,94500.00,2027-03-31,,Open,Renewals,Negotiations started,,
+5024,Windward Builders - New business,Windward Builders,1017,88000.00,2026-06-11,2026-06-11 00:00:00,Won,New business,Contract signed,,15
+5025,Windward Builders - Renewal,Windward Builders,1017,94160.00,2027-06-12,,Open,Renewals,Proposal made,,
+5026,Pinecrest Labs - New business,Pinecrest Labs,1018,12300.00,2026-10-17,2026-10-17 00:00:00,Won,New business,Contract signed,,5
+5027,Sandstone Health - New business,Sandstone Health,1019,23200.00,2026-04-03,2026-04-03 00:00:00,Won,New business,Contract signed,,15
+5028,Sandstone Health - Renewal,Sandstone Health,1019,23200.00,2027-04-04,,Open,Renewals,Proposal made,,
+5029,Windward Retail - New business,Windward Retail,1020,198900.00,2026-03-07,2026-03-07 00:00:00,Won,New business,Contract signed,,0
+5030,Windward Retail - Renewal,Windward Retail,1020,198900.00,2027-03-08,,Open,Renewals,Qualified,,
+5031,Birch Clinics - New business,Birch Clinics,1021,218600.00,2026-02-16,2026-02-16 00:00:00,Won,New business,Contract signed,,0
+5032,Birch Clinics - Renewal,Birch Clinics,1021,225158.00,2027-02-17,,Open,Renewals,Proposal made,,
+5033,Evergreen Energy - New business,Evergreen Energy,1022,78400.00,2026-04-22,2026-04-22 00:00:00,Won,New business,Contract signed,,5
+5034,Evergreen Energy - Renewal,Evergreen Energy,1022,82320.00,2027-04-23,,Open,Renewals,Qualified,,
+5035,Tidewater Robotics - New business,Tidewater Robotics,1023,1452200.00,2026-05-31,2026-05-31 00:00:00,Won,New business,Contract signed,,0
+5036,Tidewater Robotics - Renewal,Tidewater Robotics,1023,1452200.00,2027-06-01,,Open,Renewals,Qualified,,
+5037,Sandstone Medical - New business,Sandstone Medical,1024,79300.00,2026-04-01,2026-04-01 00:00:00,Won,New business,Contract signed,,15
+5038,Sandstone Medical - Renewal,Sandstone Medical,1024,83265.00,2027-04-02,,Open,Renewals,Qualified,,
+5039,Brightwater Manufacturing - New business,Brightwater Manufacturing,1025,980600.00,2026-04-28,2026-04-28 00:00:00,Won,New business,Contract signed,,0
+5040,Brightwater Manufacturing - Renewal,Brightwater Manufacturing,1025,1010018.00,2027-04-29,,Open,Renewals,Qualified,,
+5041,Pinecrest Travel - New business,Pinecrest Travel,1026,7700.00,2026-09-17,2026-09-17 00:00:00,Won,New business,Contract signed,,0
+5042,Granite Cloudworks - New business,Granite Cloudworks,1027,36200.00,2026-04-29,2026-04-29 00:00:00,Won,New business,Contract signed,,5
+5043,Ember Dental Group - New business,Ember Dental Group,1028,23000.00,2026-08-09,2026-08-09 00:00:00,Won,New business,Contract signed,,0
+5044,Oakmont Medical - New business,Oakmont Medical,1030,46200.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,0
+5045,Amber Wealth - New business,Amber Wealth,1031,6900.00,2026-01-25,2026-01-25 00:00:00,Won,New business,Contract signed,,20
+5046,Amber Wealth - Renewal,Amber Wealth,1031,7935.00,2027-01-26,,Open,Renewals,Qualified,,
+5047,Ember Wealth - New business,Ember Wealth,1032,1003900.00,2026-09-26,2026-09-26 00:00:00,Won,New business,Contract signed,,5
+5048,Prairie Software - New business,Prairie Software,1034,3900.00,2026-05-04,2026-05-04 00:00:00,Won,New business,Contract signed,,15
+5049,Prairie Software - Renewal,Prairie Software,1034,3900.00,2027-05-05,,Open,Renewals,Proposal made,,
+5050,Stonebridge Robotics - New business,Stonebridge Robotics,1035,138500.00,2026-11-22,2026-11-22 00:00:00,Won,New business,Contract signed,,0
+5051,Copperline Consulting - New business,Copperline Consulting,1036,12400.00,2026-04-27,2026-04-27 00:00:00,Won,New business,Contract signed,,10
+5052,Oakmont Outfitters - New business,Oakmont Outfitters,1037,8100.00,2026-07-27,2026-07-27 00:00:00,Won,New business,Contract signed,,0
+5053,Oakmont Outfitters - Renewal,Oakmont Outfitters,1037,8100.00,2027-07-28,,Open,Renewals,Negotiations started,,
+5054,Keystone Foods - New business,Keystone Foods,1038,425600.00,2026-06-26,2026-06-26 00:00:00,Won,New business,Contract signed,,10
+5055,Keystone Foods - Renewal,Keystone Foods,1038,438368.00,2027-06-27,,Open,Renewals,Qualified,,
+5056,Boulder Health - New business,Boulder Health,1039,3500.00,2026-07-02,2026-07-02 00:00:00,Won,New business,Contract signed,,10
+5057,Boulder Health - Renewal,Boulder Health,1039,3850.00,2027-07-03,,Open,Renewals,Negotiations started,,
+5058,Falcon Consulting - New business,Falcon Consulting,1040,7200.00,2026-07-26,2026-07-26 00:00:00,Won,New business,Contract signed,,5
+5059,Falcon Consulting - Renewal,Falcon Consulting,1040,7200.00,2027-07-27,,Open,Renewals,Qualified,,
+5060,Atlas Analytics - New business,Atlas Analytics,1041,32200.00,2026-01-15,2026-01-15 00:00:00,Won,New business,Contract signed,,5
+5061,Northgate Therapeutics - New business,Northgate Therapeutics,1042,12800.00,2026-01-12,2026-01-12 00:00:00,Won,New business,Contract signed,,0
+5062,Oakmont Schools - New business,Oakmont Schools,1043,1028200.00,2026-05-02,2026-05-02 00:00:00,Won,New business,Contract signed,,0
+5063,Oakmont Schools - Renewal,Oakmont Schools,1043,1059046.00,2027-05-03,,Open,Renewals,Negotiations started,,
+5064,Evergreen Software - New business,Evergreen Software,1044,6000.00,2026-02-08,2026-02-08 00:00:00,Won,New business,Contract signed,,10
+5065,Evergreen Software - Renewal,Evergreen Software,1044,6000.00,2027-02-09,,Open,Renewals,Qualified,,
+5066,Riverbend Engineering - New business,Riverbend Engineering,1045,11300.00,2026-11-09,2026-11-09 00:00:00,Won,New business,Contract signed,,0
+5067,Amber Insurance Partners - New business,Amber Insurance Partners,1046,11200.00,2026-11-28,2026-11-28 00:00:00,Won,New business,Contract signed,,5
+5068,Timberline Credit Union - New business,Timberline Credit Union,1047,15600.00,2026-11-17,2026-11-17 00:00:00,Won,New business,Contract signed,,0
+5069,Driftwood Outfitters - New business,Driftwood Outfitters,1048,211900.00,2025-12-04,2025-12-04 00:00:00,Won,New business,Contract signed,,0
+5070,Driftwood Outfitters - Renewal,Driftwood Outfitters,1048,226733.00,2026-12-05,,Open,Renewals,Proposal made,,
+5071,Driftwood Telecom - New business,Driftwood Telecom,1049,742700.00,2025-12-09,2025-12-09 00:00:00,Won,New business,Contract signed,,0
+5072,Driftwood Telecom - Renewal,Driftwood Telecom,1049,794689.00,2026-12-10,,Open,Renewals,Proposal made,,
+5073,Highland Staffing - New business,Highland Staffing,1050,140100.00,2026-06-15,2026-06-15 00:00:00,Won,New business,Contract signed,,0
+5074,Highland Staffing - Renewal,Highland Staffing,1050,161115.00,2027-06-16,,Open,Renewals,Negotiations started,,
+5075,Cobalt Utilities - New business,Cobalt Utilities,1051,15800.00,2026-10-01,2026-10-01 00:00:00,Won,New business,Contract signed,,10
+5076,Falcon Energy - New business,Falcon Energy,1052,10200.00,2026-04-09,2026-04-09 00:00:00,Won,New business,Contract signed,,10
+5077,Falcon Energy - Renewal,Falcon Energy,1052,11220.00,2027-04-10,,Open,Renewals,Negotiations started,,
+5078,Highland Robotics - New business,Highland Robotics,1053,7200.00,2026-02-02,2026-02-02 00:00:00,Won,New business,Contract signed,,10
+5079,Highland Robotics - Renewal,Highland Robotics,1053,7704.00,2027-02-03,,Open,Renewals,Qualified,,
+5080,Sandstone Media - New business,Sandstone Media,1055,145900.00,2026-11-10,2026-11-10 00:00:00,Won,New business,Contract signed,,0
+5081,Westbrook Cloudworks - New business,Westbrook Cloudworks,1056,162800.00,2026-08-20,2026-08-20 00:00:00,Won,New business,Contract signed,,10
+5082,Riverbend Media - New business,Riverbend Media,1057,51300.00,2026-02-06,2026-02-06 00:00:00,Won,New business,Contract signed,,20
+5083,Riverbend Media Group - New business,Riverbend Media Group,1058,3900.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,15
+5084,Foxglove Legal - New business,Foxglove Legal,1059,499900.00,2026-09-04,2026-09-04 00:00:00,Won,New business,Contract signed,,0
+5085,Foxglove Freight - New business,Foxglove Freight,1060,26300.00,2026-04-16,2026-04-16 00:00:00,Won,New business,Contract signed,,15
+5086,Prairie Clinics - New business,Prairie Clinics,1061,7500.00,2026-11-15,2026-11-15 00:00:00,Won,New business,Contract signed,,15
+5087,Keystone Ventures - New business,Keystone Ventures,1062,3200.00,2026-03-08,2026-03-08 00:00:00,Won,New business,Contract signed,,20
+5088,Keystone Ventures - Renewal,Keystone Ventures,1062,3424.00,2027-03-09,,Open,Renewals,Proposal made,,
+5089,Hawthorn Biotech - New business,Hawthorn Biotech,1063,12500.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,0
+5090,Bluefin Ventures - New business,Bluefin Ventures,1064,14000.00,2025-12-12,2025-12-12 00:00:00,Won,New business,Contract signed,,0
+5091,Bluefin Ventures - Renewal,Bluefin Ventures,1064,15400.00,2026-12-13,,Open,Renewals,Proposal made,,
+5092,Ember Engineering - New business,Ember Engineering,1065,5500.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,0
+5093,Summit Energy - New business,Summit Energy,1066,637000.00,2026-07-29,2026-07-29 00:00:00,Won,New business,Contract signed,,20
+5094,Summit Energy - Renewal,Summit Energy,1066,668850.00,2027-07-30,,Open,Renewals,Proposal made,,
+5095,Windward Consulting - New business,Windward Consulting,1067,130800.00,2026-06-05,2026-06-05 00:00:00,Won,New business,Contract signed,,20
+5096,Windward Consulting - Renewal,Windward Consulting,1067,130800.00,2027-06-06,,Open,Renewals,Negotiations started,,
+5097,Granite Logistics - New business,Granite Logistics,1068,21300.00,2026-05-07,2026-05-07 00:00:00,Won,New business,Contract signed,,20
+5098,Granite Logistics - Renewal,Granite Logistics,1068,22365.00,2027-05-08,,Open,Renewals,Qualified,,
+5099,Tidewater Outfitters - New business,Tidewater Outfitters,1069,112900.00,2026-04-26,2026-04-26 00:00:00,Won,New business,Contract signed,,0
+5100,Tidewater Outfitters - Renewal,Tidewater Outfitters,1069,120803.00,2027-04-27,,Open,Renewals,Proposal made,,
+5101,Tidewater Ventures - New business,Tidewater Ventures,1070,9400.00,2026-10-06,2026-10-06 00:00:00,Won,New business,Contract signed,,0
+5102,Ember Utilities - New business,Ember Utilities,1072,109200.00,2025-12-08,2025-12-08 00:00:00,Won,New business,Contract signed,,5
+5103,Ember Utilities - Renewal,Ember Utilities,1072,109200.00,2026-12-09,,Open,Renewals,Qualified,,
+5104,Prairie Manufacturing - New business,Prairie Manufacturing,1073,522400.00,2026-03-03,2026-03-03 00:00:00,Won,New business,Contract signed,,10
+5105,Prairie Manufacturing - Renewal,Prairie Manufacturing,1073,548520.00,2027-03-04,,Open,Renewals,Qualified,,
+5106,Evergreen Properties - New business,Evergreen Properties,1074,6100.00,2025-12-26,2025-12-26 00:00:00,Won,New business,Contract signed,,10
+5107,Evergreen Properties - Renewal,Evergreen Properties,1074,6283.00,2026-12-27,,Open,Renewals,Negotiations started,,
+5108,Willow Cloudworks - New business,Willow Cloudworks,1075,292400.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,20
+5109,Foxglove Telecom - New business,Foxglove Telecom,1076,16000.00,2026-08-06,2026-08-06 00:00:00,Won,New business,Contract signed,,0
+5110,Quarry Lane Medical - New business,Quarry Lane Medical,1077,6800.00,2026-10-12,2026-10-12 00:00:00,Won,New business,Contract signed,,0
+5111,Prairie Hospitality - New business,Prairie Hospitality,1078,7700.00,2025-12-25,2025-12-25 00:00:00,Won,New business,Contract signed,,0
+5112,Prairie Hospitality - Renewal,Prairie Hospitality,1078,8085.00,2026-12-26,,Open,Renewals,Proposal made,,
+5113,Copperline Freight - New business,Copperline Freight,1079,13300.00,2026-07-01,2026-07-01 00:00:00,Won,New business,Contract signed,,5
+5114,Copperline Freight - Renewal,Copperline Freight,1079,13300.00,2027-07-02,,Open,Renewals,Proposal made,,
+5115,Tidewater Dental Group - New business,Tidewater Dental Group,1080,66600.00,2026-04-05,2026-04-05 00:00:00,Won,New business,Contract signed,,10
+5116,Tidewater Dental Group - Renewal,Tidewater Dental Group,1080,69930.00,2027-04-06,,Open,Renewals,Qualified,,
+5117,Falcon Builders - New business,Falcon Builders,1081,163700.00,2026-05-28,2026-05-28 00:00:00,Won,New business,Contract signed,,0
+5118,Falcon Builders - Renewal,Falcon Builders,1081,180070.00,2027-05-29,,Open,Renewals,Qualified,,
+5119,Bluefin Outfitters - New business,Bluefin Outfitters,1082,215600.00,2026-10-16,2026-10-16 00:00:00,Won,New business,Contract signed,,5
+5120,Beacon Supply - New business,Beacon Supply,1083,15600.00,2026-07-12,2026-07-12 00:00:00,Won,New business,Contract signed,,10
+5121,Beacon Supply - Renewal,Beacon Supply,1083,16068.00,2027-07-13,,Open,Renewals,Qualified,,
+5122,Ironleaf Pharma - New business,Ironleaf Pharma,1084,3000.00,2026-07-23,2026-07-23 00:00:00,Won,New business,Contract signed,,5
+5123,Northgate Wealth - New business,Northgate Wealth,1085,2600.00,2026-10-26,2026-10-26 00:00:00,Won,New business,Contract signed,,0
+5124,Ember Engineering Holdings - New business,Ember Engineering Holdings,1086,239200.00,2026-07-27,2026-07-27 00:00:00,Won,New business,Contract signed,,5
+5125,Ember Engineering Holdings - Renewal,Ember Engineering Holdings,1086,246376.00,2027-07-28,,Open,Renewals,Negotiations started,,
+5126,Maple Bay Engineering - New business,Maple Bay Engineering,1087,410200.00,2026-02-20,2026-02-20 00:00:00,Won,New business,Contract signed,,5
+5127,Maple Bay Engineering - Renewal,Maple Bay Engineering,1087,430710.00,2027-02-21,,Open,Renewals,Negotiations started,,
+5128,Atlas Therapeutics - New business,Atlas Therapeutics,1088,5600.00,2026-01-19,2026-01-19 00:00:00,Won,New business,Contract signed,,20
+5129,Clearpath Biotech - New business,Clearpath Biotech,1089,3300.00,2026-02-15,2026-02-15 00:00:00,Won,New business,Contract signed,,5
+5130,Willow Energy - New business,Willow Energy,1090,15900.00,2026-01-01,2026-01-01 00:00:00,Won,New business,Contract signed,,5
+5131,Willow Energy - Renewal,Willow Energy,1090,17013.00,2027-01-02,,Open,Renewals,Proposal made,,
+5132,Atlas Credit Union - New business,Atlas Credit Union,1091,51500.00,2026-11-27,2026-11-27 00:00:00,Won,New business,Contract signed,,10
+5133,Granite Legal - New business,Granite Legal,1092,5300.00,2026-10-11,2026-10-11 00:00:00,Won,New business,Contract signed,,0
+5134,Keystone Health - New business,Keystone Health,1093,9300.00,2026-05-30,2026-05-30 00:00:00,Won,New business,Contract signed,,5
+5135,Oakmont Insurance Partners - New business,Oakmont Insurance Partners,1094,6800.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,20
+5136,Harbor Therapeutics - New business,Harbor Therapeutics,1095,12800.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,0
+5137,Lakeshore Outfitters - New business,Lakeshore Outfitters,1096,772200.00,2026-09-06,2026-09-06 00:00:00,Won,New business,Contract signed,,10
+5138,Evergreen Pharma - New business,Evergreen Pharma,1097,67800.00,2026-08-31,2026-08-31 00:00:00,Won,New business,Contract signed,,5
+5139,Juniper Supply - New business,Juniper Supply,1099,67500.00,2026-06-16,2026-06-16 00:00:00,Won,New business,Contract signed,,20
+5140,Juniper Supply - Renewal,Juniper Supply,1099,70875.00,2027-06-17,,Open,Renewals,Proposal made,,
+5141,Evergreen Manufacturing - New business,Evergreen Manufacturing,1100,65600.00,2026-03-12,2026-03-12 00:00:00,Won,New business,Contract signed,,20
+5142,Evergreen Manufacturing - Renewal,Evergreen Manufacturing,1100,68880.00,2027-03-13,,Open,Renewals,Proposal made,,
+5143,Blue Heron Software - New business,Blue Heron Software,1101,136800.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,0
+5144,Cedar Ridge Travel - New business,Cedar Ridge Travel,1102,281500.00,2026-10-16,2026-10-16 00:00:00,Won,New business,Contract signed,,15
+5145,Foxglove Pharma - New business,Foxglove Pharma,1103,13600.00,2026-04-04,2026-04-04 00:00:00,Won,New business,Contract signed,,0
+5146,Foxglove Pharma - Renewal,Foxglove Pharma,1103,14280.00,2027-04-05,,Open,Renewals,Proposal made,,
+5147,Quarry Lane Labs - New business,Quarry Lane Labs,1104,79900.00,2026-10-28,2026-10-28 00:00:00,Won,New business,Contract signed,,5
+5148,Cobalt Engineering - New business,Cobalt Engineering,1105,5300.00,2026-06-28,2026-06-28 00:00:00,Won,New business,Contract signed,,10
+5149,Cobalt Engineering - Renewal,Cobalt Engineering,1105,5830.00,2027-06-29,,Open,Renewals,Proposal made,,
+5150,Orchard Travel - New business,Orchard Travel,1106,13500.00,2026-05-29,2026-05-29 00:00:00,Won,New business,Contract signed,,5
+5151,Tidewater Staffing - New business,Tidewater Staffing,1107,142500.00,2026-10-10,2026-10-10 00:00:00,Won,New business,Contract signed,,5
+5152,Silverline Supply - New business,Silverline Supply,1108,57700.00,2026-08-22,2026-08-22 00:00:00,Won,New business,Contract signed,,5
+5153,Foxglove Distribution - New business,Foxglove Distribution,1109,85900.00,2026-07-24,2026-07-24 00:00:00,Won,New business,Contract signed,,5
+5154,Foxglove Distribution - Renewal,Foxglove Distribution,1109,88477.00,2027-07-25,,Open,Renewals,Proposal made,,
+5155,Timberline Labs - New business,Timberline Labs,1110,8000.00,2025-12-26,2025-12-26 00:00:00,Won,New business,Contract signed,,5
+5156,Timberline Labs - Renewal,Timberline Labs,1110,8560.00,2026-12-27,,Open,Renewals,Qualified,,
+5157,Oakmont Transit - New business,Oakmont Transit,1111,15400.00,2026-07-14,2026-07-14 00:00:00,Won,New business,Contract signed,,20
+5158,Oakmont Transit - Renewal,Oakmont Transit,1111,16940.00,2027-07-15,,Open,Renewals,Negotiations started,,
+5159,Silverline Energy - New business,Silverline Energy,1112,6600.00,2026-01-28,2026-01-28 00:00:00,Won,New business,Contract signed,,0
+5160,Silverline Energy - Renewal,Silverline Energy,1112,6930.00,2027-01-29,,Open,Renewals,Negotiations started,,
+5161,Westbrook Supply - New business,Westbrook Supply,1113,269500.00,2026-08-25,2026-08-25 00:00:00,Won,New business,Contract signed,,20
+5162,Amber Media - New business,Amber Media,1114,12100.00,2026-01-31,2026-01-31 00:00:00,Won,New business,Contract signed,,20
+5163,Amber Media - Renewal,Amber Media,1114,12463.00,2027-02-01,,Open,Renewals,Qualified,,
+5164,Amber Distribution - New business,Amber Distribution,1115,11900.00,2026-04-22,2026-04-22 00:00:00,Won,New business,Contract signed,,10
+5165,Millbrook Builders - New business,Millbrook Builders,1117,2800.00,2026-09-20,2026-09-20 00:00:00,Won,New business,Contract signed,,0
+5166,Boulder Retail - New business,Boulder Retail,1118,327800.00,2026-07-02,2026-07-02 00:00:00,Won,New business,Contract signed,,15
+5167,Boulder Retail - Renewal,Boulder Retail,1118,327800.00,2027-07-03,,Open,Renewals,Negotiations started,,
+5168,Cobalt Schools - New business,Cobalt Schools,1119,14300.00,2026-08-17,2026-08-17 00:00:00,Won,New business,Contract signed,,0
+5169,Copperline Biotech - New business,Copperline Biotech,1120,6500.00,2026-03-13,2026-03-13 00:00:00,Won,New business,Contract signed,,0
+5170,Copperline Biotech - Renewal,Copperline Biotech,1120,6500.00,2027-03-14,,Open,Renewals,Qualified,,
+5171,Atlas Foods - New business,Atlas Foods,1121,130600.00,2025-12-17,2025-12-17 00:00:00,Won,New business,Contract signed,,5
+5172,Atlas Foods - Renewal,Atlas Foods,1121,137130.00,2026-12-18,,Open,Renewals,Qualified,,
+5173,Beacon Staffing - New business,Beacon Staffing,1122,5400.00,2025-12-18,2025-12-18 00:00:00,Won,New business,Contract signed,,15
+5174,Beacon Staffing - Renewal,Beacon Staffing,1122,5670.00,2026-12-19,,Open,Renewals,Negotiations started,,
+5175,Birch Dental Group - New business,Birch Dental Group,1123,108000.00,2026-08-17,2026-08-17 00:00:00,Won,New business,Contract signed,,5
+5176,Oakmont Media - New business,Oakmont Media,1124,5900.00,2026-01-18,2026-01-18 00:00:00,Won,New business,Contract signed,,20
+5177,Oakmont Media - Renewal,Oakmont Media,1124,6490.00,2027-01-19,,Open,Renewals,Negotiations started,,
+5178,Meridian Supply - New business,Meridian Supply,1125,13400.00,2026-10-21,2026-10-21 00:00:00,Won,New business,Contract signed,,5
+5179,Oakmont Medical Co - New business,Oakmont Medical Co,1126,15500.00,2026-04-30,2026-04-30 00:00:00,Won,New business,Contract signed,,10
+5180,Oakmont Medical Co - Renewal,Oakmont Medical Co,1126,15500.00,2027-05-01,,Open,Renewals,Negotiations started,,
+5181,Boulder Ventures - New business,Boulder Ventures,1127,174000.00,2026-11-10,2026-11-10 00:00:00,Won,New business,Contract signed,,20
+5182,Union Grove Retail - New business,Union Grove Retail,1128,73700.00,2026-01-15,2026-01-15 00:00:00,Won,New business,Contract signed,,0
+5183,Union Grove Retail - Renewal,Union Grove Retail,1128,73700.00,2027-01-16,,Open,Renewals,Proposal made,,
+5184,Redwood Logistics - New business,Redwood Logistics,1129,13400.00,2026-04-30,2026-04-30 00:00:00,Won,New business,Contract signed,,10
+5185,Redwood Logistics - Renewal,Redwood Logistics,1129,13802.00,2027-05-01,,Open,Renewals,Qualified,,
+5186,Maple Bay Robotics - New business,Maple Bay Robotics,1130,118300.00,2026-05-30,2026-05-30 00:00:00,Won,New business,Contract signed,,15
+5187,Maple Bay Robotics - Renewal,Maple Bay Robotics,1130,118300.00,2027-05-31,,Open,Renewals,Negotiations started,,
+5188,Falcon Legal - New business,Falcon Legal,1131,5700.00,2025-12-27,2025-12-27 00:00:00,Won,New business,Contract signed,,0
+5189,Falcon Legal - Renewal,Falcon Legal,1131,5871.00,2026-12-28,,Open,Renewals,Qualified,,
+5190,Meridian Therapeutics - New business,Meridian Therapeutics,1132,16900.00,2026-11-28,2026-11-28 00:00:00,Won,New business,Contract signed,,0
+5191,Harbor Biotech - New business,Harbor Biotech,1133,5100.00,2026-06-18,2026-06-18 00:00:00,Won,New business,Contract signed,,0
+5192,Harbor Biotech - Renewal,Harbor Biotech,1133,5865.00,2027-06-19,,Open,Renewals,Proposal made,,
+5193,Boulder Clinics - New business,Boulder Clinics,1134,8900.00,2026-09-04,2026-09-04 00:00:00,Won,New business,Contract signed,,10
+5194,Boulder Telecom - New business,Boulder Telecom,1135,2330800.00,2025-12-19,2025-12-19 00:00:00,Won,New business,Contract signed,,15
+5195,Boulder Telecom - Renewal,Boulder Telecom,1135,2330800.00,2026-12-20,,Open,Renewals,Qualified,,
+5196,Beacon Schools - New business,Beacon Schools,1136,13700.00,2026-10-22,2026-10-22 00:00:00,Won,New business,Contract signed,,0
+5197,Cedar Ridge Distribution - New business,Cedar Ridge Distribution,1137,4200.00,2026-06-20,2026-06-20 00:00:00,Won,New business,Contract signed,,15
+5198,Cedar Ridge Distribution - Renewal,Cedar Ridge Distribution,1137,4620.00,2027-06-21,,Open,Renewals,Proposal made,,
+5199,Crescent Manufacturing - New business,Crescent Manufacturing,1138,106200.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,10
+5200,Crescent Manufacturing - Renewal,Crescent Manufacturing,1138,106200.00,2026-12-02,,Open,Renewals,Negotiations started,,
+5201,Oakmont Outfitters Partners - New business,Oakmont Outfitters Partners,1139,245400.00,2026-08-26,2026-08-26 00:00:00,Won,New business,Contract signed,,5
+5202,Boulder Outfitters - New business,Boulder Outfitters,1140,445200.00,2026-04-13,2026-04-13 00:00:00,Won,New business,Contract signed,,15
+5203,Boulder Outfitters - Renewal,Boulder Outfitters,1140,467460.00,2027-04-14,,Open,Renewals,Qualified,,
+5204,Blue Heron Telecom - New business,Blue Heron Telecom,1141,39900.00,2026-06-28,2026-06-28 00:00:00,Won,New business,Contract signed,,20
+5205,Blue Heron Telecom - Renewal,Blue Heron Telecom,1141,41895.00,2027-06-29,,Open,Renewals,Negotiations started,,
+5206,Birch Clinics Group - New business,Birch Clinics Group,1142,10100.00,2026-09-29,2026-09-29 00:00:00,Won,New business,Contract signed,,10
+5207,Harbor Therapeutics Group - New business,Harbor Therapeutics Group,1143,253400.00,2026-08-05,2026-08-05 00:00:00,Won,New business,Contract signed,,10
+5208,Clearpath Insurance Partners - New business,Clearpath Insurance Partners,1144,101900.00,2026-11-08,2026-11-08 00:00:00,Won,New business,Contract signed,,20
+5209,Copperline Builders - New business,Copperline Builders,1145,11700.00,2026-08-27,2026-08-27 00:00:00,Won,New business,Contract signed,,0
+5210,Maple Bay Builders - New business,Maple Bay Builders,1146,134500.00,2026-10-22,2026-10-22 00:00:00,Won,New business,Contract signed,,5
+5211,Quarry Lane Clinics - New business,Quarry Lane Clinics,1147,29400.00,2026-05-14,2026-05-14 00:00:00,Won,New business,Contract signed,,10
+5212,Quarry Lane Clinics - Renewal,Quarry Lane Clinics,1147,33810.00,2027-05-15,,Open,Renewals,Qualified,,
+5213,Highland Hospitality - New business,Highland Hospitality,1148,204400.00,2026-01-01,2026-01-01 00:00:00,Won,New business,Contract signed,,10
+5214,Highland Hospitality - Renewal,Highland Hospitality,1148,218708.00,2027-01-02,,Open,Renewals,Qualified,,
+5215,Riverbend Software - New business,Riverbend Software,1149,47200.00,2026-02-18,2026-02-18 00:00:00,Won,New business,Contract signed,,15
+5216,Riverbend Software - Renewal,Riverbend Software,1149,48616.00,2027-02-19,,Open,Renewals,Negotiations started,,
+5217,Juniper Engineering - New business,Juniper Engineering,1150,196500.00,2026-05-16,2026-05-16 00:00:00,Won,New business,Contract signed,,15
+5218,Summit Software - New business,Summit Software,1151,49300.00,2026-09-11,2026-09-11 00:00:00,Won,New business,Contract signed,,10
+5219,Driftwood Distribution - New business,Driftwood Distribution,1152,9600.00,2026-10-25,2026-10-25 00:00:00,Won,New business,Contract signed,,0
+5220,Tidewater Engineering - New business,Tidewater Engineering,1153,55200.00,2026-05-26,2026-05-26 00:00:00,Won,New business,Contract signed,,0
+5221,Tidewater Engineering - Renewal,Tidewater Engineering,1153,57960.00,2027-05-27,,Open,Renewals,Qualified,,
+5222,Brightwater Legal - New business,Brightwater Legal,1154,4600.00,2026-03-03,2026-03-03 00:00:00,Won,New business,Contract signed,,10
+5223,Brightwater Legal - Renewal,Brightwater Legal,1154,4600.00,2027-03-04,,Open,Renewals,Negotiations started,,
+5224,Maple Bay Builders Holdings - New business,Maple Bay Builders Holdings,1155,3800.00,2026-08-07,2026-08-07 00:00:00,Won,New business,Contract signed,,0
+5225,Ironleaf Properties - New business,Ironleaf Properties,1156,5500.00,2026-06-27,2026-06-27 00:00:00,Won,New business,Contract signed,,10
+5226,Ironleaf Properties - Renewal,Ironleaf Properties,1156,5500.00,2027-06-28,,Open,Renewals,Negotiations started,,
+5227,Meridian Travel - New business,Meridian Travel,1157,73000.00,2026-04-09,2026-04-09 00:00:00,Won,New business,Contract signed,,0
+5228,Meridian Travel - Renewal,Meridian Travel,1157,76650.00,2027-04-10,,Open,Renewals,Proposal made,,
+5229,Silverline Hospitality - New business,Silverline Hospitality,1158,9900.00,2026-11-05,2026-11-05 00:00:00,Won,New business,Contract signed,,15
+5230,Beacon Pharma - New business,Beacon Pharma,1159,29200.00,2026-10-26,2026-10-26 00:00:00,Won,New business,Contract signed,,0
+5231,Sandstone Therapeutics - New business,Sandstone Therapeutics,1160,69300.00,2026-10-22,2026-10-22 00:00:00,Won,New business,Contract signed,,5
+5232,Maple Bay Media - New business,Maple Bay Media,1161,13000.00,2026-04-12,2026-04-12 00:00:00,Won,New business,Contract signed,,10
+5233,Maple Bay Media - Renewal,Maple Bay Media,1161,13650.00,2027-04-13,,Open,Renewals,Proposal made,,
+5234,Meridian Consulting - New business,Meridian Consulting,1162,86900.00,2025-12-01,2025-12-01 00:00:00,Won,New business,Contract signed,,15
+5235,Beacon Legal - New business,Beacon Legal,1163,3900.00,2026-06-30,2026-06-30 00:00:00,Won,New business,Contract signed,,20
+5236,Beacon Legal - Renewal,Beacon Legal,1163,4095.00,2027-07-01,,Open,Renewals,Proposal made,,
+5237,Tidewater Foods - New business,Tidewater Foods,1164,92300.00,2026-02-20,2026-02-20 00:00:00,Won,New business,Contract signed,,15
+5238,Tidewater Foods - Renewal,Tidewater Foods,1164,92300.00,2027-02-21,,Open,Renewals,Negotiations started,,
+5239,Ember Wealth Partners - New business,Ember Wealth Partners,1165,15200.00,2026-07-13,2026-07-13 00:00:00,Won,New business,Contract signed,,5
+5240,Ember Wealth Partners - Renewal,Ember Wealth Partners,1165,15960.00,2027-07-14,,Open,Renewals,Qualified,,
+5241,Blue Heron Media - New business,Blue Heron Media,1166,99500.00,2025-12-17,2025-12-17 00:00:00,Won,New business,Contract signed,,10
+5242,Blue Heron Media - Renewal,Blue Heron Media,1166,109450.00,2026-12-18,,Open,Renewals,Qualified,,
+5243,Atlas Travel - New business,Atlas Travel,1167,3500.00,2026-06-03,2026-06-03 00:00:00,Won,New business,Contract signed,,10
+5244,Atlas Travel - Renewal,Atlas Travel,1167,3500.00,2027-06-04,,Open,Renewals,Qualified,,
+5245,Sandstone Outfitters - New business,Sandstone Outfitters,1168,26000.00,2026-01-30,2026-01-30 00:00:00,Won,New business,Contract signed,,5
+5246,Sandstone Outfitters - Renewal,Sandstone Outfitters,1168,26780.00,2027-01-31,,Open,Renewals,Qualified,,
+5247,Windward Wealth - New business,Windward Wealth,1169,66700.00,2026-09-13,2026-09-13 00:00:00,Won,New business,Contract signed,,10
+5248,Granite Distribution - New business,Granite Distribution,1170,46200.00,2026-11-01,2026-11-01 00:00:00,Won,New business,Contract signed,,15
+5249,Ember Retail - New business,Ember Retail,1171,3400.00,2026-02-22,2026-02-22 00:00:00,Won,New business,Contract signed,,5
+5250,Ember Retail - Renewal,Ember Retail,1171,3740.00,2027-02-23,,Open,Renewals,Negotiations started,,
+5251,Crescent Medical - New business,Crescent Medical,1172,693100.00,2026-01-01,2026-01-01 00:00:00,Won,New business,Contract signed,,0
+5252,Crescent Medical - Renewal,Crescent Medical,1172,727755.00,2027-01-02,,Open,Renewals,Qualified,,
+5253,Keystone Manufacturing - New business,Keystone Manufacturing,1173,13700.00,2025-12-05,2025-12-05 00:00:00,Won,New business,Contract signed,,0
+5254,Keystone Manufacturing - Renewal,Keystone Manufacturing,1173,14385.00,2026-12-06,,Open,Renewals,Qualified,,
+5255,Saltmarsh Pharma - New business,Saltmarsh Pharma,1174,14100.00,2026-10-03,2026-10-03 00:00:00,Won,New business,Contract signed,,15
+5256,Larkspur Media - New business,Larkspur Media,1175,219500.00,2026-01-09,2026-01-09 00:00:00,Won,New business,Contract signed,,20
+5257,Larkspur Media - Renewal,Larkspur Media,1175,230475.00,2027-01-10,,Open,Renewals,Qualified,,
+5258,Harbor Freight - New business,Harbor Freight,1176,18100.00,2025-12-24,2025-12-24 00:00:00,Won,New business,Contract signed,,5
+5259,Harbor Freight - Renewal,Harbor Freight,1176,18643.00,2026-12-25,,Open,Renewals,Qualified,,
+5260,Stonebridge Properties - New business,Stonebridge Properties,1177,4300.00,2026-04-24,2026-04-24 00:00:00,Won,New business,Contract signed,,0
+5261,Stonebridge Properties - Renewal,Stonebridge Properties,1177,4300.00,2027-04-25,,Open,Renewals,Qualified,,
+5262,Granite Clinics - New business,Granite Clinics,1178,166500.00,2026-07-01,2026-07-01 00:00:00,Won,New business,Contract signed,,15
+5263,Granite Clinics - Renewal,Granite Clinics,1178,166500.00,2027-07-02,,Open,Renewals,Negotiations started,,
+5264,Silverline Logistics - New business,Silverline Logistics,1179,90500.00,2026-08-08,2026-08-08 00:00:00,Won,New business,Contract signed,,0
+5265,Saltmarsh Legal - New business,Saltmarsh Legal,1180,117800.00,2026-06-05,2026-06-05 00:00:00,Won,New business,Contract signed,,20
+5266,Saltmarsh Legal - Renewal,Saltmarsh Legal,1180,117800.00,2027-06-06,,Open,Renewals,Proposal made,,
+5267,Orchard Distribution - New business,Orchard Distribution,1181,1459200.00,2026-01-09,2026-01-09 00:00:00,Won,New business,Contract signed,,0
+5268,Clearpath Medical - New business,Clearpath Medical,1182,87400.00,2026-10-15,2026-10-15 00:00:00,Won,New business,Contract signed,,10
+5269,Redwood Retail - New business,Redwood Retail,1183,19000.00,2026-04-22,2026-04-22 00:00:00,Won,New business,Contract signed,,5
+5270,Redwood Retail - Renewal,Redwood Retail,1183,19570.00,2027-04-23,,Open,Renewals,Qualified,,
+5271,Riverbend Foods - New business,Riverbend Foods,1185,7600.00,2026-07-12,2026-07-12 00:00:00,Won,New business,Contract signed,,15
+5272,Riverbend Foods - Renewal,Riverbend Foods,1185,8740.00,2027-07-13,,Open,Renewals,Proposal made,,
+5273,Maple Bay Builders Group - New business,Maple Bay Builders Group,1186,47800.00,2026-03-07,2026-03-07 00:00:00,Won,New business,Contract signed,,15
+5274,Maple Bay Builders Group - Renewal,Maple Bay Builders Group,1186,47800.00,2027-03-08,,Open,Renewals,Negotiations started,,
+5275,Millbrook Ventures - New business,Millbrook Ventures,1187,6900.00,2026-01-29,2026-01-29 00:00:00,Won,New business,Contract signed,,20
+5276,Millbrook Ventures - Renewal,Millbrook Ventures,1187,7245.00,2027-01-30,,Open,Renewals,Negotiations started,,
+5277,Blue Heron Dental Group - New business,Blue Heron Dental Group,1188,3500.00,2026-06-02,2026-06-02 00:00:00,Won,New business,Contract signed,,10
+5278,Blue Heron Dental Group - Renewal,Blue Heron Dental Group,1188,3605.00,2027-06-03,,Open,Renewals,Proposal made,,
+5279,Copperline Robotics - New business,Copperline Robotics,1189,645500.00,2026-07-17,2026-07-17 00:00:00,Won,New business,Contract signed,,20
+5280,Copperline Robotics - Renewal,Copperline Robotics,1189,645500.00,2027-07-18,,Open,Renewals,Proposal made,,
+5281,Ironleaf Supply - New business,Ironleaf Supply,1190,63100.00,2026-03-08,2026-03-08 00:00:00,Won,New business,Contract signed,,20
+5282,Ironleaf Supply - Renewal,Ironleaf Supply,1190,64993.00,2027-03-09,,Open,Renewals,Proposal made,,
+5283,Ironleaf Travel - New business,Ironleaf Travel,1191,56400.00,2026-07-20,2026-07-20 00:00:00,Won,New business,Contract signed,,0
+5284,Atlas Medical - New business,Atlas Medical,1192,25800.00,2026-04-29,2026-04-29 00:00:00,Won,New business,Contract signed,,0
+5285,Atlas Medical - Renewal,Atlas Medical,1192,26574.00,2027-04-30,,Open,Renewals,Negotiations started,,
+5286,Copperline Credit Union - New business,Copperline Credit Union,1194,15300.00,2026-08-11,2026-08-11 00:00:00,Won,New business,Contract signed,,0
+5287,Millbrook Clinics - New business,Millbrook Clinics,1195,34900.00,2026-10-21,2026-10-21 00:00:00,Won,New business,Contract signed,,5
+5288,Copperline Media - New business,Copperline Media,1196,18400.00,2026-08-25,2026-08-25 00:00:00,Won,New business,Contract signed,,0
+5289,Meridian Transit - New business,Meridian Transit,1197,58600.00,2026-11-12,2026-11-12 00:00:00,Won,New business,Contract signed,,5
+5290,Fairhaven Outfitters - New business,Fairhaven Outfitters,1199,39800.00,2026-11-05,2026-11-05 00:00:00,Won,New business,Contract signed,,5

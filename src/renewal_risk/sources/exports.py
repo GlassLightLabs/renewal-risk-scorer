@@ -86,18 +86,21 @@ def normalize_export(
     reads as "Labels", "Labels.1"...). Those repeats are joined into the first column, comma-separated.
     """
     raw = _join_repeats(raw)
-    index: dict[str, str] = {}
+    named: dict[str, str] = {}
     for header, key in (extra_aliases or {}).items():
         if str(header).strip():
-            index[normalize_header(header)] = key
+            named[normalize_header(header)] = key
+    index: dict[str, str] = dict(named)
     for key, aliases in columns.items():
         for alias in (key, *aliases):
             index.setdefault(normalize_header(alias), key)
     rename: dict[str, str] = {}
-    for col in raw.columns:
-        hit = index.get(normalize_header(col))
-        if hit is not None and hit not in rename.values():
-            rename[col] = hit
+    # A column the user named in a setting wins over a built-in alias for the same key, wherever it sits.
+    for lookup in (named, index):
+        for col in raw.columns:
+            hit = lookup.get(normalize_header(col))
+            if hit is not None and col not in rename and hit not in rename.values():
+                rename[col] = hit
     out = raw[list(rename)].rename(columns=rename).copy()
     for key in out.columns:
         out[key] = out[key].map(lambda v: np.nan if v is None or str(v).strip() == "" else v)
