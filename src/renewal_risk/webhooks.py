@@ -905,3 +905,95 @@ def flows() -> list[dict[str, Any]]:
 
     data = yaml.safe_load(_kit("flows.yaml").read_text())
     return list(data["flows"])
+
+
+def _kit_yaml() -> dict[str, Any]:
+    import yaml
+
+    data: dict[str, Any] = yaml.safe_load(_kit("flows.yaml").read_text())
+    return data
+
+
+def crm_recipes() -> dict[str, dict[str, Any]]:
+    """Per CRM, how to create the task (``task``) and find or create the deal (``deal``) a flow needs."""
+    data = _kit_yaml()
+    tasks, deals = data.get("crm_tasks") or {}, data.get("crm_deals") or {}
+    return {name: {"task": tasks.get(name), "deal": deals.get(name)} for name in dict.fromkeys([*tasks, *deals])}
+
+
+def flow(flow_id: str) -> dict[str, Any]:
+    for f in flows():
+        if f["id"] == flow_id:
+            return f
+    raise WebhookError(f"Unknown flow {flow_id!r}; choose from {', '.join(f['id'] for f in flows())}")
+
+
+def _fields_md(fields: dict[str, Any]) -> list[str]:
+    return [f"   - **{k}:** `{v}`" if "{{" in str(v) else f"   - **{k}:** {v}" for k, v in fields.items()]
+
+
+def flow_markdown(f: dict[str, Any], crm: str | None = None) -> str:
+    """A step-by-step setup guide for one flow, with the CRM steps spelled out when ``crm`` is named."""
+    recipes = crm_recipes()
+    if crm is not None and crm not in recipes:
+        raise WebhookError(f"Unknown CRM {crm!r}; choose from {', '.join(recipes)}")
+    lines = [
+        f"# Zapier flow: {f['name']}",
+        "",
+        f["summary"],
+        "",
+        f"- **Event:** `{f['event_type']}`",
+        f"- **Runs:** {f['when']}",
+        f"- **Command:** `renewal-risk {f['command']}`",
+        "",
+        "## Before you start",
+        "",
+        "1. A Zapier plan that includes Webhooks by Zapier (the Catch Hook trigger is on paid plans).",
+        "2. Create the Zap's trigger first (step 1 below) and copy its Catch Hook URL.",
+        "3. Put the URL where the toolkit can read it: `export RENEWAL_RISK_WEBHOOK_URL=<your Catch Hook URL>`.",
+        "4. Send a sample so Zapier learns the fields: "
+        + (
+            "`renewal-risk zapier send-sample` (one of each event)."
+            if " " in f["event_type"]
+            else f"`renewal-risk zapier send-sample --event {f['event_type']}`."
+        ),
+        "",
+        "## Steps",
+        "",
+    ]
+    n = 0
+    for step in f["steps"]:
+        n += 1
+        app, action = step["app"], step.get("action", "")
+        opt = " (optional)" if step.get("optional") else ""
+        recipe = None
+        if app == "Your CRM" and crm is not None:
+            kind = "deal" if "deal" in action.lower() else "task"
+            recipe = recipes[crm][kind]
+            app = crm
+        if recipe:
+            lines.append(f"{n}. **{app}{opt}:** {recipe['find']}")
+            n += 1
+            lines.append(f"{n}. **{app}:** {recipe['create']}")
+            lines.extend(_fields_md(recipe.get("fields") or {}))
+            continue
+        head = f"{n}. **{app}{opt}:**" + (f" {action}" if action else "")
+        lines.append(head)
+        lines.extend(f"   - {rule}" for rule in step.get("rules") or [])
+        lines.extend(_fields_md(step.get("fields") or {}))
+    if crm is None and any(s["app"] == "Your CRM" for s in f["steps"]):
+        lines += ["", "## Your CRM", ""]
+        for name, r in recipes.items():
+            kind = "deal" if any("deal" in s.get("action", "").lower() for s in f["steps"]) else "task"
+            if r[kind]:
+                lines.append(f"- **{name}:** {r[kind]['find']}; then {r[kind]['create']}.")
+    lines += [
+        "",
+        "## Turn it on",
+        "",
+        "Test each step in the Zap editor with the sample event, then publish the Zap. Sample events carry "
+        "`test: true`, so the filter in step 2 keeps them out once the Zap is live. docs/zapier.md has the "
+        "field reference and a weekly schedule example.",
+        "",
+    ]
+    return "\n".join(lines)

@@ -111,11 +111,14 @@ def _validate(data: dict[str, Any], where: str) -> dict[str, Any]:
     return {"settings": settings, "plays": {str(k): v for k, v in plays.items()}}
 
 
-def load_outreach_config(path: str | Path | None = None) -> OutreachConfig:
-    """The built-in templates, or a custom YAML layered on top of them."""
+def load_outreach_config(path: str | Path | None = None, *, settings: dict[str, Any] | None = None) -> OutreachConfig:
+    """The built-in templates, then ``settings`` (a settings file's outreach section), then a custom YAML."""
     text = resources.files("renewal_risk").joinpath("outreach_templates").joinpath("default.yaml").read_text()
     base = _validate(yaml.safe_load(text) or {}, "outreach_templates/default.yaml")
-    settings, plays = dict(base["settings"]), dict(base["plays"])
+    values, plays = dict(base["settings"]), dict(base["plays"])
+    layers: list[tuple[dict[str, Any], str]] = []
+    if settings:
+        layers.append((settings, "settings file, outreach section"))
     if path is not None:
         p = Path(path)
         if not p.is_file():
@@ -123,12 +126,14 @@ def load_outreach_config(path: str | Path | None = None) -> OutreachConfig:
         raw = yaml.safe_load(p.read_text()) or {}
         if not isinstance(raw, dict):
             raise OutreachError(f"{p}: an outreach config is a YAML mapping with settings and plays")
-        extra = _validate(raw, str(p))
+        layers.append((raw, str(p)))
+    for raw, where in layers:
+        extra = _validate(raw, where)
         for key, value in extra["settings"].items():  # a per-tier setting can change one tier and keep the rest
-            both = isinstance(value, dict) and isinstance(settings.get(key), dict)
-            settings[key] = settings[key] | value if both else value
+            both = isinstance(value, dict) and isinstance(values.get(key), dict)
+            values[key] = values[key] | value if both else value
         plays |= extra["plays"]
-    return OutreachConfig(settings=settings, plays=plays)
+    return OutreachConfig(settings=values, plays=plays)
 
 
 # --------------------------------------------------------------------------------------------- drafts

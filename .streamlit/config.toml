@@ -1,0 +1,3 @@
+# Streamlit settings for the app. Usage statistics stay off wherever the app runs.
+[browser]
+gatherUsageStats = false

@@ -252,9 +252,11 @@ def parse_expansion_config(data: dict[str, Any]) -> ExpansionConfig:
     return cfg
 
 
-def load_expansion_config(path: str | Path | None = None) -> ExpansionConfig:
-    """The built-in expansion rules, with ``path``'s keys layered on top."""
+def load_expansion_config(path: str | Path | None = None, *, settings: dict[str, Any] | None = None) -> ExpansionConfig:
+    """The built-in expansion rules, then ``settings`` (a settings file's section), then ``path``'s keys."""
     data = _read_yaml(resources.files("renewal_risk").joinpath("expansion_rules/default.yaml").read_text())
+    if settings:
+        data = _merge(data, settings)
     if path is not None:
         data = _merge(data, _read_yaml(Path(path).read_text()))
     return parse_expansion_config(data)

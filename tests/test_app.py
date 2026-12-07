@@ -84,8 +84,7 @@ def test_price_uplift_tab_explains_each_number() -> None:
     assert any(s.value == "Plan by account" for s in at.subheader), "expected the price uplift tab"
     assert any(m.label == "ARR added" for m in at.metric)
     assert any(m.value.startswith("**How to position it.**") for m in at.markdown)
-    at.number_input(key="uplift_index").set_value(5.0).run()
-    assert not at.exception, at.exception
+    assert any(c.value.startswith("Inflation index 3.7%") for c in at.caption)
 
 
 def test_expansion_tab_shows_targets_and_the_play() -> None:
@@ -116,3 +115,49 @@ def test_outreach_tab_drafts_emails_without_sending() -> None:
     assert any("Before you send (internal, don't share)" in m.value for m in at.markdown)
     at.multiselect(key="outreach_tiers").set_value(["low"]).run()
     assert not at.exception, at.exception
+
+
+def test_settings_tab_changes_the_numbers_and_resets() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any(s.value == "Price uplift" for s in at.subheader), "expected the Settings tab"
+    at.number_input(key="set:uplift.index.pct").set_value(5.0)
+    at.selectbox(key="set:forecast.fiscal_year_start_month").set_value(2)
+    at.button(key="FormSubmitter:settings_form-Apply").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["settings_data"]["uplift"]["index"]["pct"] == 5.0
+    assert at.session_state["settings_data"]["forecast"] == {"fiscal_year_start_month": 2}
+    assert any(c.value.startswith("Inflation index 5%") for c in at.caption)
+    assert any(c.value.startswith("Fiscal year starts in February") for c in at.caption)
+    assert not any("Save to" in b.label for b in at.button), "the hosted demo never writes to disk"
+    reset = next(b for b in at.button if b.label == "Reset to defaults")
+    reset.click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["settings_data"] == {}
+    assert any(c.value.startswith("Inflation index 3.7%") for c in at.caption)
+
+
+def test_settings_tab_survives_a_bad_value() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.session_state["settings_data"] = {"forecast": {"fiscal_year_start_month": 13}}
+    at.run()
+    assert not at.exception, at.exception
+    assert any("Renewal forecast: this setting isn't valid" in e.value for e in at.error)
+    assert any(w.value.startswith("Some settings aren't valid") for w in at.warning)
+
+
+def test_automations_tab_shows_the_five_flows_without_sending() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any("Five ready-made Zapier flows" in c.value for c in at.caption), "expected the Automations tab"
+    labels = {m.label: m.value for m in at.metric}
+    for name in ("Risk escalation alert", "Monday renewal brief", "Weekly worklist per CSM"):
+        assert name in labels
+    assert int(labels["Weekly worklist per CSM"]) > 0
+    assert any("Sending is off in the hosted demo" in i.value for i in at.info)
+    assert not any(b.label == "Send" for b in at.button)
+    at.selectbox(key="automation_crm").set_value("Pipedrive").run()
+    assert not at.exception, at.exception
+    assert any("**Pipedrive:** Create Activity (type Task)" in m.value for m in at.markdown)

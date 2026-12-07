@@ -10,7 +10,7 @@ renewal-risk forecast my_renewals.csv --model model.json --fiscal-year-start 2 -
 renewal-risk forecast my_renewals.csv --model model.json --forecast-config my_rules.yaml --no-uplift
 ```
 
-In the app, open the **Forecast** tab.
+In the app, open the **Forecast** tab. The fiscal year, the commit and at-risk bars and what commit counts are in the **Settings** tab ([settings.md](settings.md)).
 
 It writes four files:
 

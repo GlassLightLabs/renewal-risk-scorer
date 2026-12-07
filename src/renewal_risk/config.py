@@ -330,12 +330,16 @@ def _merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     return merged
 
 
-def load_config(profile: str | None = None, path: str | Path | None = None) -> ScorecardConfig:
-    """Load a built-in industry profile by name (default: saas), or a custom profile YAML by path.
+def deep_merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    """Mappings merge key by key; anything else (numbers, lists) replaces the value underneath."""
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
 
-    A profile may name a ``base`` file (built-in name such as ``_common.yaml``, or a path relative to the
-    profile) whose settings it inherits; alerts from the base and the profile are combined.
-    """
+
+def profile_data(profile: str | None = None, path: str | Path | None = None) -> dict[str, Any]:
+    """A profile's raw settings with its ``base`` file folded in, before validation."""
     if path is not None:
         p = Path(path)
         data = yaml.safe_load(p.read_text()) or {}
@@ -344,9 +348,23 @@ def load_config(profile: str | None = None, path: str | Path | None = None) -> S
             local = p.parent / str(base_name)
             base = yaml.safe_load(local.read_text()) if local.is_file() else _read_builtin(str(base_name))
             data = _merge(base or {}, data)
-        return parse_config(data)
-    name = profile or "saas"
-    data = _read_builtin(f"{name}.yaml")
+        return data
+    data = _read_builtin(f"{profile or 'saas'}.yaml")
     if data.get("base"):
         data = _merge(_read_builtin(str(data["base"])), data)
+    return data
+
+
+def load_config(
+    profile: str | None = None, path: str | Path | None = None, *, settings: dict[str, Any] | None = None
+) -> ScorecardConfig:
+    """Load a built-in industry profile by name (default: saas), or a custom profile YAML by path.
+
+    A profile may name a ``base`` file (built-in name such as ``_common.yaml``, or a path relative to the
+    profile) whose settings it inherits; alerts from the base and the profile are combined. ``settings`` is
+    the ``scoring`` section of a settings file (see settings.py), layered on top key by key.
+    """
+    data = profile_data(profile, path)
+    if settings:
+        data = deep_merge(data, settings)
     return parse_config(data)
