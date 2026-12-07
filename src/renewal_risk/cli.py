@@ -24,6 +24,12 @@ renewal-risk sources list                                show installed data add
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
 renewal-risk zapier flows                                the ready-made Zapier flows and the event each uses
 renewal-risk zapier send-sample --event risk.escalated   send a sample event to your Catch Hook to build a Zap
+renewal-risk zapier guide --flow risk-escalation --crm HubSpot   step-by-step setup guide for one flow
+renewal-risk app                                         open the app in your browser, on this computer only
+renewal-risk settings list                               the settings the app shows, their defaults and your values
+
+Every command reads renewal-risk.settings.yaml from the current folder when there is one (the app's Settings
+tab writes it), or the file named by --settings or $RENEWAL_RISK_SETTINGS. A --X-config file or flag still wins.
 
 score, demo, expand and forecast take --events (write events.jsonl) and --notify (also POST them to the
 webhook in RENEWAL_RISK_WEBHOOK_URL). See docs/zapier.md.
@@ -38,6 +44,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -46,6 +53,7 @@ from typing import Any
 import pandas as pd
 
 from . import __version__, webhooks
+from . import settings as rs
 from .changes import headline as changes_headline
 from .changes import load_previous
 from .config import ConfigError, ScorecardConfig, list_profiles, load_config
@@ -127,8 +135,29 @@ def _clip(text: str, width: int) -> str:
     return (cut or text[: width - 1]) + "…"
 
 
+def _settings(args: argparse.Namespace) -> rs.Settings:
+    """The settings file for this run, read once: --settings, else $RENEWAL_RISK_SETTINGS, else ./ if present."""
+    cached = getattr(args, "_settings_loaded", None)
+    if cached is None:
+        cached = rs.load_settings(getattr(args, "settings", None))
+        args._settings_loaded = cached
+        if cached.path is not None and not cached.empty:
+            print(f"Using settings from {cached.path} ({len(cached.changed())} changed)", file=sys.stderr)
+    return cached
+
+
+def _section(args: argparse.Namespace, name: str) -> dict[str, Any] | None:
+    return _settings(args).section(name) or None
+
+
 def _config(args: argparse.Namespace) -> ScorecardConfig:
-    return load_config(profile=getattr(args, "profile", None), path=getattr(args, "config", None))
+    return load_config(
+        profile=getattr(args, "profile", None), path=getattr(args, "config", None), settings=_section(args, "scoring")
+    )
+
+
+def _profile_config(args: argparse.Namespace) -> ScorecardConfig:
+    return load_config(args.profile, settings=_section(args, "scoring"))
 
 
 def _as_of(args: argparse.Namespace) -> date | None:
@@ -251,6 +280,17 @@ def cmd_zapier(args: argparse.Namespace) -> int:
             print(f"{f['id']:22} {f['name']} (event: {f['event_type']}; command: {f['command']})")
             print(f"{'':22} {f['summary']}")
         return 0
+    if args.action == "guide":
+        chosen = [webhooks.flow(args.flow)] if args.flow else webhooks.flows()
+        if args.out:
+            out = Path(args.out)
+            out.mkdir(parents=True, exist_ok=True)
+            for f in chosen:
+                (out / f"zapier-{f['id']}.md").write_text(webhooks.flow_markdown(f, args.crm))
+            print(f"Wrote {len(chosen)} setup guide(s) to {out}")
+        else:
+            print("\n\n".join(webhooks.flow_markdown(f, args.crm) for f in chosen))
+        return 0
     if args.action == "events":
         for name, desc in webhooks.EVENT_TYPES.items():
             print(f"{name:20} {desc}")
@@ -280,6 +320,60 @@ def cmd_zapier(args: argparse.Namespace) -> int:
     for eid, why in result.failed:
         print(f"  not sent {eid}: {why}", file=sys.stderr)
     return 0 if result.ok else 1
+
+
+def app_command(args: argparse.Namespace) -> list[str]:
+    """The streamlit command `renewal-risk app` runs: this machine only, no usage statistics."""
+    from importlib import resources
+
+    script = str(resources.files("renewal_risk").joinpath("app.py"))
+    cmd = [sys.executable, "-m", "streamlit", "run", script, "--server.port", str(args.port)]
+    cmd += ["--server.address", "0.0.0.0" if args.network else "localhost"]
+    cmd += ["--browser.gatherUsageStats", "false", "--server.headless", "true" if args.no_browser else "false"]
+    return cmd
+
+
+def cmd_app(args: argparse.Namespace) -> int:
+    import importlib.util
+    import subprocess
+
+    if importlib.util.find_spec("streamlit") is None:
+        raise ValueError('The app needs Streamlit. Install it with: pip install "renewal-risk-scorer[app]"')
+    env = dict(os.environ, RENEWAL_RISK_LOCAL="1")
+    if getattr(args, "settings", None):
+        env[rs.PATH_ENV] = str(Path(args.settings).expanduser().resolve())
+    where = "any machine on your network" if args.network else "this computer only"
+    print(f"Starting the app at http://localhost:{args.port} ({where}). Press Ctrl+C to stop.", file=sys.stderr)
+    try:
+        return subprocess.call(app_command(args), env=env)
+    except KeyboardInterrupt:
+        return 0
+
+
+def cmd_settings(args: argparse.Namespace) -> int:
+    if args.action == "path":
+        p = rs.settings_path(args.settings)
+        print(f"{p} ({'found' if p.exists() else 'not there yet; the app writes it'})")
+        return 0
+    if args.action == "template":
+        data: dict[str, Any] = {}
+        for f in rs.FIELDS:
+            rs.write_path(data.setdefault(f.section, {}), f.path, rs.default_value(f, args.profile))
+        print(rs.dump_settings(data), end="")
+        return 0
+    current = _settings(args)
+    for section in rs.SECTIONS:
+        print(f"{rs.SECTION_LABELS[section]} ({section})")
+        mine = rs.effective(section, current, args.profile)
+        for f in rs.FIELDS_BY_SECTION[section]:
+            default, value = rs.default_value(f, args.profile), rs.read_path(mine, f.path)
+            note = "" if value == default else f"  <- yours (default {rs.describe(f, default)})"
+            print(f"  {f.path:44} {rs.describe(f, value)}{note}")
+    if current.path is None:
+        print(
+            f"\nNo settings file: these are the built-in defaults. The app's Settings tab writes {rs.DEFAULT_FILENAME}."
+        )
+    return 0
 
 
 def cmd_profiles(args: argparse.Namespace) -> int:
@@ -405,7 +499,7 @@ def cmd_score(args: argparse.Namespace) -> int:
 def cmd_demo(args: argparse.Namespace) -> int:
     from .synth import generate_book, generate_history
 
-    cfg = load_config(args.profile)
+    cfg = _profile_config(args)
     playbook = load_playbook(args.playbook)
     as_of = _as_of(args) or date.today()
     out = Path(args.out)
@@ -466,7 +560,7 @@ def cmd_qbr(args: argparse.Namespace) -> int:
         from .synth import generate_book, generate_history, generate_quarterly_history
 
         args.profile = args.profile or "ai_usage"
-        cfg = load_config(args.profile)
+        cfg = _profile_config(args)
         as_of = _as_of(args) or date.today()
         print(f"Generating synthetic {cfg.label} data as of {as_of}...")
         hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
@@ -524,7 +618,7 @@ def cmd_qbr(args: argparse.Namespace) -> int:
 
 
 def cmd_outreach(args: argparse.Namespace) -> int:
-    config = load_outreach_config(args.outreach_config)
+    config = load_outreach_config(args.outreach_config, settings=_section(args, "outreach"))
     qbr_config = load_qbr_config(args.qbr_config)
     if args.claude and not claude_available():
         raise ValueError("--claude needs the anthropic package and ANTHROPIC_API_KEY set")
@@ -534,7 +628,7 @@ def cmd_outreach(args: argparse.Namespace) -> int:
         from .synth import generate_book, generate_history
 
         args.profile = args.profile or "ai_usage"
-        cfg = load_config(args.profile)
+        cfg = _profile_config(args)
         as_of = _as_of(args) or date.today()
         print(f"Generating synthetic {cfg.label} data as of {as_of}...")
         hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
@@ -582,14 +676,14 @@ def cmd_outreach(args: argparse.Namespace) -> int:
 
 
 def cmd_uplift(args: argparse.Namespace) -> int:
-    rules = load_uplift_config(args.uplift_config, index_pct=args.index_pct)
+    rules = load_uplift_config(args.uplift_config, index_pct=args.index_pct, settings=_section(args, "uplift"))
     model: RiskModel | None
     as_of: date | None
     if args.demo:
         from .synth import generate_book, generate_history
 
         args.profile = args.profile or "saas"
-        cfg = load_config(args.profile)
+        cfg = _profile_config(args)
         as_of = _as_of(args) or date.today()
         print(f"Generating synthetic {cfg.label} data as of {as_of}...")
         hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
@@ -628,14 +722,14 @@ def cmd_uplift(args: argparse.Namespace) -> int:
 
 
 def cmd_expand(args: argparse.Namespace) -> int:
-    rules = load_expansion_config(args.expansion_config)
+    rules = load_expansion_config(args.expansion_config, settings=_section(args, "expansion"))
     model: RiskModel | None
     as_of: date | None
     if args.demo:
         from .synth import generate_book, generate_history
 
         args.profile = args.profile or "ai_usage"
-        cfg = load_config(args.profile)
+        cfg = _profile_config(args)
         as_of = _as_of(args) or date.today()
         print(f"Generating synthetic {cfg.label} data as of {as_of}...")
         hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
@@ -750,14 +844,16 @@ def cmd_sources(args: argparse.Namespace) -> int:
 
 
 def cmd_forecast(args: argparse.Namespace) -> int:
-    rules = load_forecast_config(args.forecast_config, fiscal_year_start_month=args.fiscal_year_start)
+    rules = load_forecast_config(
+        args.forecast_config, fiscal_year_start_month=args.fiscal_year_start, settings=_section(args, "forecast")
+    )
     model: RiskModel | None
     as_of: date | None
     if args.demo:
         from .synth import generate_book, generate_history
 
         args.profile = args.profile or "saas"
-        cfg = load_config(args.profile)
+        cfg = _profile_config(args)
         as_of = _as_of(args) or date.today()
         print(f"Generating synthetic {cfg.label} data as of {as_of}...")
         hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
@@ -784,12 +880,18 @@ def cmd_forecast(args: argparse.Namespace) -> int:
             how="left",
         )
         print("Rep forecast calls simulated for the demo.")
-    plan = None if args.no_uplift else plan_uplift(result, book, load_uplift_config(args.uplift_config), model)
+    plan = (
+        None
+        if args.no_uplift
+        else plan_uplift(result, book, load_uplift_config(args.uplift_config, settings=_section(args, "uplift")), model)
+    )
     if args.expansion and args.with_expansion:
         raise ValueError("Use --expansion or --with-expansion, not both")
     expansion = load_expansion(args.expansion) if args.expansion else None
     if args.with_expansion:
-        xplan = find_expansion(result, book, load_expansion_config(args.expansion_config))
+        xplan = find_expansion(
+            result, book, load_expansion_config(args.expansion_config, settings=_section(args, "expansion"))
+        )
         expansion = expansion_from_plan(xplan)
         print(
             f"Expansion from the expansion finder: {fmt_money(xplan.summary['expected_arr'])} expected across "
@@ -809,7 +911,7 @@ def cmd_forecast(args: argparse.Namespace) -> int:
 
 
 def cmd_reasons(args: argparse.Namespace) -> int:
-    rules = load_reasons_config(args.reasons_config)
+    rules = load_reasons_config(args.reasons_config, settings=_section(args, "reasons"))
     playbook = load_playbook(args.playbook)
     open_result: ScoreResult | None = None
     lost: pd.DataFrame | None = None
@@ -819,7 +921,7 @@ def cmd_reasons(args: argparse.Namespace) -> int:
         from .synth import generate_book, generate_history
 
         args.profile = args.profile or "ai_usage"
-        cfg = load_config(args.profile)
+        cfg = _profile_config(args)
         as_of = _as_of(args) or date.today()
         print(f"Generating synthetic {cfg.label} data and notes as of {as_of}...")
         hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
@@ -1154,13 +1256,35 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_sources)
 
     sp = sub.add_parser("zapier", help="Zapier kit: flows, event schemas and samples, send a sample to a Catch Hook")
-    sp.add_argument("action", choices=["flows", "events", "schema", "sample", "send-sample"])
+    sp.add_argument("action", choices=["flows", "events", "schema", "sample", "send-sample", "guide"])
     sp.add_argument("--event", choices=list(webhooks.EVENT_TYPES), help="one event type (default: all)")
-    sp.add_argument("--out", help="with sample: write one JSON file per event type to this folder")
+    sp.add_argument("--flow", help="with guide: one flow id (see: renewal-risk zapier flows; default: all)")
+    sp.add_argument("--crm", choices=list(webhooks.crm_recipes()), help="with guide: spell out this CRM's steps")
+    sp.add_argument("--out", help="with sample or guide: write one file per event type or flow to this folder")
     sp.add_argument(
         "--webhook-url", metavar="URL", help=f"with send-sample: the Catch Hook URL (default: {webhooks.URL_ENV})"
     )
     sp.set_defaults(func=cmd_zapier)
+
+    sp = sub.add_parser("app", help="open the app in your browser; it runs on this computer only")
+    sp.add_argument("--port", type=int, default=8501, help="port (default: %(default)s)")
+    sp.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
+    sp.add_argument(
+        "--network", action="store_true", help="also accept connections from other machines (off by default)"
+    )
+    sp.set_defaults(func=cmd_app)
+
+    sp = sub.add_parser("settings", help="the settings the app shows, their defaults and the values in your file")
+    sp.add_argument("action", choices=["list", "path", "template"])
+    sp.add_argument("--profile", default="saas", choices=list(list_profiles()), help="profile for risk-tier defaults")
+    sp.set_defaults(func=cmd_settings)
+
+    for parser in sub.choices.values():
+        parser.add_argument(
+            "--settings",
+            metavar="FILE",
+            help=f"settings file (default: ./{rs.DEFAULT_FILENAME} if present, or ${rs.PATH_ENV})",
+        )
     return p
 
 

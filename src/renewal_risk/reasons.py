@@ -192,9 +192,11 @@ def parse_reasons_config(data: dict[str, Any]) -> ReasonsConfig:
     )
 
 
-def load_reasons_config(path: str | Path | None = None) -> ReasonsConfig:
-    """The built-in churn-reason taxonomy, with ``path``'s keys layered on top."""
+def load_reasons_config(path: str | Path | None = None, *, settings: dict[str, Any] | None = None) -> ReasonsConfig:
+    """The built-in churn-reason taxonomy, then ``settings`` (a settings file's section), then ``path``'s keys."""
     data = _read_yaml(resources.files("renewal_risk").joinpath("reasons_rules/default.yaml").read_text())
+    if settings:
+        data = _merge(data, settings)
     if path is not None:
         p = Path(path)
         if not p.is_file():

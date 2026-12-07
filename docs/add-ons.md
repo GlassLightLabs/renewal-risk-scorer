@@ -121,7 +121,7 @@ Jira, the five CRM add-ons, ChurnZero and Pendo can each read the CSV their tool
 - **Rows are matched to accounts** by an account ID column first, then by company name, the same way Zendesk organizations are. Set `match_on` to `id` or `name` to use only one. If your ID lives in an unusual column, name it with `account_id_column`. Two records or accounts with the same name are never guessed.
 - **Dates** can be ISO, US style (`11/05/2026`), Jira style (`26/Nov/26 3:12 PM`) or epoch milliseconds. "Days since" counts calendar days to the as-of date.
 - **Several records on one account** (a parent and a subsidiary in Pendo, say) are combined: users add up, the most recent login wins.
-- In the app, the export add-ons take a file path, so they suit a local run (`streamlit run app/streamlit_app.py`). On a hosted demo, use their simulated mode.
+- In the app, the export add-ons take a file path, so they suit a local run (`./start.sh` or `renewal-risk app`). On a hosted demo, use their simulated mode.
 
 ## Jira
 

@@ -1,0 +1,1487 @@
+"""The renewal risk app (Streamlit).
+
+Start it on your own computer with `renewal-risk app` (or the start script in the repo), which binds it to this
+machine only. The hosted demo runs the same code from app/streamlit_app.py.
+
+Works on synthetic data out of the box, or on your own exports: upload a book of open renewals, and either
+a renewal history to train on or a model.json from `renewal-risk train`. The Settings tab changes the
+numbers the tools use; the Automations tab shows the Zapier flows and the events this run would send.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import tempfile
+import zipfile
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import streamlit as st
+import yaml
+
+from renewal_risk import settings as rs
+from renewal_risk import webhooks
+from renewal_risk.changes import headline as changes_headline
+from renewal_risk.config import ScorecardConfig, list_profiles, load_config
+from renewal_risk.expansion import (
+    ExpansionConfig,
+    ExpansionPlan,
+    expansion_markdown,
+    find_expansion,
+    load_expansion_config,
+)
+from renewal_risk.expansion import plan_table as expansion_table
+from renewal_risk.forecast import (
+    CATEGORY_LABELS,
+    REP_CALL_FIELD,
+    Forecast,
+    ForecastConfig,
+    account_table,
+    build_forecast,
+    call_note,
+    expansion_from_plan,
+    forecast_markdown,
+    load_forecast_config,
+    quarter_table,
+    simulated_rep_calls,
+)
+from renewal_risk.ingest import ingest
+from renewal_risk.model import RiskModel, train
+from renewal_risk.narrate import narrate_one
+from renewal_risk.outreach import (
+    OutreachConfig,
+    build_outreach,
+    draft_markdown,
+    load_outreach_config,
+    outreach_csv,
+    outreach_markdown,
+    rewrite_with_claude,
+)
+from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, score
+from renewal_risk.qbr import QbrError, build_qbr, prep_markdown, qbr_html, qbr_markdown, validate_history
+from renewal_risk.reasons import (
+    GROUP_LABELS,
+    ReasonsConfig,
+    analyze_reasons,
+    claude_available,
+    estimate_calls,
+    load_notes,
+    load_reasons_config,
+    lost_renewals,
+    reasons_markdown,
+    score_lost,
+)
+from renewal_risk.reasons import account_table as reasons_accounts
+from renewal_risk.reasons import note_table as reasons_notes
+from renewal_risk.report import accounts_table, markdown_report
+from renewal_risk.sources import DataSource, SourceError, SourceRun, apply_sources, discover
+from renewal_risk.synth import generate_book, generate_history, generate_quarterly_history
+from renewal_risk.uplift import UpliftConfig, UpliftPlan, load_uplift_config, plan_table, plan_uplift, uplift_markdown
+from renewal_risk.worklists import worklists_markdown
+
+# Set by `renewal-risk app`: the app runs on this computer, so it may save settings and send webhook events.
+# The hosted demo never does either.
+LOCAL = os.environ.get("RENEWAL_RISK_LOCAL") == "1"
+
+
+@st.cache_resource(show_spinner="Training on synthetic renewal history...")
+def demo_model(profile: str, as_of: date) -> RiskModel:
+    hist, _ = ingest(generate_history(4000, profile=profile, as_of=as_of), as_of=as_of, require_outcome=True)
+    return train(hist, load_config(profile))
+
+
+@st.cache_data(show_spinner="Scoring last year's lost renewals...")
+def demo_lost(profile: str, as_of: date, scoring: str = "") -> pd.DataFrame:
+    hist, _ = ingest(generate_history(4000, profile=profile, as_of=as_of), as_of=as_of, require_outcome=True)
+    return score_lost(lost_renewals(hist, as_of), load_config(profile, settings=yaml.safe_load(scoring) or None))
+
+
+@st.cache_data(show_spinner=False)
+def demo_book(profile: str, as_of: date) -> pd.DataFrame:
+    return generate_book(600, profile=profile, as_of=as_of)
+
+
+def push_label(effect: float) -> str:
+    """How hard a driver pushes churn risk up, in words a rep reads rather than log-odds."""
+    size = abs(float(effect))
+    return "raises risk a lot" if size >= 1.0 else "raises risk" if size >= 0.4 else "raises risk a little"
+
+
+def money(x: float) -> str:
+    return f"${x / 1e6:,.2f}M" if abs(x) >= 1e6 else f"${x / 1e3:,.0f}k"
+
+
+def sidebar() -> tuple[str, date, int, str]:
+    st.sidebar.title("Renewal Risk Scorer")
+    profiles = list_profiles()
+    names = list(profiles)
+    profile = str(
+        st.sidebar.selectbox(
+            "Industry profile", names, index=names.index("ai_usage"), format_func=lambda p: load_config(p).label
+        )
+    )
+    st.sidebar.caption(profiles[profile])
+    as_of = st.sidebar.date_input("As of", value=date.today())
+    horizon = st.sidebar.slider("GRR forecast window (days)", 30, 365, 180, step=30)
+    source = str(st.sidebar.radio("Data", ["Synthetic demo", "Upload my exports"]))
+    return profile, as_of, horizon, source
+
+
+def load_inputs(profile: str, as_of: date, source: str) -> tuple[pd.DataFrame, RiskModel | None, object]:
+    if source == "Synthetic demo":
+        book, report = ingest(demo_book(profile, as_of), as_of=as_of)
+        return book, demo_model(profile, as_of), report
+    book_file = st.sidebar.file_uploader("Open renewals (CSV)", type="csv")
+    hist_file = st.sidebar.file_uploader("Renewal history with outcomes (CSV, optional)", type="csv")
+    model_file = st.sidebar.file_uploader("Or a trained model.json (optional)", type="json")
+    if book_file is None:
+        st.info(
+            "Upload a CSV of open renewals. Column names are matched automatically (Salesforce and "
+            "Gainsight style headers work); `renewal-risk inspect` shows the mapping."
+        )
+        st.stop()
+    book, report = ingest(io.BytesIO(book_file.getvalue()), as_of=as_of)  # type: ignore[arg-type]
+    model = None
+    if model_file is not None:
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
+            tmp.write(model_file.getvalue())
+        model = RiskModel.load(Path(tmp.name))
+    elif hist_file is not None:
+        hist, _ = ingest(io.BytesIO(hist_file.getvalue()), as_of=as_of, require_outcome=True)  # type: ignore[arg-type]
+        with st.spinner("Training on your renewal history..."):
+            model = train(hist, load_config(profile))
+    else:
+        st.warning("No history or model uploaded: risk comes from the scorecard alone, uncalibrated.")
+    return book, model, report
+
+
+def _secret_defaults(name: str) -> dict[str, str]:
+    """Settings from .streamlit/secrets.toml ([zendesk] subdomain=..., email=..., api_token=...), if any."""
+    try:
+        return {str(k): str(v) for k, v in dict(st.secrets.get(name, {})).items()}
+    except Exception:  # no secrets file is the normal case
+        return {}
+
+
+def addon_settings(src: DataSource, demo: bool, on: bool | None = None) -> dict[str, object] | None:
+    """Draw one add-on's settings from its declared fields. Returns its config, or None when it is off."""
+    name = src.name
+    if not st.checkbox(f"Use {src.label}", value=demo if on is None else on, key=f"{name}_on", help=src.description):
+        return None
+    if src.supports_simulation and st.toggle(
+        "Simulated demo data", value=demo, key=f"{name}_sim", help="No account or credentials needed."
+    ):
+        return {"simulate": True}
+    saved = _secret_defaults(name)
+    cfg: dict[str, object] = {}
+    for f in src.fields:
+        key = f"{name}_{f.name}"
+        default = saved.get(f.name, "" if f.default is None else str(f.default))
+        if f.kind == "choice" and f.choices:
+            plain = [c for c in f.choices if not c.endswith(":")]
+            options = plain + (["custom field"] if len(plain) < len(f.choices) else [])
+            picked = st.selectbox(f.label, options, key=key, help=f.help)
+            if picked == "custom field":
+                field_key = st.text_input("Organization field key", key=f"{key}_field", placeholder="sfdc_account_id")
+                cfg[f.name] = f"field:{field_key.strip()}" if field_key.strip() else "auto"
+            else:
+                cfg[f.name] = picked
+        else:
+            cfg[f.name] = st.text_input(
+                f.label, value=default, key=key, help=f.help, type="password" if f.secret else "default"
+            )
+    missing = [f.label for f in src.fields if f.required and not str(cfg.get(f.name) or "").strip()]
+    if missing:
+        st.caption(f"Add {', '.join(missing)} to use {src.label}.")
+        return None
+    if st.button("Test connection", key=f"{name}_test"):
+        try:
+            st.success(src.test_connection(cfg))
+        except SourceError as err:
+            st.error(str(err))
+    return cfg
+
+
+def addons_panel(demo: bool) -> dict[str, dict[str, object]]:
+    sources, problems = discover()
+    chosen: dict[str, dict[str, object]] = {}
+    with st.sidebar.expander("Data add-ons", expanded=False):
+        st.caption("Pull signals from other tools into the book before scoring. Read-only.")
+        for name, cls in sorted(sources.items()):
+            # A demo opens with one CRM (HubSpot); the other CRMs are there to switch on, simulated.
+            cfg = addon_settings(cls(), demo, on=demo and getattr(cls, "in_demo", True))
+            if cfg is not None:
+                chosen[name] = cfg
+        for p in problems:
+            st.warning(p)
+    return chosen
+
+
+@st.cache_data(ttl=900, show_spinner="Reading data add-ons...")
+def run_addons(
+    book: pd.DataFrame, sources: dict[str, dict[str, object]], as_of: date
+) -> tuple[pd.DataFrame, SourceRun]:
+    # Cached for 15 minutes so moving around the app doesn't re-read Zendesk (and hit its rate limit).
+    return apply_sources(book, sources, as_of=as_of)
+
+
+def addons_report(run: SourceRun, book: pd.DataFrame) -> None:
+    if not run.results and not run.errors:
+        st.caption("No data add-ons in use. Turn one on under Data add-ons in the sidebar.")
+        return
+    for res in run.results:
+        st.success(res.summary())
+        for w in res.warnings:
+            st.caption(w)
+        if res.unmatched_accounts:
+            with st.expander(f"{len(res.unmatched_accounts)} accounts not found in {res.source}"):
+                st.caption(
+                    "These keep the values from your export. To match them, set the organization's external ID "
+                    "to the account ID, or try another 'Match organizations by' setting."
+                )
+                cols = [c for c in ("account_id", "account_name", "arr", "renewal_date") if c in book.columns]
+                missing = book[book["account_id"].astype(str).isin(res.unmatched_accounts)][cols]
+                st.dataframe(
+                    missing.sort_values("arr", ascending=False) if "arr" in cols else missing,
+                    hide_index=True,
+                    width="stretch",
+                    column_config={"arr": st.column_config.NumberColumn("ARR", format="$%d")},
+                )
+    for name, err in run.errors.items():
+        st.error(f"{name}: not used. {err}")
+
+
+def kpis(r: ScoreResult) -> None:
+    s, fc = r.summary, r.forecast
+    c = st.columns(5)
+    c[0].metric("ARR in book", money(s["total_arr"]), f"{s['accounts']} accounts", delta_color="off")
+    c[1].metric("Expected ARR loss", money(s["expected_arr_loss"]))
+    if fc.get("accounts"):
+        c[2].metric(
+            f"Expected GRR, next {fc['horizon_days']}d",
+            f"{fc['expected_grr']:.1%}",
+            f"P10 {fc['grr_p10']:.1%} to P90 {fc['grr_p90']:.1%}",
+            delta_color="off",
+        )
+    t = s["accounts_by_tier"]
+    c[3].metric("Critical / high", f"{t.get('critical', 0)} / {t.get('high', 0)}")
+    c[4].metric("Watermelons", s["watermelons"], help="Green on the scorecard, high risk in the model")
+
+
+def priority_tab(r: ScoreResult) -> None:
+    table = accounts_table(r)
+    tiers = st.multiselect("Tier", ["critical", "high", "watch", "low"], default=["critical", "high", "watch"])
+    owners = sorted(table["csm_owner"].dropna().unique()) if "csm_owner" in table else []
+    owner = st.selectbox("CSM", ["All", *owners])
+    windows = st.multiselect(
+        "Renews",
+        [w for w, _ in RENEWAL_WINDOWS],
+        default=[w for w, _ in RENEWAL_WINDOWS],
+        help="Split a long tier into lists you can work: inside 90 days first",
+    )
+    view = table[table["risk_tier"].isin(tiers)]
+    if "renewal_window" in view:
+        view = view[view["renewal_window"].isin(windows)]
+    if owner != "All":
+        view = view[view["csm_owner"] == owner]
+    cols = [
+        "rank",
+        "act_by",
+        "account_name",
+        "arr",
+        "days_to_renewal",
+        "risk_tier",
+        "renewal_window",
+        "tier_reason",
+        "churn_probability",
+        "contraction_probability",
+        "expected_arr_loss",
+        "health_score",
+        "health_band",
+        "watermelon",
+        "top_reason",
+        "save_play",
+    ]
+    st.dataframe(
+        view[[c for c in cols if c in view]],
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "churn_probability": st.column_config.ProgressColumn("Churn", format="%.0f%%", min_value=0, max_value=1),
+            "contraction_probability": st.column_config.NumberColumn("Downsell", format="%.2f"),
+            "arr": st.column_config.NumberColumn("ARR", format="$%d"),
+            "expected_arr_loss": st.column_config.NumberColumn("Exp. loss", format="$%d"),
+            "act_by": st.column_config.TextColumn(
+                "Act by", help="When work on this renewal should start; today's date means start now"
+            ),
+        },
+    )
+    st.download_button("Download scored accounts (CSV)", table.to_csv(index=False), "scored_accounts.csv")
+    st.download_button("Download report (Markdown)", markdown_report(r), "report.md")
+    st.download_button(
+        "Download CSM worklists (Markdown)",
+        worklists_markdown(r),
+        "worklists.md",
+        help="Each CSM's accounts to act on in the next 30 days, with plays and next steps",
+    )
+
+
+SUPPORT_FIELDS = {
+    "tickets_90d": ("Tickets (90d)", "{:.0f}"),
+    "tickets_90d_prior": ("Previous 90d", "{:.0f}"),
+    "tickets_per_100_seats": ("Per 100 seats", "{:.1f}"),
+    "p1_tickets_90d": ("Urgent", "{:.0f}"),
+    "csat": ("CSAT", "{:.0f}%"),
+    "ticket_reopen_rate_pct": ("Reopened", "{:.0f}%"),
+    "ticket_resolution_hours": ("Median fix", "{:.0f} h"),
+}
+
+
+def support_panel(book: pd.DataFrame, account_id: object, run: SourceRun) -> None:
+    """The account's support signals, with where they came from."""
+    rows = book[book["account_id"].astype(str) == str(account_id)]
+    if rows.empty:
+        return
+    rec = rows.iloc[0]
+    shown = [(label, fmt.format(rec[k])) for k, (label, fmt) in SUPPORT_FIELDS.items() if k in rec and pd.notna(rec[k])]
+    if not shown:
+        return
+    origin = "your export"
+    for res in run.results:
+        if str(account_id) not in res.unmatched_accounts and res.matched_accounts:
+            origin = res.source + (" (simulated)" if res.simulated else "")
+    st.subheader("Support")
+    st.caption(f"From {origin}")
+    cols = st.columns(min(4, len(shown)))
+    for i, (label, value) in enumerate(shown):
+        cols[i % len(cols)].metric(label, value)
+
+
+def play_panel(row: pd.Series) -> None:
+    """The account's play from the playbook: what to do, who leads, what to say and when it's done."""
+    motion = row.get("play_motion") or ""
+    st.subheader(f"Play: {row['save_play']}")
+    st.caption(" · ".join(x for x in (motion, row["play_owner"], row["play_timing"]) if x))
+    for step in row["play_actions"]:
+        st.markdown(f"1. {step}")
+    if row.get("play_cadence"):
+        st.markdown(f"**Cadence:** {row['play_cadence']}. {row.get('play_escalation') or ''}".rstrip())
+    if row.get("play_talk_track"):
+        st.markdown("**Talk track**")
+        st.info(row["play_talk_track"])
+    if row.get("play_exit_criteria"):
+        st.markdown(f"**Done when:** {row['play_exit_criteria']}")
+    if row.get("supporting_plays"):
+        st.caption("Also run: " + "; ".join(row["supporting_plays"]))
+
+
+def plays_panel(plays: list[dict]) -> None:
+    """Plays to staff across the book, by primary play, largest expected loss first."""
+    st.subheader("Plays to run")
+    if not plays:
+        st.caption("Every account is in the low tier: business as usual.")
+        return
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "Play": p["play"],
+                    "Owner": p["owner"],
+                    "Accounts": p["accounts"],
+                    "By tier": ", ".join(f"{t} {n}" for t, n in p["by_tier"].items()),
+                    "ARR": p["arr"],
+                    "Expected loss": p["expected_arr_loss"],
+                }
+                for p in plays
+            ]
+        ),
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "ARR": st.column_config.NumberColumn("ARR", format="$%d"),
+            "Expected loss": st.column_config.NumberColumn("Expected loss", format="$%d"),
+        },
+    )
+    st.caption("Accounts above the low tier. Each account's tier sets how hard to run its play.")
+
+
+def qbr_panel(r: ScoreResult, book: pd.DataFrame, account_id: str, history: pd.DataFrame | None, demo: bool) -> None:
+    st.subheader("QBR")
+    st.caption(
+        "A ready-to-present quarterly business review for this account, plus an internal prep sheet. The deck "
+        "shows only customer-friendly measures; risk, alerts and the play stay in the prep sheet."
+    )
+    try:
+        q = build_qbr(r, book, account_id, history=history, note="Prepared from synthetic sample data" if demo else "")
+    except QbrError as exc:
+        st.error(f"Couldn't build the QBR: {exc}")
+        return
+    slug = q.slug
+    st.download_button("Download QBR deck (HTML, print to PDF)", qbr_html(q), f"{slug}_qbr.html", mime="text/html")
+    st.download_button("Download QBR deck (Markdown)", qbr_markdown(q), f"{slug}_qbr.md")
+    st.download_button("Download prep sheet (internal)", prep_markdown(q), f"{slug}_prep.md")
+    if q.opportunities:
+        st.caption("The deck raises: " + ", ".join(m["label"] for m in q.opportunities))
+
+
+def account_tab(
+    r: ScoreResult, book: pd.DataFrame, run: SourceRun, history: pd.DataFrame | None = None, demo: bool = False
+) -> None:
+    a = r.accounts
+    labels = (a["rank"].astype(str) + ". " + a["account_name"].fillna(a["account_id"])).tolist()
+    pick = st.selectbox("Account", range(len(a)), format_func=lambda i: labels[i])
+    row = a.iloc[int(pick or 0)]
+    c = st.columns(4)
+    c[0].metric("ARR", money(row["arr"]))
+    c[1].metric(
+        "Churn risk",
+        f"{row['churn_probability']:.0%}",
+        # The downsell odds are a flat default until a contraction model is trained; hide them then.
+        f"downsell {row['contraction_probability']:.0%}" if r.summary.get("downsell_modeled", True) else None,
+        delta_color="off",
+    )
+    c[2].metric(
+        "Health",
+        f"{row['health_score']:.0f} ({row['health_band']})",
+        f"confidence {row['confidence']}",
+        delta_color="off",
+    )
+    c[3].metric("Days to renewal", f"{row['days_to_renewal']:.0f}", row["risk_tier"], delta_color="off")
+    if row["watermelon"]:
+        st.warning("Watermelon: the scorecard is green, but the model sees risk it is missing.")
+    if row.get("tier_reason") == "large expected loss":
+        st.info(
+            f"In the {row['risk_tier']} tier for its size: about ${row['expected_arr_loss']:,.0f} of expected loss "
+            "puts it among the biggest dollar risks in the book, even though its churn odds alone would rank lower."
+        )
+    if row.get("tier_reason") == "likely downsell":
+        st.info(
+            f"In the {row['risk_tier']} tier for a likely downsell: about ${row['expected_downsell']:,.0f} "
+            "of this renewal is at risk of shrinking, even though losing the account is unlikely."
+        )
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Why")
+        for d in row["risk_drivers"]:
+            src = f", from {d['source']}" if d.get("source") else ""
+            st.markdown(f"- **{d['label']}**: {d['value']}  ({push_label(d['effect'])}{src})")
+        for al in row["alerts"]:
+            src = f" _(from {al['source']})_" if al.get("source") else ""
+            st.markdown(f"- :red[{al['severity']}] {al['message']}{src}")
+        if row["protective_factors"]:
+            st.caption(
+                "Working in their favor: " + "; ".join(f"{d['label']}: {d['value']}" for d in row["protective_factors"])
+            )
+        groups = {g.label: row.get(f"{g.name}_score") for g in r.config.groups}
+        st.bar_chart(pd.Series(groups, name="Group score").dropna(), horizontal=True)
+    with right:
+        play_panel(row)
+        support_panel(book, row["account_id"], run)
+        if st.button("Write account brief"):
+            brief = narrate_one(row)
+            st.markdown(f"**{brief['headline']}**")
+            st.markdown("\n".join(f"- {w}" for w in brief["why_at_risk"]))
+            st.markdown("\n".join(f"1. {s['action']} ({s['owner']}, {s['when']})" for s in brief["save_plan"]))
+            st.info(brief["talk_track"])
+            if brief.get("done_when"):
+                st.markdown(f"**Done when:** {brief['done_when']}")
+            st.caption(f"Source: {brief.get('source')}" + (f" ({brief['note']})" if brief.get("note") else ""))
+        qbr_panel(r, book, str(row["account_id"]), history, demo)
+
+
+def outreach_tab(r: ScoreResult, book: pd.DataFrame, demo: bool, cfg: OutreachConfig) -> None:
+    st.caption(
+        "The customer email behind each account's play: a first email, a follow-up, then a call for critical and "
+        "high accounts or a closing email for the rest. Nothing is sent from here. Each draft is checked for "
+        "internal words (churn, tier, discount...) and for any figure the customer couldn't recognize. "
+        "Wording: outreach_templates/default.yaml; see docs/outreach.md."
+    )
+    tiers = st.multiselect(
+        "Tiers", ["critical", "high", "watch", "low"], default=["critical", "high", "watch"], key="outreach_tiers"
+    )
+    top = st.slider("Accounts (by priority)", 5, 100, 20, key="outreach_top")
+    if not tiers:
+        st.info("Pick at least one tier.")
+        return
+    note = "Drafted from synthetic sample data" if demo else ""
+    plan = build_outreach(r, book, top=top, tiers=tiers, note=note, config=cfg)
+    s = plan.summary
+    c = st.columns(4)
+    c[0].metric("Accounts", s["accounts"])
+    c[1].metric("Emails", s["touches"] - s["calls"])
+    c[2].metric("Calls", s["calls"])
+    c[3].metric("Drafts flagged", sum(bool(v) for v in s["flagged"].values()), help="Internal word or unknown figure")
+    if not plan.drafts:
+        st.info("No accounts in those tiers.")
+        return
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "Account": d.account_name,
+                    "Tier": d.risk_tier,
+                    "Play": d.play,
+                    "To": d.to,
+                    "First email": d.email.send_on,
+                    "Subject": d.email.subject,
+                }
+                for d in plan.drafts
+            ]
+        ),
+        hide_index=True,
+    )
+    names = [f"{d.account_name} ({d.risk_tier})" for d in plan.drafts]
+    i = st.selectbox("Read the drafts", range(len(names)), format_func=lambda k: names[k], key="outreach_account")
+    draft = plan.drafts[int(i or 0)]
+    if claude_available() and st.button("Rewrite the first email with Claude (one paid API call)"):
+        draft = rewrite_with_claude(draft, cfg)
+        if draft.note:
+            st.warning(draft.note)
+    st.markdown(draft_markdown(draft))
+    st.download_button("Download every draft (CSV, one row per touch)", outreach_csv(plan), "outreach.csv", "text/csv")
+    st.download_button("Download every draft (Markdown)", outreach_markdown(plan), "outreach.md", "text/markdown")
+
+
+def changes_panel(ch: dict) -> None:
+    st.subheader("What changed since the last run")
+    st.markdown(changes_headline(ch, money))
+    rows = [
+        {
+            "Account": m["account"],
+            "Rank": m["rank"],
+            "Was": m["from"],
+            "Now": m["to"],
+            "Exp. loss": m["expected_arr_loss"],
+        }
+        for m in ch["tier_moves_up"] + ch["tier_moves_down"]
+    ]
+    if rows:
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            width="stretch",
+            column_config={"Exp. loss": st.column_config.NumberColumn(format="$%d")},
+        )
+    for x in ch["new_alerts"]:
+        st.markdown(f"- **{x['account']}** (#{x['rank']}): new alerts\n" + "".join(f"  - {m}\n" for m in x["alerts"]))
+
+
+def portfolio_tab(r: ScoreResult) -> None:
+    if r.summary.get("changes"):
+        changes_panel(r.summary["changes"])
+    st.subheader("What is driving risk across the book")
+    d = r.drivers.head(12)
+    st.bar_chart(d.set_index("driver")["share_of_risk"], horizontal=True)
+    plays_panel(r.summary.get("plays") or [])
+    st.subheader("Watermelons")
+    wm = r.accounts[r.accounts["watermelon"]]
+    if len(wm):
+        st.dataframe(
+            accounts_table(r).loc[
+                wm.index,
+                ["account_name", "arr", "days_to_renewal", "health_score", "model_churn_probability", "risk_drivers"],
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+    else:
+        st.caption("None in this book.")
+    plan_size_panel(r.summary.get("by_plan_size") or [])
+
+
+def plan_size_panel(bands: list[dict]) -> None:
+    has_bench = any("benchmark_grr" in b for b in bands)
+    if len(bands) < 2 and not has_bench:
+        return
+    st.subheader("Retention by plan size")
+    table = pd.DataFrame(
+        [
+            {
+                "Monthly spend": b["band"],
+                "Accounts": b["accounts"],
+                "ARR": money(b["arr"]),
+                "Expected loss": money(b["expected_arr_loss"]),
+                "Expected GRR": f"{b['expected_grr']:.0%}" if b["expected_grr"] is not None else "n/a",
+                **({"AI-native median GRR": f"{b['benchmark_grr']:.0%}"} if has_bench else {}),
+            }
+            for b in bands
+        ]
+    )
+    st.dataframe(table, hide_index=True, width="stretch")
+    if has_bench:
+        st.caption(
+            "Benchmark: median GRR for AI-native products by monthly spend (ChartMogul, December 2025). "
+            "Small self-serve plans churn far faster than committed spend, so read each band on its own."
+        )
+
+
+def uplift_tab(plan: UpliftPlan) -> None:
+    st.caption(
+        f"Inflation index {plan.config.index_pct:g}% ({plan.config.index_label}). Change it, the ceiling and the "
+        "discount target in the Settings tab. Every rule is in uplift_rules/default.yaml; see docs/uplift.md."
+    )
+    s, ba = plan.summary, plan.summary["by_action"]
+    c = st.columns(4)
+    c[0].metric("ARR added", money(s["arr_added"]), help="If every recommendation lands")
+    c[1].metric("After churn risk", money(s["risk_adjusted_arr_added"]))
+    c[2].metric("Accounts raised", f"{s['accounts_raised']}", help=f"Average {s['avg_uplift_raised_pct']:.1f}%")
+    c[3].metric("Held flat", f"{ba['hold']['accounts'] + ba['locked']['accounts']}")
+    mc = s["model_check"]
+    st.caption(
+        f"Index base {plan.config.base_pct:g}%. Model check: "
+        + (f"lowered {mc['lowered']} increases." if mc["used"] else f"not run ({mc['why_not']}).")
+    )
+    if "planned" in s:
+        p = s["planned"]
+        st.info(
+            f"Planned increases add {money(p['arr_added'])} against {money(p['recommended_arr_added'])} recommended. "
+            f"{p['above_cap']} break a contract cap and {p['above_risk']} are above what the account's risk supports."
+        )
+    st.subheader("Why accounts were held flat or kept to the index")
+    st.dataframe(
+        pd.DataFrame(
+            [{"Reason": k, "Accounts": v["accounts"], "ARR": money(v["arr"])} for k, v in s["held_reasons"].items()]
+        ),
+        hide_index=True,
+    )
+    st.subheader("Plan by account")
+    table = plan_table(plan)
+    actions = st.multiselect("Action", sorted(table["action"].unique()), key="uplift_actions")
+    shown = table[table["action"].isin(actions)] if actions else table
+    st.dataframe(
+        shown[["account_name", "risk_tier", "arr", "planned_uplift_pct", "action", "uplift_pct", "arr_added"]],
+        hide_index=True,
+    )
+    names = shown["account_name"].tolist()
+    if names:
+        pick = st.selectbox("Why this number", names, key="uplift_account")
+        row = plan.accounts[plan.accounts["account_name"] == pick].iloc[0]
+        st.markdown(f"**{row['action_label']}: {row['uplift_pct']:.1f}%.** {row['rationale']}")
+        st.markdown(f"**How to position it.** {row['position']}")
+        if row["multi_year_offer"]:
+            st.markdown(f"**Alternative offer.** {row['multi_year_offer']}")
+        for chk in row["checks"]:
+            st.warning(chk)
+    st.download_button("Download the plan (CSV)", table.to_csv(index=False), "uplift_plan.csv", "text/csv")
+    st.download_button("Download the summary (Markdown)", uplift_markdown(plan), "uplift_plan.md", "text/markdown")
+
+
+def expansion_tab(plan: ExpansionPlan) -> None:
+    s, bs = plan.summary, plan.summary["by_status"]
+    c = st.columns(4)
+    c[0].metric("Expected expansion", money(s["expected_arr"]), help="Potential x likelihood, targets and care")
+    c[1].metric("Potential", money(s["potential_arr"]))
+    c[2].metric("Accounts to expand", f"{bs['target']['accounts'] + bs['care']['accounts']}")
+    c[3].metric(
+        "Fix first", f"{bs['fix_first']['accounts']}", help="Expansion signals on accounts at risk of not renewing"
+    )
+    nrr = s["nrr"]
+    if nrr["expected_nrr"] is not None:
+        st.caption(
+            f"Expected GRR {nrr['expected_grr']:.1%} on this book; with the expected expansion on accounts that "
+            f"renew, NRR {nrr['expected_nrr']:.1%}, before price increases. The Forecast tab adds both by quarter. "
+            "Rules: expansion_rules/default.yaml; see docs/expansion.md."
+        )
+    if bs["fix_first"]["accounts"]:
+        st.info(
+            f"{bs['fix_first']['accounts']} accounts show expansion signals but may not renew: "
+            f"{money(s['held_back_potential_arr'])} potential is kept out of the pipeline until the save play works."
+        )
+    st.subheader("Expansion by motion")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "Motion": v["label"],
+                    "Accounts": v["accounts"],
+                    "Potential": money(v["potential_arr"]),
+                    "Expected": money(v["expected_arr"]),
+                    "Fix first": v["fix_first_accounts"],
+                }
+                for v in sorted(s["by_motion"].values(), key=lambda x: -x["expected_arr"])
+            ]
+        ),
+        hide_index=True,
+    )
+    st.subheader("Expansion targets")
+    table = expansion_table(plan)
+    statuses = st.multiselect("Status", sorted(table["status"].unique()), key="expansion_status")
+    shown = table[table["status"].isin(statuses)] if statuses else table
+    st.dataframe(
+        shown[
+            [
+                "rank",
+                "account_name",
+                "status",
+                "risk_tier",
+                "motion",
+                "arr",
+                "potential_arr",
+                "likelihood",
+                "expected_arr",
+            ]
+        ],
+        hide_index=True,
+    )
+    names = shown["account_name"].tolist()
+    if names:
+        pick = st.selectbox("Why, and the play", names, key="expansion_account")
+        row = plan.accounts[plan.accounts["account_name"] == pick].iloc[0]
+        st.markdown(f"**{row['status_label']}: {row['motion_label']}.** {row['why']}")
+        st.markdown(f"**Play: {row['play']}** ({row['play_owner']}). {row['timing']}")
+        st.markdown("\n".join(f"{i}. {step}" for i, step in enumerate(row["play_steps"], 1)))
+        for cav in row["caveats"]:
+            st.warning(cav)
+    st.download_button("Download the targets (CSV)", table.to_csv(index=False), "expansion_plan.csv", "text/csv")
+    st.download_button(
+        "Download the summary (Markdown)", expansion_markdown(plan), "expansion_plan.md", "text/markdown"
+    )
+
+
+def forecast_tab(
+    r: ScoreResult,
+    book: pd.DataFrame,
+    model: RiskModel | None,
+    demo: bool,
+    uplift: UpliftPlan,
+    growth: ExpansionPlan,
+    cfg: ForecastConfig,
+) -> Forecast | None:
+    st.caption(
+        f"Fiscal year starts in {rs.MONTHS[cfg.fiscal_year_start_month - 1]}. The fiscal year, the commit and at-risk "
+        "bars are in the Settings tab; every rule is in forecast_rules/default.yaml (docs/forecast.md)."
+    )
+    if demo and REP_CALL_FIELD not in book.columns:
+        calls = pd.DataFrame({"account_id": r.accounts["account_id"], REP_CALL_FIELD: simulated_rep_calls(r.accounts)})
+        book = book.merge(calls, on="account_id", how="left")
+    with_expansion = st.checkbox(
+        "Count the Expansion tab's pipeline",
+        value=True,
+        key="forecast_expansion",
+        help="Targets and expand-with-care accounts at their likelihood, weighted by the odds the account renews. "
+        "Fix-first accounts stay out.",
+    )
+    expansion = expansion_from_plan(growth) if with_expansion else None
+    fc = build_forecast(r, book, uplift=uplift, model=model, expansion=expansion, config=cfg)
+    t = fc.summary["total"]
+    if not t:
+        st.info("No open renewals inside the forecast window.")
+        return None
+    c = st.columns(4)
+    c[0].metric("Up for renewal", money(t["arr_up_for_renewal"]), help=f"{t['renewals']} renewals, next 12 months")
+    c[1].metric("Commit", money(t["commit"]), help=f"{t['grr_commit']:.0%} of the ARR up for renewal")
+    c[2].metric(
+        "Most likely GRR", f"{t['grr_most_likely']:.1%}", help=f"P10 {t['grr_p10']:.1%} to P90 {t['grr_p90']:.1%}"
+    )
+    c[3].metric(
+        "Most likely NRR",
+        f"{t['nrr_most_likely']:.1%}",
+        help="With the uplift planner's price increases" + (" and the expected expansion" if with_expansion else ""),
+    )
+    st.caption(
+        f"Best case GRR {t['grr_best_case']:.1%}, NRR {t['nrr_best_case']:.1%}. At risk: {t['at_risk_renewals']} "
+        f"renewals, {money(t['at_risk_arr'])} ARR." + (" Rep calls simulated for the demo." if demo else "")
+    )
+    q = quarter_table(fc)
+    shown = q[["quarter", "renewals", "arr_up_for_renewal", "commit", "most_likely_net", "best_case", "at_risk_arr"]]
+    st.dataframe(
+        shown.assign(**{k: shown[k].map(money) for k in shown.columns[2:]}).rename(
+            columns={
+                "arr_up_for_renewal": "Up for renewal",
+                "most_likely_net": "Most likely",
+                "best_case": "Best case",
+                "at_risk_arr": "At risk ARR",
+            }
+        ),
+        hide_index=True,
+    )
+    rates = q[["quarter", "grr_commit", "grr_p10", "grr_most_likely", "grr_p90", "grr_best_case", "nrr_most_likely"]]
+    st.dataframe(rates.assign(**{k: rates[k].map(lambda x: f"{x:.1%}") for k in rates.columns[1:]}), hide_index=True)
+    names = fc.quarters["quarter"].tolist()
+    pick = st.selectbox("What moves the number in", names, key="forecast_quarter")
+    row = fc.quarters[fc.quarters["quarter"] == pick].iloc[0]
+    st.markdown(call_note({str(k): v for k, v in row.to_dict().items()}))
+    accounts = account_table(fc)
+    part = accounts[accounts["quarter"] == pick]
+    cats = st.multiselect("Category", list(CATEGORY_LABELS.values()), key="forecast_categories")
+    part = part[part["category"].isin(cats)] if cats else part
+    cols = ["account_name", "arr", "risk_tier", "churn_probability", "category", "category_reason"]
+    if "rep_call" in part.columns:
+        cols.insert(5, "rep_call")
+    st.dataframe(part[cols], hide_index=True)
+    st.download_button("Download the forecast (Markdown)", forecast_markdown(fc), "forecast.md", "text/markdown")
+    st.download_button("Download quarters (CSV)", q.to_csv(index=False), "forecast_quarters.csv", "text/csv")
+    st.download_button("Download accounts (CSV)", accounts.to_csv(index=False), "forecast_accounts.csv", "text/csv")
+    return fc
+
+
+def reasons_tab(r: ScoreResult, profile: str, as_of: date, demo: bool, cfg: ReasonsConfig, scoring: str = "") -> None:
+    lost: pd.DataFrame | None = None
+    if demo:
+        from renewal_risk.notes_synth import generate_notes
+
+        lost = demo_lost(profile, as_of, scoring)
+        notes = generate_notes(r.accounts, lost, profile=profile, as_of=as_of)
+        st.caption(
+            "Synthetic cancellation notes, call notes, tickets, surveys and emails for last year's lost renewals and "
+            "this book's open ones. Upload your own on your data."
+        )
+    else:
+        notes_file = st.file_uploader("Notes (CSV): account_id, date, source, text", type="csv", key="reason_notes")
+        hist_file = st.file_uploader(
+            "Past renewals with outcomes (CSV, optional): explains churned and contracted ones",
+            type="csv",
+            key="reason_history",
+        )
+        if notes_file is None:
+            st.info(
+                "Upload cancellation notes, call notes, ticket summaries or survey comments with an account_id. "
+                "Each one gets a root cause, and the causes are rolled up with the dollars at stake."
+            )
+            return
+        try:
+            notes = load_notes(pd.read_csv(notes_file, dtype={"account_id": str}))
+            if hist_file is not None:
+                hist, _ = ingest(io.BytesIO(hist_file.getvalue()), as_of=as_of, require_outcome=True)  # type: ignore[arg-type]
+                lost = score_lost(lost_renewals(hist, as_of), r.config)
+        except Exception as exc:  # a bad upload should never stop the app
+            st.error(f"Couldn't use that file: {exc}")
+            return
+    use_claude = False
+    if claude_available():
+        use_claude = st.toggle(
+            f"Read the notes with Claude (about {estimate_calls(len(notes))} paid API calls)",
+            key="reasons_claude",
+            help="Off: keyword rules label the notes. On: Claude labels them, and every label is checked "
+            "against its note before it is used.",
+        )
+    rep = analyze_reasons(notes, open_result=r, lost=lost, config=cfg, classifier="claude" if use_claude else "rules")
+    s = rep.summary
+    st.info("\n".join(f"- {line}" for line in s["headline"]))
+    views = [(v, s[v]) for v in ("lost", "at_risk") if s.get(v)]
+    labels = {"lost": "Why we lost customers (last 12 months)", "at_risk": "Why open renewals are at risk"}
+    for view, block in views:
+        st.subheader(labels[view])
+        money_label = "ARR lost" if view == "lost" else "Expected loss"
+        c = st.columns(4)
+        c[0].metric(money_label, money(block["dollars"]))
+        c[1].metric("Accounts", block["accounts"])
+        g = block["by_group"]
+        c[2].metric("Controllable", f"{g.get('controllable', {}).get('share', 0):.0%}")
+        c[3].metric("Explained by a note", block["accounts_with_stated_cause"])
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Root cause": v["label"],
+                        "Group": GROUP_LABELS.get(v["group"], v["group"]),
+                        "Accounts": v["accounts"],
+                        money_label: money(v["dollars"]),
+                        "Share": f"{v['share']:.0%}",
+                        "Backed by scorer data": v["backed_by_data"],
+                        "Also a factor in": v["contributing_accounts"],
+                        "Fix owner": v["owner"],
+                    }
+                    for v in block["by_cause"].values()
+                ]
+            ),
+            hide_index=True,
+        )
+        if view == "lost":
+            q = block["quadrant"]
+            st.markdown(
+                "**Expected or not, avoidable or not.** Expected: the scorecard rated it critical or high before "
+                "the renewal. Avoidable: a controllable cause."
+            )
+            st.dataframe(
+                pd.DataFrame(
+                    {
+                        "Avoidable": [
+                            f"{money(q['expected_avoidable']['dollars'])} ({q['expected_avoidable']['accounts']})",
+                            f"{money(q['unexpected_avoidable']['dollars'])} ({q['unexpected_avoidable']['accounts']})",
+                        ],
+                        "Unavoidable": [
+                            f"{money(q['expected_unavoidable']['dollars'])} ({q['expected_unavoidable']['accounts']})",
+                            f"{money(q['unexpected_unavoidable']['dollars'])} "
+                            f"({q['unexpected_unavoidable']['accounts']})",
+                        ],
+                    },
+                    index=["Expected", "Unexpected"],
+                )
+            )
+            fl, uc = block["flagging"]["flagged"], block["flagging"]["unflagged_controllable"]
+            if fl["median_lead_days"] is not None:
+                st.caption(
+                    f"The scorecard rated {fl['accounts']} lost renewals ({money(fl['dollars'])}) critical or high "
+                    f"a median {fl['median_lead_days']:.0f} days before renewal. Of the unflagged controllable "
+                    f"losses, {uc['watch_accounts']} accounts ({money(uc['watch_dollars'])}) were on watch."
+                )
+            with st.expander("What fixes the top causes"):
+                for v in [v for k, v in block["by_cause"].items() if v.get("fix")][:3]:
+                    st.markdown(f"**{v['label']}** ({money(v['dollars'])}). {v['fix']} Owner: {v['owner']}.")
+                    for qte in v["quotes"]:
+                        st.caption(f"\u201c{qte['quote']}\u201d ({qte['account']})")
+        else:
+            st.markdown("**Plays to run by root cause**")
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Play": p["play"],
+                            "Owner": p["owner"],
+                            "Accounts": p["accounts"],
+                            money_label: money(p["dollars"]),
+                        }
+                        for p in block["plays"]
+                    ]
+                ),
+                hide_index=True,
+            )
+    table = reasons_accounts(rep)
+    if len(table):
+        st.subheader("Account by account")
+        shown = table[table["view"] == "at_risk"] if (table["view"] == "at_risk").any() else table
+        pick = st.selectbox("Why this account, and the play", shown["account_name"].tolist(), key="reasons_account")
+        acc = rep.accounts[rep.accounts["account_name"] == pick].iloc[0]
+        st.markdown(
+            f"**{acc['primary_label']}** ({acc['confidence']} confidence, from {acc['basis']})"
+            + (f". Also: {acc['contributing']}." if acc["contributing"] else ".")
+        )
+        if acc["evidence"]:
+            st.caption(f"\u201c{acc['evidence']}\u201d")
+        if acc["symptom_note"]:
+            st.caption(acc["symptom_note"])
+        if acc["play"]:
+            st.markdown(f"**Play: {acc['play']}** ({acc['play_owner']})")
+            st.markdown("\n".join(f"{i}. {step}" for i, step in enumerate(acc["play_steps"], 1)))
+        st.dataframe(
+            rep.notes[rep.notes["account_id"] == acc["account_id"]][["date", "source", "text", "cause"]],
+            hide_index=True,
+        )
+    st.caption(
+        "Taxonomy and rules: reasons_rules/default.yaml; see docs/churn-reasons.md. Claude only labels notes: "
+        "every dollar comes from the scored data."
+    )
+    st.download_button("Download accounts (CSV)", table.to_csv(index=False), "reason_accounts.csv", "text/csv")
+    st.download_button(
+        "Download note labels (CSV)", reasons_notes(rep).to_csv(index=False), "note_labels.csv", "text/csv"
+    )
+    st.download_button("Download the summary (Markdown)", reasons_markdown(rep), "churn_reasons.md", "text/markdown")
+
+
+def model_tab(r: ScoreResult) -> None:
+    m = r.model_metrics.get("churn")
+    if not m:
+        st.info("No trained model: scores come from the scorecard alone.")
+        return
+    rows = {"Scorecard alone": m.get("scorecard_baseline", {}), "Model alone": m}
+    if r.model_metrics.get("blend"):
+        rows["Model + scorecard (used)"] = r.model_metrics["blend"]
+    st.dataframe(
+        pd.DataFrame(
+            {
+                k: {x: v.get(x) for x in ("roc_auc", "pr_auc", "brier", "lift_top_10pct", "arr_capture_top_20pct")}
+                for k, v in rows.items()
+            }
+        ).T
+    )
+    st.caption(m.get("evaluation", ""))
+    cal = pd.DataFrame(rows.get("Model + scorecard (used)", m).get("calibration", []))
+    if len(cal):
+        st.subheader("Calibration: predicted vs actual churn by decile")
+        st.line_chart(cal.set_index("predicted")["actual"])
+
+
+# -- settings -----------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class Configs:
+    """Every tool's rules for this run: the built-in defaults with the Settings tab's changes merged in."""
+
+    scoring: ScorecardConfig
+    uplift: UpliftConfig
+    expansion: ExpansionConfig
+    forecast: ForecastConfig
+    outreach: OutreachConfig
+    reasons: ReasonsConfig
+    scoring_key: str = ""
+    errors: dict[str, str] = field(default_factory=dict)
+
+
+def settings_data() -> dict[str, Any]:
+    """The settings in use this session. Locally they start from the settings file; the demo starts empty."""
+    if "settings_data" not in st.session_state:
+        data: dict[str, Any] = {}
+        if LOCAL:
+            try:
+                data = rs.load_settings().data
+            except rs.SettingsError as exc:
+                st.session_state["settings_load_error"] = str(exc)
+        st.session_state["settings_data"] = data
+    current: dict[str, Any] = st.session_state["settings_data"]
+    return current
+
+
+def build_configs(profile: str, data: dict[str, Any]) -> Configs:
+    """Load each tool's rules with its settings section. A bad section falls back to the built-in rules."""
+    errors: dict[str, str] = {}
+
+    def attempt(section: str, load: Any, fallback: Any) -> Any:
+        part = data.get(section) or None
+        try:
+            return load(part)
+        except (ValueError, TypeError, KeyError) as exc:  # bad values from an edited or uploaded file
+            errors[section] = str(exc)
+            return fallback()
+
+    scoring_part = data.get("scoring") or {}
+    return Configs(
+        scoring=attempt("scoring", lambda d: load_config(profile, settings=d), lambda: load_config(profile)),
+        uplift=attempt("uplift", lambda d: load_uplift_config(settings=d), load_uplift_config),
+        expansion=attempt("expansion", lambda d: load_expansion_config(settings=d), load_expansion_config),
+        forecast=attempt("forecast", lambda d: load_forecast_config(settings=d), load_forecast_config),
+        outreach=attempt("outreach", lambda d: load_outreach_config(settings=d), load_outreach_config),
+        reasons=attempt("reasons", lambda d: load_reasons_config(settings=d), load_reasons_config),
+        scoring_key=yaml.safe_dump(scoring_part, sort_keys=True) if scoring_part and "scoring" not in errors else "",
+        errors=errors,
+    )
+
+
+def _widget_key(f: rs.SettingField, profile: str) -> str:
+    # Risk-tier defaults differ by industry profile, so their controls are kept per profile.
+    return f"set:{profile}:{f.key}" if f.section == "scoring" else f"set:{f.key}"
+
+
+def _to_widget(f: rs.SettingField, value: Any) -> Any:
+    if f.kind == "share":
+        return round(float(value) * 100, 4)
+    if f.kind == "int":
+        return int(value)
+    if f.kind == "number":
+        return float(value)
+    if f.kind == "month":
+        return int(value)
+    return value
+
+
+def _from_widget(f: rs.SettingField, value: Any) -> Any:
+    if f.kind == "share":
+        return round(float(value) / 100, 6)
+    if f.kind in ("int", "month"):
+        return int(value)
+    if f.kind == "number":
+        return float(value)
+    return value
+
+
+def _same(a: Any, b: Any) -> bool:
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return abs(float(a) - float(b)) < 1e-9
+    return bool(a == b)
+
+
+def _fits(f: rs.SettingField, value: Any) -> bool:
+    """Whether a value can be shown in its control (an edited file can hold anything)."""
+    try:
+        if f.kind == "bool":
+            return isinstance(value, bool)
+        if f.kind == "choice":
+            return value in f.choices
+        if f.kind == "month":
+            return int(value) == value and 1 <= int(value) <= 12
+        number = float(value)
+        return (f.low is None or number >= f.low) and (f.high is None or number <= f.high)
+    except (TypeError, ValueError):
+        return False
+
+
+def setting_control(f: rs.SettingField, value: Any, default: Any, key: str) -> None:
+    shown = _to_widget(f, value if _fits(f, value) else default)
+    help_text = f"{f.help} Built-in default: {rs.describe(f, default)}."
+    if f.kind == "bool":
+        st.checkbox(f.label, value=bool(shown), key=key, help=help_text)
+    elif f.kind == "choice":
+        st.selectbox(f.label, f.choices, index=f.choices.index(shown), key=key, help=help_text)
+    elif f.kind == "month":
+        st.selectbox(
+            f.label, range(1, 13), index=shown - 1, format_func=lambda m: rs.MONTHS[m - 1], key=key, help=help_text
+        )
+    elif f.kind == "int":
+        st.number_input(
+            f"{f.label} ({f.unit})" if f.unit else f.label,
+            min_value=int(f.low) if f.low is not None else None,
+            max_value=int(f.high) if f.high is not None else None,
+            value=shown,
+            step=int(f.step or 1),
+            key=key,
+            help=help_text,
+        )
+    else:
+        scale = 100 if f.kind == "share" else 1
+        unit = "%" if f.kind == "share" else f.unit
+        st.number_input(
+            f"{f.label} ({unit})" if unit else f.label,
+            min_value=float(f.low) * scale if f.low is not None else None,
+            max_value=float(f.high) * scale if f.high is not None else None,
+            value=float(shown),
+            step=float(f.step or 0.1) * scale,
+            format="%g",
+            key=key,
+            help=help_text,
+        )
+
+
+def apply_settings(profile: str) -> None:
+    """Form callback: keep only what differs from the built-in defaults, plus any keys an uploaded file set."""
+    data = json.loads(json.dumps(st.session_state.get("settings_data") or {}))
+    for f in rs.FIELDS:
+        key = _widget_key(f, profile)
+        if key not in st.session_state:
+            continue
+        value = _from_widget(f, st.session_state[key])
+        section = data.setdefault(f.section, {})
+        if _same(value, rs.default_value(f, profile)):
+            rs.drop_path(section, f.path)
+        else:
+            rs.write_path(section, f.path, value)
+    index = (data.get("uplift") or {}).get("index") or {}
+    if "pct" in index:
+        index.update(label=f"index set to {index['pct']:g}% in Settings", source="", released="")
+    elif index:
+        for k in ("label", "source", "released"):
+            index.pop(k, None)
+        if not index:
+            data["uplift"].pop("index", None)
+    st.session_state["settings_data"] = {k: v for k, v in data.items() if v}
+    st.session_state["settings_note"] = "Applied. Every tab now uses these numbers."
+
+
+def _clear_controls() -> None:
+    for key in [k for k in st.session_state if str(k).startswith("set:")]:
+        del st.session_state[key]
+
+
+def reset_settings() -> None:
+    st.session_state["settings_data"] = {}
+    _clear_controls()
+    st.session_state["settings_note"] = "Back to the built-in defaults."
+
+
+def load_uploaded_settings() -> None:
+    up = st.session_state.get("settings_upload")
+    if up is None:
+        return
+    try:
+        st.session_state["settings_data"] = rs.parse_settings(up.getvalue().decode("utf-8"), up.name)
+        _clear_controls()
+        st.session_state["settings_note"] = f"Loaded {up.name}."
+    except (rs.SettingsError, UnicodeDecodeError) as exc:
+        st.session_state["settings_note"] = f"Couldn't use that file: {exc}"
+
+
+def settings_tab(profile: str, cfg: Configs) -> None:
+    data = settings_data()
+    st.caption(
+        "The numbers the tools use, in one place. Change any of them and press Apply: every tab recalculates. "
+        "Each control shows its built-in default when you hover on it. Anything not here is still in the rule "
+        "files (docs/settings.md lists them) and can go in the same settings file."
+    )
+    note = st.session_state.pop("settings_note", None)
+    if note:
+        (st.error if note.startswith("Couldn't") else st.success)(note)
+    if st.session_state.get("settings_load_error"):
+        st.error(
+            f"The settings file couldn't be read, so the defaults are in use: {st.session_state['settings_load_error']}"
+        )
+    for section, err in cfg.errors.items():
+        st.error(f"{rs.SECTION_LABELS[section]}: this setting isn't valid, so the built-in rules are in use. {err}")
+    changed = rs.Settings(data).changed()
+    if changed:
+        st.info(f"{len(changed)} setting(s) differ from the built-in defaults: " + ", ".join(changed))
+    with st.form("settings_form"):
+        cols = st.columns(2)
+        for i, section in enumerate(rs.SECTIONS):
+            eff = rs.effective(section, data, profile)
+            with cols[i % 2]:
+                st.subheader(rs.SECTION_LABELS[section])
+                st.caption(f"Details: {rs.SECTION_DOCS[section]}")
+                for f in rs.FIELDS_BY_SECTION[section]:
+                    setting_control(f, rs.read_path(eff, f.path), rs.default_value(f, profile), _widget_key(f, profile))
+        st.form_submit_button("Apply", type="primary", on_click=apply_settings, args=(profile,))
+    c = st.columns(3)
+    c[0].button("Reset to defaults", on_click=reset_settings, disabled=not data)
+    c[1].download_button(
+        "Download settings (YAML)", rs.dump_settings(data), rs.DEFAULT_FILENAME, "text/yaml", key="settings_download"
+    )
+    c[2].file_uploader(
+        "Load a settings file", type=["yaml", "yml"], key="settings_upload", on_change=load_uploaded_settings
+    )
+    if LOCAL:
+        path = rs.settings_path()
+        saved = rs.load_settings().data if path.exists() else {}
+        if saved == data:
+            st.caption(f"Saved in {path}. The command line reads the same file when you run it from this folder.")
+        elif st.button(f"Save to {path}", key="settings_save"):
+            rs.save_settings(data, path)
+            st.success(f"Saved to {path}. Run the command line from this folder and it uses the same numbers.")
+    else:
+        st.caption(
+            "This hosted demo keeps settings for this browser session only. Download the file, or run the app on "
+            "your own computer (README, Quick start) to save it next to your data."
+        )
+
+
+# -- automations --------------------------------------------------------------------------------------------------
+
+
+def _flow_types(f: dict[str, Any]) -> list[str]:
+    return [t.strip() for t in str(f["event_type"]).split(" and ")]
+
+
+def automations_events(
+    r: ScoreResult, book: pd.DataFrame, growth: ExpansionPlan, fc: Forecast | None, previous: pd.DataFrame | None
+) -> list[dict[str, Any]]:
+    opts = webhooks.EventOptions()
+    events = webhooks.score_events(r, opts, previous=previous, book=book)
+    events += webhooks.expansion_events(growth, opts, book=book)
+    if fc is not None:
+        event = webhooks.forecast_event(fc, opts)
+        if event:
+            events.append(event)
+    return events
+
+
+def guides_zip(crm: str) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in webhooks.flows():
+            z.writestr(f"zapier-{f['id']}.md", webhooks.flow_markdown(f, crm))
+        for name in webhooks.EVENT_TYPES:
+            z.writestr(f"samples/{name}.json", json.dumps(webhooks.sample(name), indent=2) + "\n")
+    return buf.getvalue()
+
+
+def automations_tab(
+    r: ScoreResult,
+    book: pd.DataFrame,
+    growth: ExpansionPlan,
+    fc: Forecast | None,
+    previous: pd.DataFrame | None,
+    demo: bool,
+) -> None:
+    st.caption(
+        "Five ready-made Zapier flows. This app builds the events; a Zap you set up turns each one into a Slack "
+        "post, a CRM task or deal, or an email. The CRM add-ons in the sidebar pull deal signals in; these flows "
+        "push results back out. Field reference: docs/zapier.md."
+    )
+    recipes = webhooks.crm_recipes()
+    crm = str(st.selectbox("Your CRM (the guides spell out its steps)", list(recipes), key="automation_crm"))
+    events = automations_events(r, book, growth, fc, previous)
+    n = webhooks.counts(events)
+    flows = webhooks.flows()
+    cols = st.columns(len(flows))
+    for col, f in zip(cols, flows, strict=True):
+        col.metric(f["name"], sum(n.get(t, 0) for t in _flow_types(f)), help="Events this run would send")
+    if previous is None:
+        st.info(
+            "Risk escalations compare against the last run. Upload last run's scored_accounts.csv in the sidebar "
+            "to see them; the other flows work without it."
+        )
+    for f in flows:
+        types = _flow_types(f)
+        mine = [e for e in events if e["event_type"] in types]
+        with st.expander(f"{f['name']}: {len(mine)} event(s) from this run"):
+            st.markdown(webhooks.flow_markdown(f, crm))
+            if mine:
+                st.markdown("**First event from this run** (what Zapier receives):")
+                st.json(mine[0], expanded=False)
+            st.download_button(
+                "Download this setup guide (Markdown)",
+                webhooks.flow_markdown(f, crm),
+                f"zapier-{f['id']}.md",
+                "text/markdown",
+                key=f"guide_{f['id']}",
+            )
+    c = st.columns(2)
+    c[0].download_button(
+        "Download all five guides and sample events (zip)", guides_zip(crm), "zapier-flows.zip", "application/zip"
+    )
+    c[1].download_button(
+        f"Download this run's {len(events)} events (JSON Lines)",
+        "".join(json.dumps(e, default=str) + "\n" for e in events),
+        "events.jsonl",
+        "application/x-ndjson",
+    )
+    st.subheader("Send to Zapier")
+    if not LOCAL:
+        st.info(
+            "Sending is off in the hosted demo. Run the app on your own computer (README, Quick start) to send "
+            "these events to your own Zapier Catch Hook, or schedule the command line to do it every week."
+        )
+    else:
+        url = st.text_input(
+            "Your Zapier Catch Hook URL",
+            value=os.environ.get(webhooks.URL_ENV, ""),
+            type="password",
+            key="automation_url",
+            help=f"Or set {webhooks.URL_ENV} before starting the app.",
+        )
+        test = st.checkbox("Mark them as test events (your Zap's filter skips them)", value=demo, key="automation_test")
+        chosen = st.multiselect(
+            "Event types", list(n), default=list(n), key="automation_types", format_func=lambda t: f"{t} ({n[t]})"
+        )
+        pick = webhooks.select([e for e in events if e["event_type"] in chosen])
+        if pick.held:
+            st.caption(f"{len(pick.held)} more held back by the {webhooks.DEFAULT_MAX_EVENTS}-event cap per run.")
+        confirm = st.checkbox(
+            f"Send {len(pick.send)} event(s) to {webhooks.describe_url(url) if url else 'the URL above'} now",
+            key="automation_confirm",
+        )
+        if st.button("Send", disabled=not (url and confirm and pick.send), key="automation_send"):
+            try:
+                sent = webhooks.post_events(
+                    [e | {"test": test} for e in pick.send], webhooks.check_url(url), token=webhooks.token_from(None)
+                )
+            except webhooks.WebhookError as exc:
+                st.error(str(exc))
+            else:
+                (st.success if sent.ok else st.warning)(f"Sent {sent.sent} of {len(pick.send)} events.")
+                for eid, why in sent.failed:
+                    st.caption(f"Not sent {eid}: {why}")
+    st.subheader("Run it every week")
+    st.markdown(
+        "The command line sends the same events on a schedule, with no app open. On a Mac or Linux, `crontab -e` "
+        "and add a line like this (Mondays at 7am); docs/zapier.md has a GitHub Actions version."
+    )
+    st.code(
+        "0 7 * * 1  cd ~/renewals && renewal-risk score --book my_data/open_renewals.csv "
+        "--previous last_week/scored_accounts.csv --out this_week --notify",
+        language="bash",
+    )
+
+
+# -- the app ------------------------------------------------------------------------------------------------------
+
+
+def main() -> None:
+    st.set_page_config(page_title="Renewal Risk Scorer", layout="wide")
+    profile, as_of, horizon, source = sidebar()
+    demo = source == "Synthetic demo"
+    if LOCAL:
+        st.sidebar.caption("Running on this computer. Files you upload stay on it.")
+    book, model, report = load_inputs(profile, as_of, source)
+    chosen = addons_panel(demo=demo)
+    run = SourceRun()
+    if chosen:
+        book, run = run_addons(book, chosen, as_of)
+        for name, err in run.errors.items():
+            st.sidebar.error(f"{name}: {err}")
+    prev_file = st.sidebar.file_uploader(
+        "Last run's scored_accounts.csv (optional)",
+        type="csv",
+        key="previous_run",
+        help="Shows what changed since that run: tier moves, new alerts, accounts that joined or left",
+    )
+    previous = None
+    if prev_file is not None:
+        try:
+            previous = pd.read_csv(prev_file, dtype={"account_id": str})
+            if not {"account_id", "risk_tier"} <= set(previous.columns):
+                raise ValueError("it has no account_id and risk_tier columns")
+        except Exception as exc:  # a bad upload should never stop the app
+            st.sidebar.error(f"Couldn't use that file: {exc}")
+            previous = None
+    history = None
+    if demo:
+        history = generate_quarterly_history(book, profile=profile, as_of=as_of)
+    else:
+        hist_q = st.sidebar.file_uploader(
+            "Quarterly history for QBRs (CSV, optional)",
+            type="csv",
+            key="quarterly_history",
+            help="Columns: account_id, quarter (2026-Q3), metric, value. Adds a four-quarter trend to each QBR.",
+        )
+        if hist_q is not None:
+            try:
+                history = validate_history(pd.read_csv(hist_q))
+            except Exception as exc:  # a bad upload should never stop the app
+                st.sidebar.error(f"Couldn't use that history file: {exc}")
+    cfg = build_configs(profile, settings_data())
+    result = score(
+        book,
+        cfg.scoring,
+        model,
+        as_of=as_of,
+        horizon_days=horizon,
+        quality=report,  # type: ignore[arg-type]
+        previous=previous,
+    )
+    st.title(f"Renewal risk: {result.config.label}")
+    used = [r.source + (" (simulated)" if r.simulated else "") for r in run.results]
+    st.caption(
+        f"Risk source: {result.summary['risk_source']}" + (f" · Data add-ons: {', '.join(used)}" if used else "")
+    )
+    week = result.summary.get("this_week")
+    if week:
+        lines = list(week["lines"])
+        if result.summary.get("changes"):
+            lines.append(changes_headline(result.summary["changes"], money))
+        st.info("**This week**\n\n" + "\n".join(f"- {line}" for line in lines))
+    if cfg.errors:
+        st.warning("Some settings aren't valid, so those tools use their defaults. See the Settings tab.")
+    kpis(result)
+    uplift = plan_uplift(result, book, cfg.uplift, model)
+    growth = find_expansion(result, book, cfg.expansion)
+    tabs = st.tabs(
+        [
+            "Priority list",
+            "Account detail",
+            "Outreach",
+            "Portfolio",
+            "Price uplift",
+            "Expansion",
+            "Forecast",
+            "Churn reasons",
+            "Automations",
+            "Model quality",
+            "Data quality",
+            "Settings",
+        ]
+    )
+    with tabs[0]:
+        priority_tab(result)
+    with tabs[1]:
+        account_tab(result, book, run, history, demo=demo)
+    with tabs[2]:
+        outreach_tab(result, book, demo, cfg.outreach)
+    with tabs[3]:
+        portfolio_tab(result)
+    with tabs[4]:
+        uplift_tab(uplift)
+    with tabs[5]:
+        expansion_tab(growth)
+    with tabs[6]:
+        fc = forecast_tab(result, book, model, demo, uplift, growth, cfg.forecast)
+    with tabs[7]:
+        reasons_tab(result, profile, as_of, demo, cfg.reasons, cfg.scoring_key)
+    with tabs[8]:
+        automations_tab(result, book, growth, fc, previous, demo)
+    with tabs[9]:
+        model_tab(result)
+    with tabs[10]:
+        st.subheader("Data add-ons")
+        addons_report(run, book)
+        st.subheader("Columns and coverage")
+        st.text(report.summary())  # type: ignore[attr-defined]
+    with tabs[11]:
+        settings_tab(profile, cfg)
+
+
+if __name__ == "__main__":
+    main()

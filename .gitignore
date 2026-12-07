@@ -18,3 +18,8 @@ data/*
 demo_out/
 out/
 model.json
+# Your own data and settings stay on your computer
+my_data/
+renewal-risk.settings.yaml
+uv.lock
+*_out/

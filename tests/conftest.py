@@ -35,3 +35,9 @@ def books() -> dict[str, pd.DataFrame]:
         book, _ = ingest(generate_book(300, profile=p, as_of=AS_OF, seed=5), as_of=AS_OF)
         out[p] = book
     return out
+
+
+@pytest.fixture(autouse=True)
+def _no_settings_file(tmp_path_factory, monkeypatch):
+    """Tests use the built-in defaults unless they name a settings file, whatever sits in the working folder."""
+    monkeypatch.setenv("RENEWAL_RISK_SETTINGS", str(tmp_path_factory.getbasetemp() / "no-settings.yaml"))

@@ -235,9 +235,14 @@ def parse_uplift_config(data: dict[str, Any]) -> UpliftConfig:
     return cfg
 
 
-def load_uplift_config(path: str | Path | None = None, *, index_pct: float | None = None) -> UpliftConfig:
-    """The built-in uplift rules, with ``path``'s keys layered on top and an optional index override."""
+def load_uplift_config(
+    path: str | Path | None = None, *, index_pct: float | None = None, settings: dict[str, Any] | None = None
+) -> UpliftConfig:
+    """The built-in uplift rules, then ``settings`` (a settings file's uplift section), then ``path``'s keys,
+    then an optional index override."""
     data = _read_yaml(resources.files("renewal_risk").joinpath("uplift_rules/default.yaml").read_text())
+    if settings:
+        data = _merge(data, settings)
     if path is not None:
         data = _merge(data, _read_yaml(Path(path).read_text()))
     if index_pct is not None:

@@ -145,10 +145,15 @@ def parse_forecast_config(data: dict[str, Any]) -> ForecastConfig:
 
 
 def load_forecast_config(
-    path: str | Path | None = None, *, fiscal_year_start_month: int | None = None
+    path: str | Path | None = None,
+    *,
+    fiscal_year_start_month: int | None = None,
+    settings: dict[str, Any] | None = None,
 ) -> ForecastConfig:
-    """The built-in forecast rules, with ``path``'s keys layered on top."""
+    """The built-in forecast rules, then ``settings`` (a settings file's section), then ``path``'s keys."""
     data = _read_yaml(resources.files("renewal_risk").joinpath("forecast_rules/default.yaml").read_text())
+    if settings:
+        data = _merge(data, settings)
     if path is not None:
         data = _merge(data, _read_yaml(Path(path).read_text()))
     if fiscal_year_start_month is not None:

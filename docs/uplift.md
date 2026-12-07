@@ -8,7 +8,7 @@ renewal-risk uplift my_renewals.csv --model model.json       # your book; the mo
 renewal-risk uplift my_renewals.csv --model model.json --uplift-config my_rules.yaml --index-pct 2.9
 ```
 
-In the app, open the **Price uplift** tab.
+In the app, open the **Price uplift** tab. The index, the ceiling, the smallest raise, the discount target and the notice period are in the **Settings** tab ([settings.md](settings.md)).
 
 It writes three files:
 
