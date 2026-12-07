@@ -235,9 +235,15 @@ def unsupported_figures(brief: dict[str, Any], facts: dict[str, Any]) -> list[st
     1,033,413), and a percentage within a point. A figure the model made up, or took from somewhere other
     than the facts it was given, shows up here.
     """
-    known = _fact_numbers(facts)
     texts = [brief.get("headline", ""), *brief.get("why_at_risk", []), brief.get("talk_track", "")]
     texts += [f"{s.get('action', '')} {s.get('when', '')}" for s in brief.get("save_plan", [])]
+    return unsupported_in(texts, facts)
+
+
+def unsupported_in(texts: Iterable[str], facts: Any) -> list[str]:
+    """Figures in ``texts`` that none of the numbers in ``facts`` support, as written (see
+    :func:`unsupported_figures`). Single digits are not checked."""
+    known = _fact_numbers(facts)
     bad: list[str] = []
     for text in texts:
         for written, value, rounding, money, pct in _figures(str(text)):

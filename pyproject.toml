@@ -36,6 +36,7 @@ where = ["src"]
     "profiles/*.yaml",
     "playbooks/*.yaml",
     "qbr_templates/*.yaml",
+    "outreach_templates/*.yaml",
     "uplift_rules/*.yaml",
     "expansion_rules/*.yaml",
     "forecast_rules/*.yaml",

@@ -202,6 +202,7 @@ def fig_architecture(t: Theme) -> None:
             [
                 ("Priority list and worklists", "one per CSM, plays and next steps"),
                 ("Account briefs and QBRs", "deck and internal prep sheet"),
+                ("Outreach copilot", "email, follow-up and call per play"),
                 ("Price uplift planner", "increase per renewal, with reasons"),
                 ("Expansion finder", "sized, weighted, risk-gated"),
                 ("Renewal forecast", "quarterly GRR and NRR, with a range"),
@@ -212,7 +213,7 @@ def fig_architecture(t: Theme) -> None:
             "Deliver",
             77.5,
             [
-                ("Streamlit app", "9 tabs for reps and leaders"),
+                ("Streamlit app", "10 tabs for reps and leaders"),
                 ("CLI", "CSV, JSON, Markdown for RevOps"),
                 ("Webhooks", "6 events for Zapier and others"),
                 ("Your CRM, Slack, email", "via the Zapier flows"),

@@ -399,7 +399,7 @@ def describe_value(f: FeatureSpec, rec: pd.Series) -> str:
         "trend": lambda x: f"{x:+.0f}% vs 90 days ago",
         "pct": lambda x: f"{x:.0f}%",
         "pct1": lambda x: f"{x:.1f}%",
-        "days": lambda x: f"{x:,.0f} days",
+        "days": lambda x: f"{x:,.0f} day{'' if round(x) == 1 else 's'}",
         "bool": lambda x: "yes" if x >= 0.5 else "no",
         "count": lambda x: f"{x:,.0f}",
         "score10": lambda x: f"{x:.0f}/10",
