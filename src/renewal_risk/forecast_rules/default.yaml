@@ -40,10 +40,16 @@ amounts:
   # Commit counts the renewal at today's ARR. Set true to also count the uplift planner's recommended
   # increase on commit renewals (only if your team commits price increases as well as renewals).
   commit_includes_uplift: false
+  # A commit renewal can still renew smaller. By default commit counts each one net of its expected
+  # downsell (downsell odds x typical depth), so commit stays a floor. Set false to count full ARR.
+  commit_net_of_downsell: true
   # Best case counts commit and best-case renewals in full, with the recommended increase and any
   # expansion you pass with --expansion or --with-expansion.
   best_case_includes_uplift: true
   best_case_includes_expansion: true
+  # Expansion in best case counts at its likelihood (an opportunity at 40% adds 40% of its ARR).
+  # Set false to count every expansion opportunity in full.
+  best_case_expansion_at_likelihood: true
 
 # The most-likely number's P10 to P90 range comes from this many simulated quarters.
 simulations: 5000
