@@ -20,6 +20,11 @@ renewal-risk reasons book.csv --notes notes.csv --history past.csv   why custome
 renewal-risk reasons --demo                              sample churn reasons on synthetic notes
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
 renewal-risk sources test --sources sources.yaml         check add-on settings and credentials
+renewal-risk zapier flows                                the ready-made Zapier flows and the event each uses
+renewal-risk zapier send-sample --event risk.escalated   send a sample event to your Catch Hook to build a Zap
+
+score, demo, expand and forecast take --events (write events.jsonl) and --notify (also POST them to the
+webhook in RENEWAL_RISK_WEBHOOK_URL). See docs/zapier.md.
 
 score, inspect and demo take --sources sources.yaml to pull add-on signals into the book before scoring.
 renewal-risk reasons book.csv --notes notes.csv --history past.csv   why customers leave, in dollars
@@ -29,6 +34,8 @@ renewal-risk reasons book.csv --notes notes.csv --history past.csv   why custome
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -36,7 +43,7 @@ from typing import Any
 
 import pandas as pd
 
-from . import __version__
+from . import __version__, webhooks
 from .changes import headline as changes_headline
 from .changes import load_previous
 from .config import ConfigError, ScorecardConfig, list_profiles, load_config
@@ -185,6 +192,91 @@ def _print_top(result: ScoreResult, n: int) -> None:
         print("No downsell column: every account has the same default until a contraction model is trained.")
 
 
+# -- events for Zapier and other webhook tools -----------------------------------------------------------------
+
+
+def _event_options(args: argparse.Namespace) -> webhooks.EventOptions:
+    types = tuple(t.strip() for t in args.event_types.split(",") if t.strip()) if args.event_types else None
+    for t in types or ():
+        if t not in webhooks.EVENT_TYPES:
+            raise ValueError(f"Unknown event type {t!r}; choose from {', '.join(webhooks.EVENT_TYPES)}")
+    extra = tuple(c.strip() for c in (args.event_fields or "").split(",") if c.strip())
+    return webhooks.EventOptions(
+        types=types,
+        escalate_tiers=tuple(t.strip() for t in args.escalate_tiers.split(",") if t.strip()),
+        extra_fields=extra,
+    )
+
+
+def _emit(args: argparse.Namespace, events: list[dict[str, Any]], out: str | Path) -> None:
+    """Write events.jsonl; with --notify, POST the first --max-events of them to the webhook."""
+    if not (args.events or args.notify):
+        return
+    url = webhooks.url_from(args.webhook_url) if args.notify else None
+    picked = webhooks.select(events, args.max_events)
+    path = webhooks.write_events(events, Path(out) / "events.jsonl")
+    tally = ", ".join(f"{k} {v}" for k, v in webhooks.counts(events).items()) or "none"
+    print(f"\nEvents: {len(events)} ({tally}), written to {path}")
+    if args.notify and url:
+        if picked.held:
+            print(f"Sending the first {len(picked.send)}; {len(picked.held)} held back by --max-events.")
+        result = webhooks.post_events(picked.send, url, token=webhooks.token_from(None))
+        print(f"Sent {result.sent} of {len(picked.send)} to {webhooks.describe_url(url)}.")
+        for eid, why in result.failed[:5]:
+            print(f"  not sent {eid}: {why}", file=sys.stderr)
+        if result.failed:
+            raise webhooks.WebhookError(f"{len(result.failed)} events were not sent; they are all in {path}.")
+
+
+def _score_events(args: argparse.Namespace, result: ScoreResult, book: pd.DataFrame) -> None:
+    if not (getattr(args, "events", False) or getattr(args, "notify", False)):
+        return
+    previous, previous_as_of = load_previous(args.previous) if args.previous else (None, None)
+    opts = _event_options(args)
+    if previous is None and opts.wants("risk.escalated"):
+        print("Note: risk.escalated events need --previous (an earlier run's scored_accounts.csv); none built.")
+    events = webhooks.score_events(result, opts, previous=previous, previous_as_of=previous_as_of, book=book)
+    _emit(args, events, args.out)
+
+
+def cmd_zapier(args: argparse.Namespace) -> int:
+    """The Zapier kit: list flows, print a schema or sample, send a sample to a Catch Hook to set up a Zap."""
+    if args.action == "flows":
+        for f in webhooks.flows():
+            print(f"{f['id']:22} {f['name']} (event: {f['event_type']}; command: {f['command']})")
+            print(f"{'':22} {f['summary']}")
+        return 0
+    if args.action == "events":
+        for name, desc in webhooks.EVENT_TYPES.items():
+            print(f"{name:20} {desc}")
+        return 0
+    names = [args.event] if args.event else list(webhooks.EVENT_TYPES)
+    if args.action == "schema":
+        if not args.event:
+            raise ValueError("Name an event with --event (see: renewal-risk zapier events)")
+        print(json.dumps(webhooks.schema(args.event), indent=2))
+        return 0
+    if args.action == "sample":
+        if args.out:
+            out = Path(args.out)
+            out.mkdir(parents=True, exist_ok=True)
+            for n in names:
+                (out / f"{n}.json").write_text(json.dumps(webhooks.sample(n), indent=2) + "\n")
+            print(f"Wrote {len(names)} sample events to {out}")
+        else:
+            shown = [webhooks.sample(n) for n in names]
+            print(json.dumps(shown if len(shown) > 1 else shown[0], indent=2))
+        return 0
+    # send-sample: one synthetic event per type, marked test, so the Zap editor's "Test trigger" finds fields
+    url = webhooks.url_from(args.webhook_url)
+    events = [webhooks.sample(n) | {"test": True} for n in names]
+    result = webhooks.post_events(events, url, token=webhooks.token_from(None))
+    print(f"Sent {result.sent} of {len(events)} sample events to {webhooks.describe_url(url)}.")
+    for eid, why in result.failed:
+        print(f"  not sent {eid}: {why}", file=sys.stderr)
+    return 0 if result.ok else 1
+
+
 def cmd_profiles(args: argparse.Namespace) -> int:
     for name, desc in list_profiles().items():
         print(f"{name:13} {desc}")
@@ -260,7 +352,7 @@ def _previous(args: argparse.Namespace) -> dict[str, Any]:
     return {"previous": previous, "previous_as_of": previous_as_of}
 
 
-def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | None) -> ScoreResult:
+def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | None) -> tuple[ScoreResult, pd.DataFrame]:
     df, report = ingest(args.book, as_of=_as_of(args), mapping=load_mapping(args.mapping))
     df = _with_sources(args, df, _as_of(args), report)
     return score(
@@ -272,7 +364,7 @@ def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | No
         quality=report,
         playbook=load_playbook(args.playbook),
         **_previous(args),
-    )
+    ), df
 
 
 def _write(result: ScoreResult, args: argparse.Namespace) -> None:
@@ -299,7 +391,9 @@ def cmd_score(args: argparse.Namespace) -> int:
             "calibrated risk (renewal-risk train).",
             file=sys.stderr,
         )
-    _write(_score(args, cfg, model), args)
+    result, book = _score(args, cfg, model)
+    _write(result, args)
+    _score_events(args, result, book)
     return 0
 
 
@@ -332,6 +426,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         **_previous(args),
     )
     _write(result, args)
+    _score_events(args, result, book)
     return 0
 
 
@@ -498,6 +593,11 @@ def cmd_expand(args: argparse.Namespace) -> int:
     result = score(book, cfg, model, as_of=as_of, quality=report, playbook=load_playbook(args.playbook))
     plan = find_expansion(result, book, rules)
     paths = write_expansion(plan, args.out, top=args.top)
+    if args.events or args.notify:
+        opts = _event_options(args)
+        if args.include_care:
+            opts = dataclasses.replace(opts, expansion_statuses=("target", "care"))
+        expansion_events = webhooks.expansion_events(plan, opts, book=book)
     s, bs = plan.summary, plan.summary["by_status"]
     print(
         f"\n{fmt_money(s['expected_arr'])} expected expansion ({fmt_money(s['potential_arr'])} potential) across "
@@ -514,6 +614,8 @@ def cmd_expand(args: argparse.Namespace) -> int:
         )
     for p in paths.values():
         print(f"  wrote {p}")
+    if args.events or args.notify:
+        _emit(args, expansion_events, args.out)
     return 0
 
 
@@ -637,6 +739,9 @@ def cmd_forecast(args: argparse.Namespace) -> int:
         print(line)
     for p in paths.values():
         print(f"  wrote {p}")
+    if args.events or args.notify:
+        ev = webhooks.forecast_event(fc, _event_options(args))
+        _emit(args, [ev] if ev else [], args.out)
     return 0
 
 
@@ -731,6 +836,39 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--as-of", help="score as of this date (YYYY-MM-DD); default today")
         sp.add_argument("--sources", help="YAML file of data add-ons to pull in (see examples/sources.yaml)")
 
+    def event_args(sp: argparse.ArgumentParser, kinds: tuple[str, ...]) -> None:
+        g = sp.add_argument_group("events for Zapier and other webhook tools (see docs/zapier.md)")
+        g.add_argument("--events", action="store_true", help="write events.jsonl to --out (nothing is sent)")
+        g.add_argument(
+            "--notify",
+            action="store_true",
+            help=f"also POST the events to a webhook: --webhook-url, or the {webhooks.URL_ENV} environment variable",
+        )
+        g.add_argument(
+            "--webhook-url",
+            metavar="URL",
+            help=f"Zapier Catch Hook URL (a secret: prefer {webhooks.URL_ENV} so it stays out of shell history)",
+        )
+        g.add_argument(
+            "--event-types",
+            metavar="LIST",
+            help=f"comma-separated subset of: {', '.join(kinds)} (default: all of them)",
+        )
+        g.add_argument(
+            "--max-events",
+            type=int,
+            default=webhooks.DEFAULT_MAX_EVENTS,
+            metavar="N",
+            help="send at most N events per run, summaries first, then the largest losses (default %(default)s)",
+        )
+        g.add_argument("--event-fields", metavar="COLUMNS", help="extra book columns to copy onto account events")
+        g.add_argument(
+            "--escalate-tiers",
+            default="critical,high",
+            metavar="TIERS",
+            help="tiers that count as escalated for risk.escalated (default %(default)s)",
+        )
+
     sp = sub.add_parser("profiles", help="list industry profiles")
     sp.set_defaults(func=cmd_profiles)
 
@@ -784,6 +922,7 @@ def build_parser() -> argparse.ArgumentParser:
     common(sp, profile_default=None)
     sp.add_argument("--model", help="model.json from `train`; without it the scorecard prior is used")
     outputs(sp)
+    event_args(sp, webhooks.SCORE_EVENTS)
     sp.set_defaults(func=cmd_score)
 
     sp = sub.add_parser("demo", help="generate, train and score synthetic data end to end")
@@ -794,6 +933,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--sources", help="YAML file of data add-ons (default: every add-on simulated, as in the app)")
     sp.add_argument("--no-add-ons", action="store_true", help="score the synthetic book without any data add-ons")
     outputs(sp)
+    event_args(sp, webhooks.SCORE_EVENTS)
     sp.set_defaults(func=cmd_demo, out="demo_out")
 
     sp = sub.add_parser("evaluate", help="backtest: train on earlier renewals, test on later ones")
@@ -848,6 +988,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--demo", action="store_true", help="find expansion on synthetic data (ai_usage profile by default)"
     )
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    event_args(sp, webhooks.EXPAND_EVENTS)
+    sp.add_argument(
+        "--include-care",
+        action="store_true",
+        help="send 'expand with care' accounts as expansion.ready too (default: targets only)",
+    )
     sp.set_defaults(func=cmd_expand)
     sp = sub.add_parser("forecast", help="quarterly renewal forecast: commit, most likely, best case, GRR and NRR")
     sp.add_argument("book", nargs="?", help="book of open renewals (omit with --demo)")
@@ -876,6 +1022,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out", default="forecast_out", help="output directory (default: %(default)s)")
     sp.add_argument("--demo", action="store_true", help="forecast synthetic data (saas profile by default)")
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    event_args(sp, webhooks.FORECAST_EVENTS)
     sp.set_defaults(func=cmd_forecast)
 
     sp = sub.add_parser("reasons", help="why customers leave: label notes with root causes, in dollars, with fixes")
@@ -915,12 +1062,23 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("action", choices=["list", "test"])
     sp.add_argument("--sources", help="YAML file of add-on settings (for test)")
     sp.set_defaults(func=cmd_sources)
+
+    sp = sub.add_parser("zapier", help="Zapier kit: flows, event schemas and samples, send a sample to a Catch Hook")
+    sp.add_argument("action", choices=["flows", "events", "schema", "sample", "send-sample"])
+    sp.add_argument("--event", choices=list(webhooks.EVENT_TYPES), help="one event type (default: all)")
+    sp.add_argument("--out", help="with sample: write one JSON file per event type to this folder")
+    sp.add_argument(
+        "--webhook-url", metavar="URL", help=f"with send-sample: the Catch Hook URL (default: {webhooks.URL_ENV})"
+    )
+    sp.set_defaults(func=cmd_zapier)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if getattr(args, "notify", False):
+            webhooks.url_from(args.webhook_url)  # fail before the slow part, not after it
         return int(args.func(args))
     except (IngestError, ConfigError, SourceError, QbrError, ValueError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)

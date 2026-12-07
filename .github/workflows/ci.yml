@@ -36,13 +36,15 @@ jobs:
       - name: End-to-end demo for every profile
         run: |
           for p in ai_usage saas consumption hardware services; do
-            renewal-risk demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p" --top 5
+            renewal-risk demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p" --top 5 --events
             renewal-risk qbr --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/qbr"
             renewal-risk uplift --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/uplift"
-            renewal-risk expand --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/expansion"
-            renewal-risk forecast --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/forecast"
+            renewal-risk expand --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/expansion" --events
+            renewal-risk forecast --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/forecast" --events
             renewal-risk reasons --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/reasons"
           done
+          renewal-risk zapier flows
+          renewal-risk zapier sample --out demo_out/zapier_samples
       - name: Upload demo reports
         if: matrix.python-version == '3.13'
         uses: actions/upload-artifact@v5
