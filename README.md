@@ -4,7 +4,7 @@
 
 **Find the renewals you're about to lose, know why, and know what to do this week.** Built first for AI companies, whose renewals break in ways classic SaaS health scores miss, with profiles for seat-based SaaS, consumption and compute, hardware and services too.
 
-Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, builds the QBR deck, drafts the customer email behind each play, recommends a price increase for every renewal with the reasoning behind it, and reads your cancellation and call notes to say why customers leave, in dollars. It runs as a Streamlit app for reps and leaders and as a CLI for RevOps and scheduled runs.
+Feed it a Salesforce or Gainsight export of open renewals. It ranks every account by dollars at risk and how soon it renews, gives each one its reasons and a play to run, forecasts gross revenue retention as a range, builds the QBR deck, drafts the customer email behind each play, recommends a price increase for every renewal with the reasoning behind it, and reads your cancellation and call notes to say why customers leave, in dollars. It runs as an app on your own computer for reps and leaders, with your data staying on it, and as a CLI for RevOps and scheduled runs.
 
 Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs, from 9+ years in enterprise renewals and customer success.
 
@@ -16,13 +16,36 @@ Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at Glas
 
 ## Quick start
 
+**Look around:** the [live demo](https://renewal-risk-scorer.streamlit.app/) runs on synthetic data, nothing to install.
+
+**Run it on your own computer**, so your exports never leave it. You need [Python 3.10 or newer](https://www.python.org/downloads/).
+
 ```bash
 git clone https://github.com/GlassLightLabs/renewal-risk-scorer && cd renewal-risk-scorer
+./start.sh            # Mac or Linux. Windows: start.bat. On a Mac you can also double-click start.command.
+```
+
+The first run sets up a private Python environment (about a minute), then the app opens at http://localhost:8501, reachable from this computer only. It starts on synthetic data; pick **Upload my exports** in the sidebar for your own. The **Settings** tab changes the numbers every tool uses, and the **Automations** tab sets up the Zapier flows. [docs/run-locally.md](docs/run-locally.md) covers what stays private, using your own data, and why there is no installer yet.
+
+**Or let Claude set it up.** In [Claude Code](https://claude.com/claude-code), paste:
+
+```text
+Set up the renewal risk scorer from https://github.com/GlassLightLabs/renewal-risk-scorer on this computer and
+start the app. Clone it into a folder called renewal-risk-scorer in my home folder, follow the repo's CLAUDE.md,
+and tell me the address to open. Keep everything on this machine: don't upload my data anywhere, and don't use
+any paid API.
+```
+
+[CLAUDE.md](CLAUDE.md) tells Claude how to install it, where your files go, and which steps cost money or reach other people, so it asks you first.
+
+### From the command line
+
+```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[app,dev]"
 
 renewal-risk demo                         # AI profile, five add-ons simulated: train, score, write demo_out/report.md
-streamlit run app/streamlit_app.py        # the app, on synthetic data by default
+renewal-risk app                          # the same app the start script opens
 ```
 
 Install takes under a minute and the demo about 10 seconds. The app and `renewal-risk demo` score the same synthetic book with the same simulated add-ons, so their numbers match. Sample output (AI profile, as of 2026-12-01):
@@ -58,7 +81,7 @@ GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
 
 ## What you get
 
-One book of open renewals goes in. Nine tools come out, all reading the same scored book, so the priority list, the forecast, the price plan and the expansion pipeline never disagree about an account.
+One book of open renewals goes in. Nine tools come out, plus the flows and settings around them, all reading the same scored book, so the priority list, the forecast, the price plan and the expansion pipeline never disagree about an account.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
@@ -76,6 +99,8 @@ One book of open renewals goes in. Nine tools come out, all reading the same sco
 | **Expansion finder** | Who is ready to grow, by how much, and when do we propose it? | `renewal-risk expand` | Expansion |
 | **Churn-reason analyzer** | Why did customers leave last year, in dollars, and what fixes it? | `renewal-risk reasons` | Churn reasons |
 | **Accuracy check** | Does it beat the health score we use today, on renewals it never saw? | `renewal-risk evaluate` | Model quality |
+| **Zapier flows** | How do alerts, CRM tasks and deals, and the Monday brief reach people without anyone opening the app? | `--notify`, `renewal-risk zapier` | Automations |
+| **Settings** | Which numbers does each tool use, and how do I change them for my business? | `renewal-risk settings` | Settings |
 
 Every tool runs on synthetic data with `--demo`, and on your own book with a CSV. Data comes from a CRM or CS platform export plus [nine optional add-ons](#data-add-ons), and results go out as CSV, JSON, Markdown, an HTML deck, or [webhook events for Zapier](#zapier-flows).
 
@@ -301,7 +326,7 @@ renewal-risk score book.csv --model model.json --previous last/scored_accounts.c
 
 Each run can post events to a Zapier Catch Hook: **risk.escalated** when an account moves up into critical or high or picks up new alerts, **renewal.needs_plan** when a renewal enters the 90-day window above the low tier, **worklist.digest** with each CSM's accounts for the next 30 days, **risk.summary** and **forecast.summary** for a Monday brief, and **expansion.ready** for each expansion target that passed the risk gate. Events are flat JSON with ready-made text (`message`, `crm_task_subject`, `crm_task_body`, `crm_deal_*`), so a Zap maps fields straight into Slack, email or the CRM with no Formatter or code steps. A stable `event_id` lets a Zap skip repeats, sample events are marked `test` so a Filter keeps them out of the CRM, the URL is never printed, and a run sends at most 100 events, retrying Zapier's rate limits with backoff.
 
-Five flows come ready to build, with the steps for Salesforce, HubSpot, Dynamics 365, Zoho CRM and Pipedrive: a risk escalation alert, a CRM task for each renewal that needs a plan, expansion targets to CRM deals, a Monday renewal brief and a weekly worklist email per CSM. [docs/zapier.md](docs/zapier.md) walks through each one and the weekly schedule, and marks what comes from Zapier's docs and what is a setting. Webhooks by Zapier needs a paid Zapier plan; the events work with any webhook tool.
+In the app, the **Automations** tab shows each flow with your CRM's steps, how many events this run would send, and downloadable setup guides. Five flows come ready to build, with the steps for Salesforce, HubSpot, Dynamics 365, Zoho CRM and Pipedrive: a risk escalation alert, a CRM task for each renewal that needs a plan, expansion targets to CRM deals, a Monday renewal brief and a weekly worklist email per CSM. [docs/zapier.md](docs/zapier.md) walks through each one and the weekly schedule, and marks what comes from Zapier's docs and what is a setting. Webhooks by Zapier needs a paid Zapier plan; the events work with any webhook tool.
 
 ## Data add-ons
 
@@ -421,14 +446,18 @@ src/renewal_risk/
   provenance.py  which system each account's signals came from, so reasons can cite it
   report.py      CSV, JSON and Markdown outputs
   synth.py       synthetic history and books for every profile
+  settings.py    the shared settings file the app's Settings tab writes and every command reads
+  app.py         the Streamlit app (`renewal-risk app`)
   cli.py         the renewal-risk command
   sources/       data add-ons: plug-in contract, HTTP client, CSV export helpers, registry,
                  Zendesk, Jira, ChurnZero, Pendo, and a shared CRM core for HubSpot,
                  Salesforce, Dynamics 365, Zoho CRM and Pipedrive
-app/streamlit_app.py
+app/streamlit_app.py  entry point for the hosted demo
+start.sh, start.bat, start.command   one-step local start (sets up .venv, runs `renewal-risk app`)
+CLAUDE.md        how Claude Code sets this up and works with your data
 scripts/         build_zapier_kit.py (Zapier sample events and JSON Schemas), make_readme_figures.py (README charts)
 docs/images/     the README figures, light and dark
-tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, outreach drafts, uplift plans, expansion plans, churn reasons, webhook events, CLI and app smoke tests
+tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, outreach drafts, uplift plans, expansion plans, churn reasons, webhook events, settings, CLI and app smoke tests
 ```
 
 ## Host the demo

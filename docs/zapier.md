@@ -11,6 +11,12 @@ renewal-risk zapier sample --event risk.escalated
 renewal-risk zapier schema --event renewal.needs_plan
 ```
 
+In the app, the **Automations** tab shows the five flows with the steps for your CRM, how many events this run
+would send for each, the first event as Zapier will see it, and downloads for every setup guide and this run's
+events. Run on your own computer, it can also send them to your Catch Hook (the hosted demo never sends). From the
+command line, `renewal-risk zapier guide --flow risk-escalation --crm HubSpot` prints one guide, and
+`renewal-risk zapier guide --crm HubSpot --out guides/` writes all five.
+
 ## What fires
 
 | Event | From | Fires when | Typical Zap |
