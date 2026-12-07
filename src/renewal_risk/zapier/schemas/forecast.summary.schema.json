@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:renewal-risk-scorer:event:forecast.summary:v1",
+  "title": "forecast.summary",
+  "description": "One per forecast run: commit, most likely and best case by quarter, as GRR and NRR",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_type",
+    "event_id",
+    "source",
+    "as_of",
+    "generated_at",
+    "profile",
+    "profile_label",
+    "test",
+    "horizon_days",
+    "renewals",
+    "arr_up_for_renewal",
+    "commit",
+    "commit_display",
+    "most_likely_net",
+    "best_case",
+    "expected_loss",
+    "at_risk_renewals",
+    "at_risk_arr",
+    "grr_commit",
+    "grr_most_likely",
+    "grr_p10",
+    "grr_p90",
+    "grr_best_case",
+    "nrr_most_likely",
+    "nrr_best_case",
+    "next_quarter",
+    "next_quarter_renewals",
+    "next_quarter_commit",
+    "next_quarter_grr_most_likely",
+    "next_quarter_nrr_most_likely",
+    "quarters",
+    "quarters_text",
+    "at_risk_text",
+    "headline_text",
+    "message"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Version of this payload format. Bumped only for a change that would break a Zap.",
+      "const": "1"
+    },
+    "event_type": {
+      "type": "string",
+      "description": "What happened. Filter on this when one Catch Hook URL feeds several Zaps.",
+      "const": "forecast.summary"
+    },
+    "event_id": {
+      "type": "string",
+      "description": "Stable ID for what the event is about (the same renewal gives the same ID every run). Use it to skip repeats, for example with Storage by Zapier or a CRM search."
+    },
+    "source": {
+      "type": "string",
+      "description": "Always renewal-risk-scorer."
+    },
+    "as_of": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Date the book was scored as of (YYYY-MM-DD)."
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "When the event was built (UTC, ISO 8601)."
+    },
+    "profile": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Industry profile key used for scoring (saas, ai_usage, consumption, hardware, services)."
+    },
+    "profile_label": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Industry profile name, for messages."
+    },
+    "test": {
+      "type": "boolean",
+      "description": "True for sample events sent while setting up a Zap. Add a Filter on test = false before any CRM step."
+    },
+    "horizon_days": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Forecast window in days."
+    },
+    "renewals": {
+      "type": "integer",
+      "description": "Renewals in the forecast window."
+    },
+    "arr_up_for_renewal": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "ARR up for renewal in the window."
+    },
+    "commit": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Commit: ARR from renewals the rules call safe."
+    },
+    "commit_display": {
+      "type": "string",
+      "description": "Commit, short and formatted."
+    },
+    "most_likely_net": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Most likely renewed ARR, after expected losses, with price increases (and expansion if given)."
+    },
+    "best_case": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Best case renewed ARR."
+    },
+    "expected_loss": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Expected ARR lost."
+    },
+    "at_risk_renewals": {
+      "type": "integer",
+      "description": "Renewals the rules call at risk."
+    },
+    "at_risk_arr": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "ARR on at-risk renewals."
+    },
+    "grr_commit": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Commit as GRR (0 to 1)."
+    },
+    "grr_most_likely": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Most likely GRR (0 to 1)."
+    },
+    "grr_p10": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "GRR in a bad quarter (10th percentile, 0 to 1)."
+    },
+    "grr_p90": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "GRR in a good quarter (90th percentile, 0 to 1)."
+    },
+    "grr_best_case": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Best case GRR (0 to 1)."
+    },
+    "nrr_most_likely": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Most likely NRR (0 to 1 and above)."
+    },
+    "nrr_best_case": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Best case NRR."
+    },
+    "next_quarter": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "The first quarter in the window (for example 2026-Q4)."
+    },
+    "next_quarter_renewals": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Renewals in that quarter."
+    },
+    "next_quarter_commit": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Commit in that quarter."
+    },
+    "next_quarter_grr_most_likely": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Most likely GRR in that quarter."
+    },
+    "next_quarter_nrr_most_likely": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Most likely NRR in that quarter."
+    },
+    "quarters": {
+      "type": "array",
+      "description": "Every quarter in the window, as a list of objects.",
+      "items": {
+        "type": "object"
+      }
+    },
+    "quarters_text": {
+      "type": "string",
+      "description": "One line per quarter: renewals, commit, GRR and NRR."
+    },
+    "at_risk_text": {
+      "type": "string",
+      "description": "The first quarter's biggest at-risk renewals, one per line."
+    },
+    "headline_text": {
+      "type": "string",
+      "description": "The forecast headline, one line per sentence."
+    },
+    "message": {
+      "type": "string",
+      "description": "One-line, ready-to-post summary for Slack, Teams or an email subject line body."
+    },
+    "shared_token": {
+      "type": "string",
+      "description": "Present only when RENEWAL_RISK_WEBHOOK_TOKEN is set: a shared secret a Filter step can check."
+    },
+    "csm_email": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "CSM email, copied from a csm_email or owner_email column in the book when present."
+    },
+    "owner_email": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "Owner email, copied from the book when present."
+    },
+    "crm_account_id": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "CRM account ID, copied from the book when present."
+    },
+    "crm_owner_id": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "CRM owner or user ID, copied from the book when present."
+    }
+  },
+  "additionalProperties": true
+}

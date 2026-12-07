@@ -1,0 +1,161 @@
+# Ready-made Zapier flows for renewal-risk-scorer events. docs/zapier.md walks through each one.
+#
+# Every flow starts the same way: Webhooks by Zapier, Catch Hook, then a Filter on event_type (and test = false).
+# App and action names are as Zapier's app pages listed them on Dec 6, 2026; Zapier renames actions now and then,
+# so pick the closest match if one has moved. Field names in {{double braces}} are fields of the event.
+
+flows:
+  - id: risk-escalation
+    name: Risk escalation alert
+    event_type: risk.escalated
+    command: score --previous last_week/scored_accounts.csv --notify
+    when: After each scoring run (weekly is typical)
+    summary: >-
+      An account moved up into critical or high, or picked up new alerts while there: post it to the renewals
+      channel, open a CRM task for the owner, and email the CSM.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches risk.escalated", "test (Boolean) is false"]
+      - app: Slack
+        action: Send Channel Message
+        fields: {Channel: "#renewals-at-risk", Message Text: "{{message}}"}
+      - app: Your CRM
+        action: Create a task on the account (see crm_tasks below)
+        fields: {Subject: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}"}
+      - app: Gmail or Microsoft Outlook
+        action: Send Email
+        optional: true
+        fields: {To: "{{csm_email}}", Subject: "{{crm_task_subject}}", Body: "{{crm_task_body}}"}
+
+  - id: renewal-needs-plan
+    name: Renewal inside 90 days with no plan
+    event_type: renewal.needs_plan
+    command: score --previous last_week/scored_accounts.csv --notify
+    when: After each scoring run
+    summary: >-
+      A renewal entered the 90-day window above the low tier (or is overdue): open a CRM task due on the act-by
+      date so a plan exists before the quote goes out.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches renewal.needs_plan", "test (Boolean) is false"]
+      - app: Your CRM
+        action: Create a task on the account (see crm_tasks below)
+        fields: {Subject: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}"}
+      - app: Slack
+        action: Find User by Email, then Send Direct Message
+        optional: true
+        fields: {Email: "{{csm_email}}", Message Text: "{{message}}"}
+
+  - id: expansion-to-crm
+    name: Expansion target to a CRM deal
+    event_type: expansion.ready
+    command: expand --notify
+    when: Weekly or monthly, after the expansion finder runs
+    summary: >-
+      The expansion finder sized a target that passed the risk gate: find or create the expansion deal in the CRM
+      with the amount, probability, close date and the evidence behind it.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches expansion.ready", "test (Boolean) is false"]
+      - app: Your CRM
+        action: Find the deal by name, create it if missing (see crm_deals below)
+        fields:
+          Name: "{{crm_deal_name}}"
+          Amount: "{{crm_deal_amount}}"
+          Close date: "{{crm_deal_close_date}}"
+          Probability: "{{crm_deal_probability_pct}}"
+          Description: "{{crm_deal_description}}"
+      - app: Slack
+        action: Send Channel Message
+        optional: true
+        fields: {Channel: "#expansion", Message Text: "{{message}}"}
+
+  - id: monday-renewal-brief
+    name: Monday renewal brief
+    event_type: risk.summary and forecast.summary
+    command: score --previous ... --notify --event-types risk.summary; forecast --notify
+    when: Monday morning, from a scheduled job (cron or the GitHub Actions example)
+    summary: >-
+      The week in one post: the forecast, the three biggest risks, what needs a plan and what changed since last
+      week, plus the quarter-by-quarter commit, GRR and NRR.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Paths by Zapier or two Filters
+        rules: ["event_type exactly matches risk.summary", "event_type exactly matches forecast.summary"]
+      - app: Slack
+        action: Send Channel Message
+        fields: {Channel: "#renewals", Message Text: "{{this_week_text}} / {{changes_text}} or {{headline_text}} / {{quarters_text}}"}
+      - app: Gmail or Microsoft Outlook
+        action: Send Email
+        optional: true
+        fields: {To: "your leadership list", Subject: "Renewal brief, {{as_of}}", Body: "{{message}}"}
+
+  - id: csm-weekly-worklist
+    name: Weekly worklist per CSM
+    event_type: worklist.digest
+    command: score --notify --event-types worklist.digest
+    when: Monday morning, before one-on-ones
+    summary: >-
+      Each CSM gets their own list: the accounts to act on in the next 30 days, in priority order, each with its
+      play and next step.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches worklist.digest", "test (Boolean) is false", "csm_email exists"]
+      - app: Gmail or Microsoft Outlook
+        action: Send Email
+        fields: {To: "{{csm_email}}", Subject: "{{subject}}", Body: "{{items_text}}  {{later_text}}"}
+
+# How to create a task on the account, per CRM. "Find" first when your account IDs aren't the CRM's own IDs.
+crm_tasks:
+  Salesforce:
+    find: Find Record (Object Account, field Id = {{account_id}}, or Name = {{account_name}})
+    create: Create Record (Object Task)
+    fields: {Subject: "{{crm_task_subject}}", Comments (Description): "{{crm_task_body}}", Due Date Only: "{{crm_task_due_date}}", Related To ID: "the Account ID", Status: Not Started, Priority: High}
+  HubSpot:
+    find: Find CRM Object (Companies, by name or your account ID property)
+    create: Create Engagement (type Task)
+    fields: {Subject: "{{crm_task_subject}}", Body: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}", Associated company: "the company ID"}
+  Microsoft Dynamics 365 CRM:
+    find: Find Account
+    create: API Request (Beta), POST to the tasks table (the app lists no task action)
+    fields: {subject: "{{crm_task_subject}}", description: "{{crm_task_body}}", scheduledend: "{{crm_task_due_date}}", "regardingobjectid_account_task@odata.bind": "/accounts(<account GUID>)"}
+  Zoho CRM:
+    find: Search Module Entry (Module Accounts)
+    create: Create Module Entry (Module Tasks)
+    fields: {Subject: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due Date: "{{crm_task_due_date}}", Related To: "the account found"}
+  Pipedrive:
+    find: Find Organizations (by name)
+    create: Create Activity (type Task)
+    fields: {Subject: "{{crm_task_subject}}", Note: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}", Organization: "the organization found"}
+
+# How to find or create the expansion deal, per CRM.
+crm_deals:
+  Salesforce:
+    find: Find Record (Object Opportunity, Name = {{crm_deal_name}}), with "create if not found" on
+    create: Create Record (Object Opportunity)
+    fields: {Name: "{{crm_deal_name}}", Amount: "{{crm_deal_amount}}", Close Date: "{{crm_deal_close_date}}", Probability: "{{crm_deal_probability_pct}}", Stage: your first open stage, Type: Existing Customer - Upgrade, Account ID: "the Account ID", Description: "{{crm_deal_description}}"}
+  HubSpot:
+    find: Find Deal, or Find or Create Deal
+    create: Create Deal
+    fields: {Deal name: "{{crm_deal_name}}", Amount: "{{crm_deal_amount}}", Close date: "{{crm_deal_close_date}}", Pipeline and stage: your expansion pipeline, Associated company: "the company ID"}
+  Microsoft Dynamics 365 CRM:
+    find: Find Opportunity, or Find or Create Opportunity
+    create: Create Opportunity
+    fields: {Topic: "{{crm_deal_name}}", Est. Revenue: "{{crm_deal_amount}}", Est. Close Date: "{{crm_deal_close_date}}", Probability: "{{crm_deal_probability_pct}}", Account: "the account found", Description: "{{crm_deal_description}}"}
+  Zoho CRM:
+    find: Search Module Entry (Module Deals, Deal Name = {{crm_deal_name}})
+    create: Create Module Entry (Module Deals)
+    fields: {Deal Name: "{{crm_deal_name}}", Amount: "{{crm_deal_amount}}", Closing Date: "{{crm_deal_close_date}}", Probability: "{{crm_deal_probability_pct}}", Stage: your first open stage, Account Name: "the account found"}
+  Pipedrive:
+    find: Find or Create Deal (title {{crm_deal_name}})
+    create: Create Deal
+    fields: {Title: "{{crm_deal_name}}", Value: "{{crm_deal_amount}}", Expected close date: "{{crm_deal_close_date}}", Probability: "{{crm_deal_probability_pct}}", Organization: "the organization found"}
