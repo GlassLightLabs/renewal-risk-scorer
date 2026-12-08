@@ -982,6 +982,63 @@ def cmd_reasons(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_claude_eval(args: argparse.Namespace) -> int:
+    from . import claude_eval as ce
+    from .narrate import default_model
+
+    features = [f.strip() for f in args.features.split(",") if f.strip()] if args.features else list(ce.FEATURES)
+    bad = [f for f in features if f not in ce.FEATURES]
+    if bad:
+        raise ValueError(f"Unknown feature {', '.join(bad)}; choose from {', '.join(ce.FEATURES)}")
+    if args.rebuild:
+        cases = ce.build_cases()
+        ce.write_data(cases, ce.build_fixtures(cases), args.rebuild)
+        print(f"wrote cases.json and fixtures.json to {args.rebuild}")
+        return 0
+    model = args.claude_model or default_model()
+    est = ce.estimate(features=features, model=model, price_in=args.price_in, price_out=args.price_out)
+    if args.estimate:
+        print("\n".join(ce.estimate_markdown(est)))
+        return 0
+    if args.live:
+        from .narrate import _client
+
+        client = _client()
+        if client is None:
+            raise ValueError(
+                "--live needs the anthropic package and ANTHROPIC_API_KEY set in your environment; "
+                "nothing was sent. Run without --live to replay the saved responses for free."
+            )
+        print(
+            f"Live run on {model}: {est['calls']} Claude calls, about ${est['typical_usd']:.2f} "
+            f"(at most ${est['ceiling_usd']:.2f})."
+        )
+        if est["ceiling_usd"] > args.max_cost:
+            raise ValueError(
+                f"The most this run could cost (${est['ceiling_usd']:.2f}) is above --max-cost "
+                f"${args.max_cost:.2f}; nothing was sent. Raise --max-cost or pick fewer --features."
+            )
+        result, recording = ce.live(client, features=features, model=model)
+        paths = ce.write_report(result, args.out, est=est, recording=recording)
+    else:
+        result = ce.replay(args.recording, features=features)
+        paths = ce.write_report(result, args.out, est=est)
+    summary = ce.summarize(result)
+    if result.source == "fixtures":
+        print("Replayed the bundled fixtures: rules output with planted mistakes, not Claude. Free, no API call.")
+    for f, s in summary["features"].items():
+        k = s["kept_by_tool"]
+        print(
+            f"{ce.FEATURE_LABELS[f]}: tool kept {k['kept']} of {k['of']}"
+            + (f", {s['stale']} stale" if s["stale"] else "")
+        )
+    if summary.get("actual_cost_usd") is not None and result.source == "live":
+        print(f"This run cost ${summary['actual_cost_usd']:.2f} by the API's token counts.")
+    for path in paths.values():
+        print(f"  wrote {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="renewal-risk", description="Explainable renewal risk scoring for CS and renewals teams."
@@ -1243,6 +1300,31 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--demo", action="store_true", help="explain synthetic notes (ai_usage profile by default)")
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
     sp.set_defaults(func=cmd_reasons)
+
+    sp = sub.add_parser(
+        "claude-eval", help="score the Claude features' output: free replay by default, --live calls Claude (paid)"
+    )
+    sp.add_argument(
+        "--recording", help="a recording from an earlier --live run to score again (default: the bundled fixtures)"
+    )
+    sp.add_argument("--live", action="store_true", help="call Claude for every case (needs ANTHROPIC_API_KEY; paid)")
+    sp.add_argument("--estimate", action="store_true", help="print what one --live run would cost, and stop")
+    sp.add_argument("--features", metavar="LIST", help="comma-separated subset of: brief, reasons, outreach")
+    sp.add_argument("--claude-model", help="Claude model id (default: RENEWAL_RISK_CLAUDE_MODEL or the built-in one)")
+    sp.add_argument(
+        "--max-cost",
+        type=float,
+        default=5.0,
+        metavar="USD",
+        help="with --live: refuse to start if the run could cost more than this (default %(default)s)",
+    )
+    sp.add_argument(
+        "--price-in", type=float, metavar="USD", help="input price per million tokens, for an unlisted model"
+    )
+    sp.add_argument("--price-out", type=float, metavar="USD", help="output price per million tokens")
+    sp.add_argument("--out", default="claude_eval_out", help="output directory (default: %(default)s)")
+    sp.add_argument("--rebuild", metavar="DIR", help=argparse.SUPPRESS)  # developers: regenerate the eval set
+    sp.set_defaults(func=cmd_claude_eval)
 
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
     sp.add_argument("--playbook", help="your playbook YAML (default: the built-in one)")

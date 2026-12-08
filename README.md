@@ -507,6 +507,8 @@ src/renewal_risk/
   webhooks.py    events for Zapier and other webhook tools: build, write, send with retries
   zapier/        flows (YAML), JSON Schemas and sample payloads for each event
   narrate.py     Claude account briefs with rules fallback
+  claude_eval.py eval harness for the Claude features: checks, free replay, live run, cost estimate
+  claude_eval_data/ the fixed eval set and the fixture answers CI replays (JSON)
   qbr.py         QBR deck (HTML and Markdown) and internal prep sheet per account
   qbr_templates/ customer-facing wording, internal-only fields and prep questions (YAML)
   outreach.py    outreach copilot: email, follow-up and call per play, leak and figure checks, checked Claude rewrite
@@ -552,7 +554,7 @@ ruff check . && ruff format --check . && mypy src && pytest
 
 The README figures are drawn from the synthetic demos and the backtest, so every number on them traces to a command. Rebuild them with `pip install -e ".[figures]"` and `python scripts/make_readme_figures.py`.
 
-CI runs lint, type checks, tests and the end-to-end demo for every profile on Python 3.10, 3.12 and 3.13.
+CI runs lint, type checks, tests and the end-to-end demo for every profile on Python 3.10, 3.12 and 3.13. A separate workflow, started by hand, runs the paid Claude eval with a repository secret ([docs/claude-eval.md](docs/claude-eval.md)).
 
 ## Limits
 
@@ -562,7 +564,8 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - The model ranks risk. It doesn't prove a play works; track play outcomes for that.
 - The uplift rules are documented judgment, not a published standard: no source sets per-account increases by risk. Set them to your pricing policy.
 - The expansion likelihoods, sizing and risk gate are judgment too. Check them against your own expansion win rates before you forecast with them.
-- The churn-reason taxonomy and keyword patterns are a design choice, tuned on synthetic notes that are cleaner than real ones. Expect the rules to leave more of your notes unclear; Claude's accuracy hasn't been measured on this repo yet.
+- The churn-reason taxonomy and keyword patterns are a design choice, tuned on synthetic notes that are cleaner than real ones. Expect the rules to leave more of your notes unclear.
+- No paid Claude run has been made for this repo, so it claims no accuracy for the Claude brief, labels or email rewrite. `renewal-risk claude-eval` scores them: free on saved answers, or live with your own API key for about $1.10 a run on Claude Opus 5.5 ($3.40 at most). See [docs/claude-eval.md](docs/claude-eval.md).
 - The Zapier events are checked against Zapier's documented webhook behavior and the shipped schemas, not against a live Zap. Check the Zap's history after the first real run.
 - The data add-ons are tested against hand-written responses in each vendor's documented format and against synthetic exports, not against live accounts. See [Connector status](#connector-status).
 - Add-ons only read. Nothing writes back to a CRM except through Zapier flows you build yourself.

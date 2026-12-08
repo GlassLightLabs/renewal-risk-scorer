@@ -1,0 +1,5067 @@
+{
+ "version": 1,
+ "as_of": "2026-12-01",
+ "built_from": "renewal_risk.synth sample book (synthetic data, no real customers)",
+ "brief": [
+  {
+   "id": "brief-saas-A-00268",
+   "profile": "saas",
+   "row": {
+    "account_id": "A-00268",
+    "account_name": "Cedar Ridge Freight",
+    "segment": "Mid-Market",
+    "arr": 175900.0,
+    "days_to_renewal": 87.0,
+    "health_score": 55.6,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.4577,
+    "contraction_probability": 0.2309,
+    "expected_arr_loss": 85867.0,
+    "risk_tier": "critical",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "seat_utilization",
+      "group": "product_adoption",
+      "label": "Seat utilization",
+      "value": "18% (58 of 330 seats active)",
+      "effect": 2.091
+     },
+     {
+      "feature": "usage_trend_pct",
+      "group": "product_adoption",
+      "label": "Active-user trend (90d)",
+      "value": "-26% vs 90 days ago",
+      "effect": 0.535
+     },
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "value": "no",
+      "effect": 0.329
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "tenure_months",
+      "group": "commercial",
+      "label": "Tenure",
+      "value": "53 months",
+      "effect": -0.177
+     },
+     {
+      "feature": "p1_tickets_90d",
+      "group": "support",
+      "label": "P1 tickets (90d)",
+      "value": "0",
+      "effect": -0.097
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "seat_utilization",
+      "group": "product_adoption",
+      "label": "Seat utilization",
+      "points": 14.1
+     },
+     {
+      "feature": "usage_trend_pct",
+      "group": "product_adoption",
+      "label": "Active-user trend (90d)",
+      "points": 8.3
+     },
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "points": 4.7
+     }
+    ],
+    "alerts": [
+     {
+      "id": "shelfware",
+      "severity": "medium",
+      "message": "Under 35% of licensed seats active, a downsell signal",
+      "signals": [
+       "seat_utilization"
+      ]
+     }
+    ],
+    "save_play": "Shelfware activation",
+    "play_owner": "CSM",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Find the teams holding unused seats and the reason they never activated",
+     "Run targeted onboarding for the largest inactive group",
+     "Decide early whether to rightsize seats or reallocate them, rather than discover it at renewal"
+    ],
+    "play_motion": "Save",
+    "play_cadence": "Review the save plan weekly with the CS leader until the renewal is signed",
+    "play_talk_track": "A good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.",
+    "play_exit_criteria": "Seat utilization above 60%, or a seat change agreed before the quote",
+    "supporting_plays": []
+   }
+  },
+  {
+   "id": "brief-saas-A-90001",
+   "profile": "saas",
+   "row": {
+    "account_id": "A-90001",
+    "account_name": "Halcyon Freight",
+    "segment": "Enterprise",
+    "arr": 1240000.0,
+    "days_to_renewal": 75.0,
+    "health_score": 77.9,
+    "health_band": "green",
+    "confidence": "high",
+    "churn_probability": 0.0294,
+    "contraction_probability": 0.2543,
+    "expected_arr_loss": 110903.0,
+    "risk_tier": "high",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "usage_trend_pct",
+      "group": "product_adoption",
+      "label": "Active-user trend (90d)",
+      "value": "-35% vs 90 days ago",
+      "effect": 0.58
+     },
+     {
+      "feature": "champion_change_90d",
+      "group": "relationship",
+      "label": "Champion left (90d)",
+      "value": "yes",
+      "effect": 0.517
+     },
+     {
+      "feature": "price_increase_pct",
+      "group": "commercial",
+      "label": "Renewal uplift",
+      "value": "12%",
+      "effect": 0.293
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "seat_utilization",
+      "group": "product_adoption",
+      "label": "Seat utilization",
+      "value": "70% (1,540 of 2,200 seats active)",
+      "effect": -0.566
+     },
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "value": "yes",
+      "effect": -0.554
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "usage_trend_pct",
+      "group": "product_adoption",
+      "label": "Active-user trend (90d)",
+      "points": 8.3
+     },
+     {
+      "feature": "champion_change_90d",
+      "group": "relationship",
+      "label": "Champion left (90d)",
+      "points": 7.0
+     },
+     {
+      "feature": "price_increase_pct",
+      "group": "commercial",
+      "label": "Renewal uplift",
+      "points": 2.5
+     }
+    ],
+    "alerts": [
+     {
+      "id": "champion_left",
+      "severity": "high",
+      "message": "Champion left in the last 90 days with the renewal inside 6 months",
+      "signals": [
+       "champion_change_90d"
+      ]
+     },
+     {
+      "id": "usage_collapse",
+      "severity": "high",
+      "message": "Active users down 30% or more versus 90 days ago",
+      "signals": [
+       "usage_trend_pct"
+      ]
+     }
+    ],
+    "save_play": "Re-establish sponsorship",
+    "play_owner": "CSM + Account Executive",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Identify the new decision maker and book an intro within two weeks",
+     "Re-sell the business case with outcomes delivered to date",
+     "Multi-thread with an executive sponsor and one more day-to-day champion"
+    ],
+    "play_motion": "Recover",
+    "play_cadence": "Review progress every two weeks with the CS leader",
+    "play_talk_track": "I heard about the change on your side and wanted to reach out early. I'd like to bring you up to speed on what your team has achieved with us and hear what matters most to you going forward.",
+    "play_exit_criteria": "A new champion and an executive sponsor are named and have met with us",
+    "supporting_plays": [
+     "Protect the renewal size",
+     "Usage collapse response"
+    ]
+   }
+  },
+  {
+   "id": "brief-saas-A-00076",
+   "profile": "saas",
+   "row": {
+    "account_id": "A-00076",
+    "account_name": "Keystone Hospitality",
+    "segment": "Enterprise",
+    "arr": 1519000.0,
+    "days_to_renewal": 315.0,
+    "health_score": 49.0,
+    "health_band": "red",
+    "confidence": "medium",
+    "churn_probability": 0.4203,
+    "contraction_probability": 0.2482,
+    "expected_arr_loss": 691598.0,
+    "risk_tier": "watch",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "seat_utilization",
+      "group": "product_adoption",
+      "label": "Seat utilization",
+      "value": "11% (247 of 2,309 seats active)",
+      "effect": 2.201
+     },
+     {
+      "feature": "usage_trend_pct",
+      "group": "product_adoption",
+      "label": "Active-user trend (90d)",
+      "value": "-29% vs 90 days ago",
+      "effect": 0.563
+     },
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "113 days",
+      "effect": 0.48
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$1,519,000 ARR",
+      "effect": -0.384
+     },
+     {
+      "feature": "multi_year",
+      "group": "commercial",
+      "label": "Multi-year contract",
+      "value": "yes",
+      "effect": -0.329
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "seat_utilization",
+      "group": "product_adoption",
+      "label": "Seat utilization",
+      "points": 14.1
+     },
+     {
+      "feature": "usage_trend_pct",
+      "group": "product_adoption",
+      "label": "Active-user trend (90d)",
+      "points": 8.8
+     },
+     {
+      "feature": "feature_adoption_pct",
+      "group": "product_adoption",
+      "label": "Feature adoption",
+      "points": 7.1
+     }
+    ],
+    "alerts": [
+     {
+      "id": "dark_account",
+      "severity": "medium",
+      "message": "No meeting with the customer in 90+ days",
+      "signals": [
+       "days_since_last_meeting"
+      ]
+     },
+     {
+      "id": "no_exec_sponsor_enterprise",
+      "severity": "medium",
+      "message": "Enterprise account with no executive sponsor",
+      "signals": [
+       "segment",
+       "exec_sponsor"
+      ]
+     },
+     {
+      "id": "shelfware",
+      "severity": "medium",
+      "message": "Under 35% of licensed seats active, a downsell signal",
+      "signals": [
+       "seat_utilization"
+      ]
+     }
+    ],
+    "save_play": "Re-engage a quiet account",
+    "play_owner": "CSM",
+    "play_timing": "Early: monitor and fix root causes",
+    "play_actions": [
+     "Reach out to your contact and one other stakeholder with a specific reason to meet",
+     "Offer something useful, such as a usage review, a roadmap preview or a benchmark against peers",
+     "Agree a standing check-in cadence through the renewal"
+    ],
+    "play_motion": "Monitor",
+    "play_cadence": "CSM checks the signal monthly and logs what changed",
+    "play_talk_track": "It's been a while since we connected, and I'd like to catch up before your renewal. I can bring a short review of how your team is using the product and a few ideas on getting more from it.",
+    "play_exit_criteria": "A meeting is held and a recurring cadence is on the calendar",
+    "supporting_plays": [
+     "Secure an executive sponsor",
+     "Shelfware activation"
+    ]
+   }
+  },
+  {
+   "id": "brief-saas-A-00101",
+   "profile": "saas",
+   "row": {
+    "account_id": "A-00101",
+    "account_name": "Westbrook Consulting",
+    "segment": "Enterprise",
+    "arr": 293300.0,
+    "days_to_renewal": -2.0,
+    "health_score": 64.2,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.0563,
+    "contraction_probability": 0.2113,
+    "expected_arr_loss": 30739.0,
+    "risk_tier": "low",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "value": "no",
+      "effect": 0.43
+     },
+     {
+      "feature": "usage_trend_pct",
+      "group": "product_adoption",
+      "label": "Active-user trend (90d)",
+      "value": "-22% vs 90 days ago",
+      "effect": 0.384
+     },
+     {
+      "feature": "p1_tickets_90d",
+      "group": "support",
+      "label": "P1 tickets (90d)",
+      "value": "1",
+      "effect": 0.062
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "tenure_months",
+      "group": "commercial",
+      "label": "Tenure",
+      "value": "40 months",
+      "effect": -0.243
+     },
+     {
+      "feature": "price_increase_pct",
+      "group": "commercial",
+      "label": "Renewal uplift",
+      "value": "5%",
+      "effect": -0.158
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "usage_trend_pct",
+      "group": "product_adoption",
+      "label": "Active-user trend (90d)",
+      "points": 6.6
+     },
+     {
+      "feature": "seat_utilization",
+      "group": "product_adoption",
+      "label": "Seat utilization",
+      "points": 6.4
+     },
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "points": 5.7
+     }
+    ],
+    "alerts": [
+     {
+      "id": "no_exec_sponsor_enterprise",
+      "severity": "medium",
+      "message": "Enterprise account with no executive sponsor",
+      "signals": [
+       "segment",
+       "exec_sponsor"
+      ]
+     }
+    ],
+    "save_play": "Secure an executive sponsor",
+    "play_owner": "Account Executive + CS leader",
+    "play_timing": "Overdue: escalate this week",
+    "play_actions": [
+     "Ask your champion which executive owns the outcome the product supports",
+     "Set up an executive-to-executive introduction with a short agenda on results and priorities",
+     "Hold an executive business review before the renewal window opens"
+    ],
+    "play_motion": "Standard",
+    "play_cadence": "Normal renewal cadence",
+    "play_talk_track": "As we plan the next term, it would help to make sure the right leader on your side sees the results your team is getting. Who should we include, and would a short review with them be useful?",
+    "play_exit_criteria": "A named executive sponsor has attended an executive business review",
+    "supporting_plays": []
+   }
+  },
+  {
+   "id": "brief-consumption-A-00273",
+   "profile": "consumption",
+   "row": {
+    "account_id": "A-00273",
+    "account_name": "Crescent Schools",
+    "segment": "Enterprise",
+    "arr": 1594000.0,
+    "days_to_renewal": 95.0,
+    "health_score": 47.8,
+    "health_band": "red",
+    "confidence": "high",
+    "churn_probability": 0.5623,
+    "contraction_probability": 0.3022,
+    "expected_arr_loss": 954288.0,
+    "risk_tier": "critical",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "run_rate_vs_commit_pct",
+      "group": "consumption",
+      "label": "Run-rate vs commit",
+      "value": "45%",
+      "effect": 1.951
+     },
+     {
+      "feature": "commit_pacing_pct",
+      "group": "consumption",
+      "label": "Commit pacing",
+      "value": "50%",
+      "effect": 1.006
+     },
+     {
+      "feature": "consumption_trend_pct",
+      "group": "consumption",
+      "label": "Consumption trend (90d)",
+      "value": "-22% vs 90 days ago",
+      "effect": 0.515
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$1,594,000 ARR",
+      "effect": -0.203
+     },
+     {
+      "feature": "segment_code",
+      "group": "commercial",
+      "label": "Segment",
+      "value": "Enterprise",
+      "effect": -0.185
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "commit_pacing_pct",
+      "group": "consumption",
+      "label": "Commit pacing",
+      "points": 14.0
+     },
+     {
+      "feature": "run_rate_vs_commit_pct",
+      "group": "consumption",
+      "label": "Run-rate vs commit",
+      "points": 10.0
+     },
+     {
+      "feature": "reserved_capacity_utilization_pct",
+      "group": "capacity",
+      "label": "Reserved capacity used",
+      "points": 10.0
+     }
+    ],
+    "alerts": [
+     {
+      "id": "discount_cliff",
+      "severity": "medium",
+      "message": "Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback",
+      "signals": [
+       "discount_pct"
+      ]
+     },
+     {
+      "id": "dark_account",
+      "severity": "medium",
+      "message": "No meeting with the customer in 90+ days",
+      "signals": [
+       "days_since_last_meeting"
+      ]
+     },
+     {
+      "id": "first_renewal",
+      "severity": "low",
+      "message": "First renewal (under 14 months as a customer)",
+      "signals": [
+       "tenure_months"
+      ]
+     },
+     {
+      "id": "under_consuming",
+      "severity": "high",
+      "message": "Consumption pacing under 70% of the pro-rated commit; expect a smaller re-commit",
+      "signals": [
+       "commit_pacing_pct"
+      ]
+     },
+     {
+      "id": "idle_capacity",
+      "severity": "medium",
+      "message": "Under 50% of reserved capacity in use",
+      "signals": [
+       "reserved_capacity_utilization_pct"
+      ]
+     }
+    ],
+    "save_play": "Commit recovery",
+    "play_owner": "CSM + Solutions Architect",
+    "play_timing": "Engagement window: start within two weeks",
+    "play_actions": [
+     "Find the workloads planned at signing that never launched and why",
+     "Run a workshop to activate one new workload in the next 30 days",
+     "Right-size the commit early rather than lose the renewal outright"
+    ],
+    "play_motion": "Save",
+    "play_cadence": "Review the save plan weekly with the CS leader until the renewal is signed",
+    "play_talk_track": "You're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?",
+    "play_exit_criteria": "Commit pacing back above 80%, or a right-sized commit agreed early",
+    "supporting_plays": [
+     "Plan the discount step-down",
+     "Re-engage a quiet account"
+    ]
+   }
+  },
+  {
+   "id": "brief-consumption-A-00250",
+   "profile": "consumption",
+   "row": {
+    "account_id": "A-00250",
+    "account_name": "Ironleaf Analytics",
+    "segment": "Enterprise",
+    "arr": 3532000.0,
+    "days_to_renewal": -18.0,
+    "health_score": 49.4,
+    "health_band": "red",
+    "confidence": "high",
+    "churn_probability": 0.114,
+    "contraction_probability": 0.2683,
+    "expected_arr_loss": 633539.0,
+    "risk_tier": "high",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "run_rate_vs_commit_pct",
+      "group": "consumption",
+      "label": "Run-rate vs commit",
+      "value": "64%",
+      "effect": 0.949
+     },
+     {
+      "feature": "commit_pacing_pct",
+      "group": "consumption",
+      "label": "Commit pacing",
+      "value": "69%",
+      "effect": 0.416
+     },
+     {
+      "feature": "consumption_trend_pct",
+      "group": "consumption",
+      "label": "Consumption trend (90d)",
+      "value": "-20% vs 90 days ago",
+      "effect": 0.285
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "multi_year",
+      "group": "commercial",
+      "label": "Multi-year commit",
+      "value": "yes",
+      "effect": -0.949
+     },
+     {
+      "feature": "segment_code",
+      "group": "commercial",
+      "label": "Segment",
+      "value": "Enterprise",
+      "effect": -0.252
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "reserved_capacity_utilization_pct",
+      "group": "capacity",
+      "label": "Reserved capacity used",
+      "points": 10.0
+     },
+     {
+      "feature": "commit_pacing_pct",
+      "group": "consumption",
+      "label": "Commit pacing",
+      "points": 9.9
+     },
+     {
+      "feature": "run_rate_vs_commit_pct",
+      "group": "consumption",
+      "label": "Run-rate vs commit",
+      "points": 7.9
+     }
+    ],
+    "alerts": [
+     {
+      "id": "discount_cliff",
+      "severity": "medium",
+      "message": "Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback",
+      "signals": [
+       "discount_pct"
+      ]
+     },
+     {
+      "id": "detractor",
+      "severity": "medium",
+      "message": "Latest NPS response is a detractor (0-6)",
+      "signals": [
+       "nps"
+      ]
+     },
+     {
+      "id": "under_consuming",
+      "severity": "high",
+      "message": "Consumption pacing under 70% of the pro-rated commit; expect a smaller re-commit",
+      "signals": [
+       "commit_pacing_pct"
+      ]
+     },
+     {
+      "id": "idle_capacity",
+      "severity": "medium",
+      "message": "Under 50% of reserved capacity in use",
+      "signals": [
+       "reserved_capacity_utilization_pct"
+      ]
+     }
+    ],
+    "save_play": "Commit recovery",
+    "play_owner": "CSM + Solutions Architect",
+    "play_timing": "Overdue: escalate this week",
+    "play_actions": [
+     "Find the workloads planned at signing that never launched and why",
+     "Run a workshop to activate one new workload in the next 30 days",
+     "Right-size the commit early rather than lose the renewal outright"
+    ],
+    "play_motion": "Recover",
+    "play_cadence": "Review progress every two weeks with the CS leader",
+    "play_talk_track": "You're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?",
+    "play_exit_criteria": "Commit pacing back above 80%, or a right-sized commit agreed early",
+    "supporting_plays": [
+     "Plan the discount step-down",
+     "Detractor recovery"
+    ]
+   }
+  },
+  {
+   "id": "brief-consumption-A-00037",
+   "profile": "consumption",
+   "row": {
+    "account_id": "A-00037",
+    "account_name": "Cobalt Builders",
+    "segment": "Enterprise",
+    "arr": 1098000.0,
+    "days_to_renewal": -20.0,
+    "health_score": 80.5,
+    "health_band": "green",
+    "confidence": "high",
+    "churn_probability": 0.0099,
+    "contraction_probability": 0.1757,
+    "expected_arr_loss": 63398.0,
+    "risk_tier": "watch",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "tenure_months",
+      "group": "commercial",
+      "label": "Tenure",
+      "value": "12 months",
+      "effect": 0.253
+     },
+     {
+      "feature": "commit_pacing_pct",
+      "group": "consumption",
+      "label": "Commit pacing",
+      "value": "88%",
+      "effect": 0.178
+     },
+     {
+      "feature": "discount_pct",
+      "group": "commercial",
+      "label": "Discount at signing",
+      "value": "20%",
+      "effect": 0.162
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "nps",
+      "group": "commercial",
+      "label": "NPS",
+      "value": "9/10",
+      "effect": -0.456
+     },
+     {
+      "feature": "segment_code",
+      "group": "commercial",
+      "label": "Segment",
+      "value": "Enterprise",
+      "effect": -0.221
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "consumption_trend_pct",
+      "group": "consumption",
+      "label": "Consumption trend (90d)",
+      "points": 5.3
+     },
+     {
+      "feature": "commit_pacing_pct",
+      "group": "consumption",
+      "label": "Commit pacing",
+      "points": 4.7
+     },
+     {
+      "feature": "run_rate_vs_commit_pct",
+      "group": "consumption",
+      "label": "Run-rate vs commit",
+      "points": 4.4
+     }
+    ],
+    "alerts": [
+     {
+      "id": "first_renewal",
+      "severity": "low",
+      "message": "First renewal (under 14 months as a customer)",
+      "signals": [
+       "tenure_months"
+      ]
+     }
+    ],
+    "save_play": "Protect the renewal size",
+    "play_owner": "CSM + Account Executive",
+    "play_timing": "Overdue: escalate this week",
+    "play_actions": [
+     "Find where the customer is likely to cut, such as unused seats, idle capacity or a team that stopped using the product",
+     "Bring a right-sized proposal before they ask, paired with growth in a team or use case that is working",
+     "Offer price protection or a longer term in exchange for holding the commitment"
+    ],
+    "play_motion": "Monitor",
+    "play_cadence": "CSM checks the signal monthly and logs what changed",
+    "play_talk_track": "Ahead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?",
+    "play_exit_criteria": "Renewal ARR agreed at or near today's level, or a planned right-size offset by growth elsewhere",
+    "supporting_plays": [
+     "First renewal readiness"
+    ]
+   }
+  },
+  {
+   "id": "brief-consumption-A-00021",
+   "profile": "consumption",
+   "row": {
+    "account_id": "A-00021",
+    "account_name": "Granite Wealth",
+    "segment": "Mid-Market",
+    "arr": 298000.0,
+    "days_to_renewal": -4.0,
+    "health_score": 55.7,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.101,
+    "contraction_probability": 0.2941,
+    "expected_arr_loss": 51765.0,
+    "risk_tier": "low",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "run_rate_vs_commit_pct",
+      "group": "consumption",
+      "label": "Run-rate vs commit",
+      "value": "71%",
+      "effect": 0.686
+     },
+     {
+      "feature": "reserved_capacity_utilization_pct",
+      "group": "capacity",
+      "label": "Reserved capacity used",
+      "value": "47%",
+      "effect": 0.381
+     },
+     {
+      "feature": "commit_pacing_pct",
+      "group": "consumption",
+      "label": "Commit pacing",
+      "value": "75%",
+      "effect": 0.295
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "segment_code",
+      "group": "commercial",
+      "label": "Segment",
+      "value": "Mid-Market",
+      "effect": -0.296
+     },
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "16 days",
+      "effect": -0.162
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "reserved_capacity_utilization_pct",
+      "group": "capacity",
+      "label": "Reserved capacity used",
+      "points": 8.6
+     },
+     {
+      "feature": "commit_pacing_pct",
+      "group": "consumption",
+      "label": "Commit pacing",
+      "points": 8.3
+     },
+     {
+      "feature": "run_rate_vs_commit_pct",
+      "group": "consumption",
+      "label": "Run-rate vs commit",
+      "points": 6.8
+     }
+    ],
+    "alerts": [
+     {
+      "id": "detractor",
+      "severity": "medium",
+      "message": "Latest NPS response is a detractor (0-6)",
+      "signals": [
+       "nps"
+      ]
+     },
+     {
+      "id": "idle_capacity",
+      "severity": "medium",
+      "message": "Under 50% of reserved capacity in use",
+      "signals": [
+       "reserved_capacity_utilization_pct"
+      ]
+     }
+    ],
+    "save_play": "Detractor recovery",
+    "play_owner": "CSM",
+    "play_timing": "Overdue: escalate this week",
+    "play_actions": [
+     "Call the person who gave the low score within a week and find the root cause",
+     "Agree one visible fix with a date, and deliver it before the renewal conversation",
+     "Ask them to rate us again once the fix is in"
+    ],
+    "play_motion": "Standard",
+    "play_cadence": "Normal renewal cadence",
+    "play_talk_track": "Thank you for the honest feedback in the survey. I'd like to understand what's behind it and what would make the biggest difference for you before your renewal.",
+    "play_exit_criteria": "The fix is delivered and a follow-up score or conversation shows sentiment moved",
+    "supporting_plays": [
+     "Capacity optimization"
+    ]
+   }
+  },
+  {
+   "id": "brief-hardware-A-00273",
+   "profile": "hardware",
+   "row": {
+    "account_id": "A-00273",
+    "account_name": "Crescent Schools",
+    "segment": "Enterprise",
+    "arr": 124100.0,
+    "days_to_renewal": -3.0,
+    "health_score": 43.9,
+    "health_band": "red",
+    "confidence": "high",
+    "churn_probability": 0.7381,
+    "contraction_probability": 0.6085,
+    "expected_arr_loss": 96912.0,
+    "risk_tier": "critical",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "contract_coverage_pct",
+      "group": "installed_base",
+      "label": "Contract coverage of installed base",
+      "value": "23%",
+      "effect": 2.964
+     },
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "207 days",
+      "effect": 1.428
+     },
+     {
+      "feature": "eosl_exposure_pct",
+      "group": "installed_base",
+      "label": "Units past end of service life",
+      "value": "30%",
+      "effect": 0.622
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$124,100 ARR",
+      "effect": -0.608
+     },
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "value": "yes",
+      "effect": -0.256
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "contract_coverage_pct",
+      "group": "installed_base",
+      "label": "Contract coverage of installed base",
+      "points": 14.0
+     },
+     {
+      "feature": "rma_rate_pct",
+      "group": "product_health",
+      "label": "RMA / failure rate",
+      "points": 11.2
+     },
+     {
+      "feature": "supported_firmware_pct",
+      "group": "product_health",
+      "label": "On supported firmware",
+      "points": 7.5
+     }
+    ],
+    "alerts": [
+     {
+      "id": "discount_cliff",
+      "severity": "medium",
+      "message": "Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback",
+      "signals": [
+       "discount_pct"
+      ]
+     },
+     {
+      "id": "dark_account",
+      "severity": "medium",
+      "message": "No meeting with the customer in 90+ days",
+      "signals": [
+       "days_since_last_meeting"
+      ]
+     },
+     {
+      "id": "first_renewal",
+      "severity": "low",
+      "message": "First renewal (under 14 months as a customer)",
+      "signals": [
+       "tenure_months"
+      ]
+     },
+     {
+      "id": "coverage_erosion",
+      "severity": "high",
+      "message": "Under 60% of the installed base is under contract",
+      "signals": [
+       "contract_coverage_pct"
+      ]
+     },
+     {
+      "id": "eosl_cliff",
+      "severity": "high",
+      "message": "30% or more of units are past end of service life; refresh or lose the contract",
+      "signals": [
+       "eosl_exposure_pct"
+      ]
+     },
+     {
+      "id": "reliability",
+      "severity": "medium",
+      "message": "RMA / failure rate at or above 4%",
+      "signals": [
+       "rma_rate_pct"
+      ]
+     }
+    ],
+    "save_play": "Contract coverage recovery",
+    "play_owner": "Service sales + CSM",
+    "play_timing": "Overdue: escalate this week",
+    "play_actions": [
+     "Reconcile the install base against contracts and list uncovered units",
+     "Quote coverage for the gap with a co-terming offer",
+     "Show the cost of break-fix and third-party maintenance versus coverage"
+    ],
+    "play_motion": "Save",
+    "play_cadence": "Review the save plan weekly with the CS leader until the renewal is signed",
+    "play_talk_track": "We found some units that aren't under a support contract. I'd like to show you what that exposure looks like and an easy way to bring them under one renewal date.",
+    "play_exit_criteria": "Uncovered units are quoted and coverage is back above 90%",
+    "supporting_plays": [
+     "Lifecycle refresh",
+     "Plan the discount step-down"
+    ]
+   }
+  },
+  {
+   "id": "brief-hardware-A-90002",
+   "profile": "hardware",
+   "row": {
+    "account_id": "A-90002",
+    "account_name": "Brightwater Clinics",
+    "segment": "Mid-Market",
+    "arr": 243000.0,
+    "days_to_renewal": 40.0,
+    "health_score": 36.4,
+    "health_band": "red",
+    "confidence": "high",
+    "churn_probability": 0.4149,
+    "contraction_probability": 0.5735,
+    "expected_arr_loss": 122727.0,
+    "risk_tier": "high",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "competitor_eval",
+      "group": "relationship",
+      "label": "Competitor or third-party maintainer evaluation",
+      "value": "yes",
+      "effect": 1.593
+     },
+     {
+      "feature": "contract_coverage_pct",
+      "group": "installed_base",
+      "label": "Contract coverage of installed base",
+      "value": "55%",
+      "effect": 1.014
+     },
+     {
+      "feature": "csat",
+      "group": "service",
+      "label": "Service CSAT",
+      "value": "68%",
+      "effect": 0.911
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$243,000 ARR",
+      "effect": -1.061
+     },
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "40 days",
+      "effect": -0.67
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "contract_coverage_pct",
+      "group": "installed_base",
+      "label": "Contract coverage of installed base",
+      "points": 10.3
+     },
+     {
+      "feature": "rma_rate_pct",
+      "group": "product_health",
+      "label": "RMA / failure rate",
+      "points": 9.2
+     },
+     {
+      "feature": "eosl_exposure_pct",
+      "group": "installed_base",
+      "label": "Units past end of service life",
+      "points": 6.7
+     }
+    ],
+    "alerts": [
+     {
+      "id": "competitor_eval",
+      "severity": "high",
+      "message": "Customer is evaluating a competitor",
+      "signals": [
+       "competitor_eval"
+      ]
+     },
+     {
+      "id": "critical_support",
+      "severity": "high",
+      "message": "Three or more P1 tickets or escalations in the last 90 days",
+      "signals": [
+       "p1_tickets_90d"
+      ]
+     },
+     {
+      "id": "detractor",
+      "severity": "medium",
+      "message": "Latest NPS response is a detractor (0-6)",
+      "signals": [
+       "nps"
+      ]
+     },
+     {
+      "id": "coverage_erosion",
+      "severity": "high",
+      "message": "Under 60% of the installed base is under contract",
+      "signals": [
+       "contract_coverage_pct"
+      ]
+     },
+     {
+      "id": "reliability",
+      "severity": "medium",
+      "message": "RMA / failure rate at or above 4%",
+      "signals": [
+       "rma_rate_pct"
+      ]
+     },
+     {
+      "id": "blind_fleet",
+      "severity": "low",
+      "message": "Under 40% of units send telemetry, so health is mostly unseen",
+      "signals": [
+       "connected_units_pct"
+      ]
+     }
+    ],
+    "save_play": "Competitive defense",
+    "play_owner": "Account Executive + CS leader",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Find out what triggered the evaluation and who is running it",
+     "Bring a quantified value review and a roadmap briefing to the economic buyer",
+     "Prepare a retention offer with a clear walk-away point before negotiation"
+    ],
+    "play_motion": "Recover",
+    "play_cadence": "Review progress every two weeks with the CS leader",
+    "play_talk_track": "I understand you are looking at other options, and that's fair. Could you share what prompted it? I'd like to make sure you are comparing against everything you get from us today, including what's coming next.",
+    "play_exit_criteria": "The evaluation is closed in our favor, or its gaps have a dated plan the buyer accepts",
+    "supporting_plays": [
+     "Technical escalation",
+     "Contract coverage recovery"
+    ]
+   }
+  },
+  {
+   "id": "brief-hardware-A-00210",
+   "profile": "hardware",
+   "row": {
+    "account_id": "A-00210",
+    "account_name": "Cobalt Engineering",
+    "segment": "Enterprise",
+    "arr": 425600.0,
+    "days_to_renewal": 17.0,
+    "health_score": 77.9,
+    "health_band": "green",
+    "confidence": "high",
+    "churn_probability": 0.0037,
+    "contraction_probability": 0.2299,
+    "expected_arr_loss": 27764.0,
+    "risk_tier": "watch",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "price_increase_pct",
+      "group": "commercial",
+      "label": "Renewal uplift",
+      "value": "15%",
+      "effect": 0.359
+     },
+     {
+      "feature": "multi_year",
+      "group": "commercial",
+      "label": "Multi-year contract",
+      "value": "no",
+      "effect": 0.287
+     },
+     {
+      "feature": "discount_pct",
+      "group": "commercial",
+      "label": "Discount at signing",
+      "value": "12%",
+      "effect": 0.05
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$425,600 ARR",
+      "effect": -0.597
+     },
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "19 days",
+      "effect": -0.569
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "eosl_exposure_pct",
+      "group": "installed_base",
+      "label": "Units past end of service life",
+      "points": 4.4
+     },
+     {
+      "feature": "contract_coverage_pct",
+      "group": "installed_base",
+      "label": "Contract coverage of installed base",
+      "points": 4.3
+     },
+     {
+      "feature": "avg_asset_age_years",
+      "group": "installed_base",
+      "label": "Average asset age",
+      "points": 3.5
+     }
+    ],
+    "alerts": [],
+    "save_play": "Protect the renewal size",
+    "play_owner": "CSM + Account Executive",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Find where the customer is likely to cut, such as unused seats, idle capacity or a team that stopped using the product",
+     "Bring a right-sized proposal before they ask, paired with growth in a team or use case that is working",
+     "Offer price protection or a longer term in exchange for holding the commitment"
+    ],
+    "play_motion": "Monitor",
+    "play_cadence": "CSM checks the signal monthly and logs what changed",
+    "play_talk_track": "Ahead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?",
+    "play_exit_criteria": "Renewal ARR agreed at or near today's level, or a planned right-size offset by growth elsewhere",
+    "supporting_plays": []
+   }
+  },
+  {
+   "id": "brief-hardware-A-00123",
+   "profile": "hardware",
+   "row": {
+    "account_id": "A-00123",
+    "account_name": "Granite Travel",
+    "segment": "Mid-Market",
+    "arr": 87500.0,
+    "days_to_renewal": 21.0,
+    "health_score": 64.1,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.0792,
+    "contraction_probability": 0.2415,
+    "expected_arr_loss": 12157.0,
+    "risk_tier": "low",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "207 days",
+      "effect": 1.378
+     },
+     {
+      "feature": "connected_units_pct",
+      "group": "product_health",
+      "label": "Telemetry-connected units",
+      "value": "25%",
+      "effect": 0.597
+     },
+     {
+      "feature": "multi_year",
+      "group": "commercial",
+      "label": "Multi-year contract",
+      "value": "no",
+      "effect": 0.394
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "contract_coverage_pct",
+      "group": "installed_base",
+      "label": "Contract coverage of installed base",
+      "value": "79%",
+      "effect": -0.509
+     },
+     {
+      "feature": "discount_pct",
+      "group": "commercial",
+      "label": "Discount at signing",
+      "value": "0%",
+      "effect": -0.448
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "connected_units_pct",
+      "group": "product_health",
+      "label": "Telemetry-connected units",
+      "points": 5.7
+     },
+     {
+      "feature": "eosl_exposure_pct",
+      "group": "installed_base",
+      "label": "Units past end of service life",
+      "points": 5.4
+     },
+     {
+      "feature": "p1_tickets_90d",
+      "group": "service",
+      "label": "P1 cases (90d)",
+      "points": 4.5
+     }
+    ],
+    "alerts": [
+     {
+      "id": "dark_account",
+      "severity": "medium",
+      "message": "No meeting with the customer in 90+ days",
+      "signals": [
+       "days_since_last_meeting"
+      ]
+     },
+     {
+      "id": "blind_fleet",
+      "severity": "low",
+      "message": "Under 40% of units send telemetry, so health is mostly unseen",
+      "signals": [
+       "connected_units_pct"
+      ]
+     }
+    ],
+    "save_play": "Re-engage a quiet account",
+    "play_owner": "CSM",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Reach out to your contact and one other stakeholder with a specific reason to meet",
+     "Offer something useful, such as a usage review, a roadmap preview or a benchmark against peers",
+     "Agree a standing check-in cadence through the renewal"
+    ],
+    "play_motion": "Standard",
+    "play_cadence": "Normal renewal cadence",
+    "play_talk_track": "It's been a while since we connected, and I'd like to catch up before your renewal. I can bring a short review of how your team is using the product and a few ideas on getting more from it.",
+    "play_exit_criteria": "A meeting is held and a recurring cadence is on the calendar",
+    "supporting_plays": [
+     "Turn on telemetry"
+    ]
+   }
+  },
+  {
+   "id": "brief-services-A-00076",
+   "profile": "services",
+   "row": {
+    "account_id": "A-00076",
+    "account_name": "Keystone Hospitality",
+    "segment": "Enterprise",
+    "arr": 2832000.0,
+    "days_to_renewal": 51.0,
+    "health_score": 53.4,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.5676,
+    "contraction_probability": 0.4795,
+    "expected_arr_loss": 1762034.0,
+    "risk_tier": "critical",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "hours_pacing_pct",
+      "group": "delivery",
+      "label": "Hours pacing vs contract",
+      "value": "46%",
+      "effect": 2.036
+     },
+     {
+      "feature": "milestones_on_time_pct",
+      "group": "delivery",
+      "label": "Milestones on time",
+      "value": "60%",
+      "effect": 0.591
+     },
+     {
+      "feature": "sla_attainment_pct",
+      "group": "delivery",
+      "label": "SLA attainment",
+      "value": "95.1%",
+      "effect": 0.47
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$2,832,000 ARR",
+      "effect": -0.537
+     },
+     {
+      "feature": "segment_code",
+      "group": "commercial",
+      "label": "Segment",
+      "value": "Enterprise",
+      "effect": -0.094
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "hours_pacing_pct",
+      "group": "delivery",
+      "label": "Hours pacing vs contract",
+      "points": 9.0
+     },
+     {
+      "feature": "csm_sentiment",
+      "group": "experience",
+      "label": "CSM sentiment",
+      "points": 8.9
+     },
+     {
+      "feature": "milestones_on_time_pct",
+      "group": "delivery",
+      "label": "Milestones on time",
+      "points": 8.0
+     }
+    ],
+    "alerts": [
+     {
+      "id": "discount_cliff",
+      "severity": "medium",
+      "message": "Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback",
+      "signals": [
+       "discount_pct"
+      ]
+     },
+     {
+      "id": "dark_account",
+      "severity": "medium",
+      "message": "No meeting with the customer in 90+ days",
+      "signals": [
+       "days_since_last_meeting"
+      ]
+     },
+     {
+      "id": "no_exec_sponsor_enterprise",
+      "severity": "medium",
+      "message": "Enterprise account with no executive sponsor",
+      "signals": [
+       "segment",
+       "exec_sponsor"
+      ]
+     },
+     {
+      "id": "underused_retainer",
+      "severity": "medium",
+      "message": "Under 60% of contracted hours used for the time elapsed; expect a smaller renewal",
+      "signals": [
+       "hours_pacing_pct"
+      ]
+     },
+     {
+      "id": "delivery_slipping",
+      "severity": "medium",
+      "message": "Fewer than 70% of milestones delivered on time",
+      "signals": [
+       "milestones_on_time_pct"
+      ]
+     }
+    ],
+    "save_play": "Plan the discount step-down",
+    "play_owner": "Account Executive + RevOps",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Decide the renewal price before the conversation, whether to hold, step down part of the discount, or go to list",
+     "Tie any price move to value delivered and to added scope or term",
+     "Give the customer notice early so the change is budgeted, not a surprise at signature"
+    ],
+    "play_motion": "Save",
+    "play_cadence": "Review the save plan weekly with the CS leader until the renewal is signed",
+    "play_talk_track": "I want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?",
+    "play_exit_criteria": "A renewal price is agreed internally and the customer has heard it at least 60 days before signature",
+    "supporting_plays": [
+     "Re-engage a quiet account",
+     "Secure an executive sponsor"
+    ]
+   }
+  },
+  {
+   "id": "brief-services-A-00273",
+   "profile": "services",
+   "row": {
+    "account_id": "A-00273",
+    "account_name": "Crescent Schools",
+    "segment": "Enterprise",
+    "arr": 3661400.0,
+    "days_to_renewal": -18.0,
+    "health_score": 65.8,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.2312,
+    "contraction_probability": 0.4366,
+    "expected_arr_loss": 1170080.0,
+    "risk_tier": "high",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "hours_pacing_pct",
+      "group": "delivery",
+      "label": "Hours pacing vs contract",
+      "value": "42%",
+      "effect": 2.301
+     },
+     {
+      "feature": "sla_attainment_pct",
+      "group": "delivery",
+      "label": "SLA attainment",
+      "value": "94.0%",
+      "effect": 0.646
+     },
+     {
+      "feature": "milestones_on_time_pct",
+      "group": "delivery",
+      "label": "Milestones on time",
+      "value": "71%",
+      "effect": 0.177
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$3,661,400 ARR",
+      "effect": -0.593
+     },
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "value": "yes",
+      "effect": -0.152
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "hours_pacing_pct",
+      "group": "delivery",
+      "label": "Hours pacing vs contract",
+      "points": 9.7
+     },
+     {
+      "feature": "csm_sentiment",
+      "group": "experience",
+      "label": "CSM sentiment",
+      "points": 6.7
+     },
+     {
+      "feature": "sla_attainment_pct",
+      "group": "delivery",
+      "label": "SLA attainment",
+      "points": 6.0
+     }
+    ],
+    "alerts": [
+     {
+      "id": "discount_cliff",
+      "severity": "medium",
+      "message": "Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback",
+      "signals": [
+       "discount_pct"
+      ]
+     },
+     {
+      "id": "dark_account",
+      "severity": "medium",
+      "message": "No meeting with the customer in 90+ days",
+      "signals": [
+       "days_since_last_meeting"
+      ]
+     },
+     {
+      "id": "first_renewal",
+      "severity": "low",
+      "message": "First renewal (under 14 months as a customer)",
+      "signals": [
+       "tenure_months"
+      ]
+     },
+     {
+      "id": "underused_retainer",
+      "severity": "medium",
+      "message": "Under 60% of contracted hours used for the time elapsed; expect a smaller renewal",
+      "signals": [
+       "hours_pacing_pct"
+      ]
+     }
+    ],
+    "save_play": "Plan the discount step-down",
+    "play_owner": "Account Executive + RevOps",
+    "play_timing": "Overdue: escalate this week",
+    "play_actions": [
+     "Decide the renewal price before the conversation, whether to hold, step down part of the discount, or go to list",
+     "Tie any price move to value delivered and to added scope or term",
+     "Give the customer notice early so the change is budgeted, not a surprise at signature"
+    ],
+    "play_motion": "Recover",
+    "play_cadence": "Review progress every two weeks with the CS leader",
+    "play_talk_track": "I want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?",
+    "play_exit_criteria": "A renewal price is agreed internally and the customer has heard it at least 60 days before signature",
+    "supporting_plays": [
+     "Re-engage a quiet account",
+     "Retainer utilization plan"
+    ]
+   }
+  },
+  {
+   "id": "brief-services-A-00250",
+   "profile": "services",
+   "row": {
+    "account_id": "A-00250",
+    "account_name": "Ironleaf Analytics",
+    "segment": "Enterprise",
+    "arr": 7223900.0,
+    "days_to_renewal": 355.0,
+    "health_score": 55.6,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.4368,
+    "contraction_probability": 0.2978,
+    "expected_arr_loss": 3474389.0,
+    "risk_tier": "watch",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "hours_pacing_pct",
+      "group": "delivery",
+      "label": "Hours pacing vs contract",
+      "value": "63%",
+      "effect": 1.476
+     },
+     {
+      "feature": "milestones_on_time_pct",
+      "group": "delivery",
+      "label": "Milestones on time",
+      "value": "54%",
+      "effect": 0.719
+     },
+     {
+      "feature": "sla_attainment_pct",
+      "group": "delivery",
+      "label": "SLA attainment",
+      "value": "94.6%",
+      "effect": 0.542
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$7,223,900 ARR",
+      "effect": -0.589
+     },
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "value": "yes",
+      "effect": -0.256
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "milestones_on_time_pct",
+      "group": "delivery",
+      "label": "Milestones on time",
+      "points": 9.2
+     },
+     {
+      "feature": "csm_sentiment",
+      "group": "experience",
+      "label": "CSM sentiment",
+      "points": 6.7
+     },
+     {
+      "feature": "hours_pacing_pct",
+      "group": "delivery",
+      "label": "Hours pacing vs contract",
+      "points": 6.0
+     }
+    ],
+    "alerts": [
+     {
+      "id": "delivery_slipping",
+      "severity": "medium",
+      "message": "Fewer than 70% of milestones delivered on time",
+      "signals": [
+       "milestones_on_time_pct"
+      ]
+     },
+     {
+      "id": "delivery_lead_change",
+      "severity": "medium",
+      "message": "Delivery lead changed in the last 90 days",
+      "signals": [
+       "delivery_lead_change_90d"
+      ]
+     }
+    ],
+    "save_play": "Milestone recovery",
+    "play_owner": "Engagement manager",
+    "play_timing": "Early: monitor and fix root causes",
+    "play_actions": [
+     "Re-baseline the late milestones with the client sponsor",
+     "Fix the staffing or dependency behind the slips",
+     "Report progress weekly until milestones are back on plan"
+    ],
+    "play_motion": "Monitor",
+    "play_cadence": "CSM checks the signal monthly and logs what changed",
+    "play_talk_track": "A few milestones have slipped, and I want to reset expectations honestly. Here's the revised plan and what we're doing to keep it.",
+    "play_exit_criteria": "Two consecutive milestones delivered on the revised dates",
+    "supporting_plays": [
+     "Delivery continuity"
+    ]
+   }
+  },
+  {
+   "id": "brief-services-A-00117",
+   "profile": "services",
+   "row": {
+    "account_id": "A-00117",
+    "account_name": "Boulder Retail",
+    "segment": "Enterprise",
+    "arr": 1269100.0,
+    "days_to_renewal": 85.0,
+    "health_score": 77.6,
+    "health_band": "green",
+    "confidence": "high",
+    "churn_probability": 0.0335,
+    "contraction_probability": 0.1646,
+    "expected_arr_loss": 95670.0,
+    "risk_tier": "low",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "csat",
+      "group": "experience",
+      "label": "CSAT",
+      "value": "78%",
+      "effect": 0.542
+     },
+     {
+      "feature": "days_past_due",
+      "group": "commercial",
+      "label": "Days past due",
+      "value": "22 days",
+      "effect": 0.502
+     },
+     {
+      "feature": "tenure_months",
+      "group": "commercial",
+      "label": "Tenure",
+      "value": "11 months",
+      "effect": 0.156
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "hours_pacing_pct",
+      "group": "delivery",
+      "label": "Hours pacing vs contract",
+      "value": "105%",
+      "effect": -0.657
+     },
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$1,269,100 ARR",
+      "effect": -0.301
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "csm_sentiment",
+      "group": "experience",
+      "label": "CSM sentiment",
+      "points": 6.7
+     },
+     {
+      "feature": "csat",
+      "group": "experience",
+      "label": "CSAT",
+      "points": 4.8
+     },
+     {
+      "feature": "milestones_on_time_pct",
+      "group": "delivery",
+      "label": "Milestones on time",
+      "points": 3.7
+     }
+    ],
+    "alerts": [
+     {
+      "id": "first_renewal",
+      "severity": "low",
+      "message": "First renewal (under 14 months as a customer)",
+      "signals": [
+       "tenure_months"
+      ]
+     }
+    ],
+    "save_play": "Healthy renewal",
+    "play_owner": "CSM",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Confirm renewal intent and who signs, at least 90 days out",
+     "Send a short value summary in the customer's own metrics before the quote",
+     "Ask about new teams or use cases while sentiment is good"
+    ],
+    "play_motion": "Standard",
+    "play_cadence": "Normal renewal cadence",
+    "play_talk_track": "Your renewal is coming up and things look like they are working well. I'd love 20 minutes to recap what your team got out of this year and hear what you want to do next.",
+    "play_exit_criteria": "Renewal intent and signer confirmed, value summary sent, any expansion lead passed to the Account Executive",
+    "supporting_plays": [
+     "First renewal readiness"
+    ]
+   }
+  },
+  {
+   "id": "brief-ai_usage-A-00250",
+   "profile": "ai_usage",
+   "row": {
+    "account_id": "A-00250",
+    "account_name": "Ironleaf Analytics",
+    "segment": "Enterprise",
+    "arr": 2913300.0,
+    "days_to_renewal": 28.0,
+    "health_score": 44.9,
+    "health_band": "red",
+    "confidence": "high",
+    "churn_probability": 0.6758,
+    "contraction_probability": 0.5444,
+    "expected_arr_loss": 2113918.0,
+    "risk_tier": "critical",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "projected_commit_use_pct",
+      "group": "burn",
+      "label": "Projected commit use at term end",
+      "value": "15%",
+      "effect": 1.367
+     },
+     {
+      "feature": "production_usage_pct",
+      "group": "production",
+      "label": "Production share of usage",
+      "value": "15%",
+      "effect": 1.345
+     },
+     {
+      "feature": "commit_pacing_pct",
+      "group": "burn",
+      "label": "Credit burn pacing",
+      "value": "15%",
+      "effect": 0.67
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "multi_year",
+      "group": "commercial",
+      "label": "Multi-year commit",
+      "value": "yes",
+      "effect": -1.471
+     },
+     {
+      "feature": "log_arr",
+      "group": "commercial",
+      "label": "Contract size",
+      "value": "$2,913,300 ARR",
+      "effect": -0.414
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "projected_commit_use_pct",
+      "group": "burn",
+      "label": "Projected commit use at term end",
+      "points": 12.0
+     },
+     {
+      "feature": "consumption_trend_pct",
+      "group": "burn",
+      "label": "Usage trend (90d)",
+      "points": 8.6
+     },
+     {
+      "feature": "production_usage_pct",
+      "group": "production",
+      "label": "Production share of usage",
+      "points": 8.2
+     }
+    ],
+    "alerts": [
+     {
+      "id": "discount_cliff",
+      "severity": "medium",
+      "message": "Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback",
+      "signals": [
+       "discount_pct"
+      ]
+     },
+     {
+      "id": "stalled_pilot",
+      "severity": "high",
+      "message": "Pilot with under 40% of usage in production; it ends without a business case unless it moves",
+      "signals": [
+       "is_pilot",
+       "production_usage_pct"
+      ]
+     },
+     {
+      "id": "under_burn",
+      "severity": "high",
+      "message": "On today's run rate the credit commit lands under 70%; expect a smaller re-commit at true-up",
+      "signals": [
+       "projected_commit_use_pct"
+      ]
+     },
+     {
+      "id": "model_retirement",
+      "severity": "medium",
+      "message": "30%+ of usage runs on models retiring before the renewal; plan the migration now",
+      "signals": [
+       "deprecated_model_usage_pct"
+      ]
+     },
+     {
+      "id": "experimental_budget",
+      "severity": "medium",
+      "message": "Funded from an experimental or innovation budget; secure a core budget line before renewal",
+      "signals": [
+       "innovation_budget"
+      ]
+     },
+     {
+      "id": "usage_decline",
+      "severity": "high",
+      "message": "30-day usage down 25% or more versus 90 days ago",
+      "signals": [
+       "consumption_trend_pct"
+      ]
+     }
+    ],
+    "save_play": "Pilot-to-production push",
+    "play_owner": "CSM + Solutions Engineer",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Agree written success criteria and a production go-live date with the pilot sponsor",
+     "Ship one production workflow with an integration before the pilot end date",
+     "Line up the economic buyer and a core budget line for the conversion"
+    ],
+    "play_motion": "Save",
+    "play_cadence": "Review the save plan weekly with the CS leader until the renewal is signed",
+    "play_talk_track": "The pilot has shown what's possible, and I want to make sure it turns into results your team keeps. Can we agree on what success looks like and pick one workflow to put into production this month?",
+    "play_exit_criteria": "A production workflow is live and the economic buyer has agreed the conversion budget",
+    "supporting_plays": [
+     "Burn recovery before true-up",
+     "Usage recovery"
+    ]
+   }
+  },
+  {
+   "id": "brief-ai_usage-A-00052",
+   "profile": "ai_usage",
+   "row": {
+    "account_id": "A-00052",
+    "account_name": "Keystone Medical",
+    "segment": "Enterprise",
+    "arr": 1069700.0,
+    "days_to_renewal": -18.0,
+    "health_score": 70.3,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.126,
+    "contraction_probability": 0.3316,
+    "expected_arr_loss": 222274.0,
+    "risk_tier": "high",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "days_past_due",
+      "group": "commercial",
+      "label": "Days past due",
+      "value": "111 days",
+      "effect": 1.098
+     },
+     {
+      "feature": "production_usage_pct",
+      "group": "production",
+      "label": "Production share of usage",
+      "value": "55%",
+      "effect": 0.387
+     },
+     {
+      "feature": "seat_utilization",
+      "group": "production",
+      "label": "Seat utilization",
+      "value": "30% (287 of 970 seats active)",
+      "effect": 0.384
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "15 days",
+      "effect": -0.292
+     },
+     {
+      "feature": "segment_code",
+      "group": "commercial",
+      "label": "Segment",
+      "value": "Enterprise",
+      "effect": -0.273
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "consumption_trend_pct",
+      "group": "burn",
+      "label": "Usage trend (90d)",
+      "points": 6.7
+     },
+     {
+      "feature": "days_past_due",
+      "group": "commercial",
+      "label": "Days past due",
+      "points": 5.0
+     },
+     {
+      "feature": "projected_commit_use_pct",
+      "group": "burn",
+      "label": "Projected commit use at term end",
+      "points": 4.4
+     }
+    ],
+    "alerts": [
+     {
+      "id": "discount_cliff",
+      "severity": "medium",
+      "message": "Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback",
+      "signals": [
+       "discount_pct"
+      ]
+     },
+     {
+      "id": "payment_risk",
+      "severity": "high",
+      "message": "Invoice 60+ days past due",
+      "signals": [
+       "days_past_due"
+      ]
+     },
+     {
+      "id": "detractor",
+      "severity": "medium",
+      "message": "Latest NPS response is a detractor (0-6)",
+      "signals": [
+       "nps"
+      ]
+     },
+     {
+      "id": "first_renewal",
+      "severity": "low",
+      "message": "First renewal (under 14 months as a customer)",
+      "signals": [
+       "tenure_months"
+      ]
+     }
+    ],
+    "save_play": "Collections and commercial review",
+    "play_owner": "Finance + Account Executive",
+    "play_timing": "Overdue: escalate this week",
+    "play_actions": [
+     "Confirm the invoice reached the right AP contact and is not disputed",
+     "Agree a payment plan if cash is the issue and flag the account to leadership",
+     "Hold renewal pricing changes until the balance is current"
+    ],
+    "play_motion": "Recover",
+    "play_cadence": "Review progress every two weeks with the CS leader",
+    "play_talk_track": "I noticed an open invoice and wanted to check it reached the right person on your side. Is anything holding it up that we can help sort out?",
+    "play_exit_criteria": "The balance is current, or a signed payment plan is in place",
+    "supporting_plays": [
+     "Plan the discount step-down",
+     "Detractor recovery"
+    ]
+   }
+  },
+  {
+   "id": "brief-ai_usage-A-00054",
+   "profile": "ai_usage",
+   "row": {
+    "account_id": "A-00054",
+    "account_name": "Westbrook Wealth",
+    "segment": "Enterprise",
+    "arr": 861600.0,
+    "days_to_renewal": 7.0,
+    "health_score": 70.9,
+    "health_band": "yellow",
+    "confidence": "high",
+    "churn_probability": 0.0701,
+    "contraction_probability": 0.1635,
+    "expected_arr_loss": 97367.0,
+    "risk_tier": "watch",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "throttle_events_90d",
+      "group": "burn",
+      "label": "Rate-limit or spend-cap hits (90d)",
+      "value": "8",
+      "effect": 0.597
+     },
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "69 days",
+      "effect": 0.387
+     },
+     {
+      "feature": "multi_year",
+      "group": "commercial",
+      "label": "Multi-year commit",
+      "value": "no",
+      "effect": 0.353
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "consumption_trend_pct",
+      "group": "burn",
+      "label": "Usage trend (90d)",
+      "value": "+11% vs 90 days ago",
+      "effect": -0.391
+     },
+     {
+      "feature": "projected_commit_use_pct",
+      "group": "burn",
+      "label": "Projected commit use at term end",
+      "value": "133%",
+      "effect": -0.275
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "throttle_events_90d",
+      "group": "burn",
+      "label": "Rate-limit or spend-cap hits (90d)",
+      "points": 5.3
+     },
+     {
+      "feature": "exec_sponsor",
+      "group": "relationship",
+      "label": "Executive sponsor",
+      "points": 3.8
+     },
+     {
+      "feature": "active_integrations",
+      "group": "production",
+      "label": "Active integrations",
+      "points": 3.6
+     }
+    ],
+    "alerts": [
+     {
+      "id": "critical_support",
+      "severity": "high",
+      "message": "Three or more P1 tickets or escalations in the last 90 days",
+      "signals": [
+       "p1_tickets_90d"
+      ]
+     },
+     {
+      "id": "no_exec_sponsor_enterprise",
+      "severity": "medium",
+      "message": "Enterprise account with no executive sponsor",
+      "signals": [
+       "segment",
+       "exec_sponsor"
+      ]
+     },
+     {
+      "id": "first_renewal",
+      "severity": "low",
+      "message": "First renewal (under 14 months as a customer)",
+      "signals": [
+       "tenure_months"
+      ]
+     },
+     {
+      "id": "bill_shock",
+      "severity": "high",
+      "message": "Burning well past the commit with repeated rate-limit or spend-cap hits; overage and throttling are churn triggers",
+      "signals": [
+       "projected_commit_use_pct",
+       "throttle_events_90d"
+      ]
+     }
+    ],
+    "save_play": "Technical escalation",
+    "play_owner": "Support manager + CSM",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "Open an executive escalation with a named engineering owner",
+     "Send the customer a dated remediation plan and run a weekly status call",
+     "Hold a post-incident review before the renewal conversation"
+    ],
+    "play_motion": "Monitor",
+    "play_cadence": "CSM checks the signal monthly and logs what changed",
+    "play_talk_track": "I know the recent issues have been painful, and I'm sorry. We've put a named engineering owner on it. I'd like to walk you through the plan and check in weekly until it's fixed.",
+    "play_exit_criteria": "No new urgent tickets for 30 days and the post-incident review is shared with the customer",
+    "supporting_plays": [
+     "Spend governance and re-commit",
+     "Secure an executive sponsor"
+    ]
+   }
+  },
+  {
+   "id": "brief-ai_usage-A-00116",
+   "profile": "ai_usage",
+   "row": {
+    "account_id": "A-00116",
+    "account_name": "Crescent Medical",
+    "segment": "Enterprise",
+    "arr": 579500.0,
+    "days_to_renewal": 21.0,
+    "health_score": 80.1,
+    "health_band": "green",
+    "confidence": "high",
+    "churn_probability": 0.0276,
+    "contraction_probability": 0.1003,
+    "expected_arr_loss": 31945.0,
+    "risk_tier": "low",
+    "watermelon": false,
+    "risk_drivers": [
+     {
+      "feature": "deprecated_model_usage_pct",
+      "group": "production",
+      "label": "Usage on models retiring before renewal",
+      "value": "47%",
+      "effect": 0.395
+     },
+     {
+      "feature": "production_usage_pct",
+      "group": "production",
+      "label": "Production share of usage",
+      "value": "62%",
+      "effect": 0.389
+     },
+     {
+      "feature": "multi_year",
+      "group": "commercial",
+      "label": "Multi-year commit",
+      "value": "no",
+      "effect": 0.354
+     }
+    ],
+    "protective_factors": [
+     {
+      "feature": "consumption_trend_pct",
+      "group": "burn",
+      "label": "Usage trend (90d)",
+      "value": "+7% vs 90 days ago",
+      "effect": -0.35
+     },
+     {
+      "feature": "days_since_last_meeting",
+      "group": "relationship",
+      "label": "Days since last meeting",
+      "value": "17 days",
+      "effect": -0.274
+     }
+    ],
+    "scorecard_gaps": [
+     {
+      "feature": "projected_commit_use_pct",
+      "group": "burn",
+      "label": "Projected commit use at term end",
+      "points": 5.4
+     },
+     {
+      "feature": "active_integrations",
+      "group": "production",
+      "label": "Active integrations",
+      "points": 3.6
+     },
+     {
+      "feature": "consumption_trend_pct",
+      "group": "burn",
+      "label": "Usage trend (90d)",
+      "points": 2.1
+     }
+    ],
+    "alerts": [
+     {
+      "id": "model_retirement",
+      "severity": "medium",
+      "message": "30%+ of usage runs on models retiring before the renewal; plan the migration now",
+      "signals": [
+       "deprecated_model_usage_pct"
+      ]
+     }
+    ],
+    "save_play": "Model migration plan",
+    "play_owner": "Solutions Engineer",
+    "play_timing": "Negotiation window: act this week",
+    "play_actions": [
+     "List the customer's workflows on retiring models and their shutdown dates",
+     "Run evals on the replacement model and share the results",
+     "Schedule the cutover well before both the shutdown and the renewal"
+    ],
+    "play_motion": "Standard",
+    "play_cadence": "Normal renewal cadence",
+    "play_talk_track": "Some of your workflows run on a model that's being retired. I'd like to show you how the replacement performs on your use cases and agree a cutover date well before the deadline.",
+    "play_exit_criteria": "Every workflow on a retiring model has moved or has a cutover date before the renewal",
+    "supporting_plays": []
+   }
+  }
+ ],
+ "reasons": {
+  "batch_size": 40,
+  "notes": [
+   {
+    "note_id": "saas-N-00050",
+    "account_id": "H-01173",
+    "date": "2026-04-10",
+    "source": "call",
+    "text": "Rollout stalled after the first team and never reached the other regions.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "saas-N-00056",
+    "account_id": "H-00383",
+    "date": "2025-10-17",
+    "source": "ticket",
+    "text": "They felt ignored after the account changed hands; this is their third CSM in a year.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "saas-N-00076",
+    "account_id": "H-00720",
+    "date": "2026-07-24",
+    "source": "cancellation",
+    "text": "Not renewing. They are not seeing enough value from the platform to keep paying for it.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "saas-N-00079",
+    "account_id": "H-00103",
+    "date": "2025-10-01",
+    "source": "call",
+    "text": "They needed a Salesforce integration we don't support, and the roadmap slipped again.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "saas-N-00130",
+    "account_id": "H-00993",
+    "date": "2026-06-30",
+    "source": "call",
+    "text": "They decided their own developers could cover what they used us for.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "saas-N-00147",
+    "account_id": "H-00714",
+    "date": "2026-04-25",
+    "source": "call",
+    "text": "Our champion left the company in the summer and the new Director of IT wasn't invested.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "saas-N-00151",
+    "account_id": "H-01453",
+    "date": "2025-12-08",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Promised a call back from engineering twice; it never came.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "saas-N-00153",
+    "account_id": "H-01104",
+    "date": "2026-04-24",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They were acquired and the parent company is standardizing on its own stack.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "saas-N-00192",
+    "account_id": "H-00807",
+    "date": "2026-05-11",
+    "source": "ticket",
+    "text": "Invoice still unpaid after 90 days and the contract lapsed during collections.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "saas-N-00193",
+    "account_id": "H-01549",
+    "date": "2026-05-07",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Our champion left the company in the summer and the new Director of IT wasn't invested.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "saas-N-00201",
+    "account_id": "H-01395",
+    "date": "2026-06-29",
+    "source": "survey",
+    "text": "Consolidating onto another vendor's platform as part of a tools review; Quillstack won.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "saas-N-00203",
+    "account_id": "H-00593",
+    "date": "2026-03-21",
+    "source": "call",
+    "text": "The pilot never converted to production and the project lost its funding.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "saas-N-00209",
+    "account_id": "H-00220",
+    "date": "2026-03-01",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. The whole product line we supported is being wound up by their board.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "saas-N-00247",
+    "account_id": "H-00758",
+    "date": "2026-07-01",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Leadership said there was no clear ROI from the app.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "saas-N-00262",
+    "account_id": "H-01192",
+    "date": "2026-04-05",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They said the price increase at renewal was too expensive to approve.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "saas-N-00322",
+    "account_id": "A-00268",
+    "date": "2026-10-18",
+    "source": "call",
+    "text": "Their exec asked what they got for the money last year and the team came up empty.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "saas-N-00330",
+    "account_id": "A-90002",
+    "date": "2026-11-16",
+    "source": "survey",
+    "text": "Bugs every week. Support is friendly but nothing gets fixed.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "saas-N-00331",
+    "account_id": "A-00210",
+    "date": "2026-11-17",
+    "source": "call",
+    "text": "The app lacks the reporting they need for their board pack.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "saas-N-00360",
+    "account_id": "A-00169",
+    "date": "2026-10-28",
+    "source": "call",
+    "text": "The renewal number went up and their CFO wouldn't sign without a fight.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "saas-N-00397",
+    "account_id": "A-00281",
+    "date": "2026-10-14",
+    "source": "ticket",
+    "text": "Invoice still unpaid after 90 days and the contract lapsed during collections.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "saas-N-00484",
+    "account_id": "A-00199",
+    "date": "2026-08-11",
+    "source": "ticket",
+    "text": "They asked for the release notes for the last update.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "saas-N-00494",
+    "account_id": "A-00295",
+    "date": "2026-09-08",
+    "source": "call",
+    "text": "Quick check-in, things are going fine. Next call in a month.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "saas-N-00523",
+    "account_id": "A-00098",
+    "date": "2026-11-05",
+    "source": "ticket",
+    "text": "Their team found the same totals coming out different on two screens and stopped trusting the numbers.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "saas-N-00554",
+    "account_id": "A-00009",
+    "date": "2026-08-27",
+    "source": "ticket",
+    "text": "The renewal fell through a gap between their purchasing system and ours.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "consumption-N-00033",
+    "account_id": "H-00122",
+    "date": "2025-09-15",
+    "source": "email",
+    "text": "Procurement pushed for a cheaper option as part of a cost reduction program.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "consumption-N-00037",
+    "account_id": "H-00453",
+    "date": "2026-10-22",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Main reason given was the price at renewal. Their exec asked what they got for the money last year and the team came up empty.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "consumption-N-00060",
+    "account_id": "H-01639",
+    "date": "2026-06-05",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Main reason given was the price at renewal. Support took weeks to respond on their critical ticket and nobody followed up.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "consumption-N-00100",
+    "account_id": "H-01538",
+    "date": "2026-08-26",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They told us it came down to cost. Poor support experience; we missed the SLA on four tickets in a row.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "consumption-N-00109",
+    "account_id": "H-01523",
+    "date": "2026-01-16",
+    "source": "ticket",
+    "text": "Asked for a copy of the latest invoice for their records.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "consumption-N-00114",
+    "account_id": "H-00492",
+    "date": "2026-08-01",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. The pilot never converted to production and the project lost its funding.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "consumption-N-00136",
+    "account_id": "H-00721",
+    "date": "2026-05-20",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They said it was a budget decision. They were oversold during the sales cycle; the platform doesn't do what they need for multi-entity billing.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "consumption-N-00151",
+    "account_id": "H-01721",
+    "date": "2026-02-03",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Norvale came in with a demo for their whole leadership team and a migration offer.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "consumption-N-00167",
+    "account_id": "H-00249",
+    "date": "2026-02-15",
+    "source": "email",
+    "text": "They were acquired and the parent company is standardizing on its own stack.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "consumption-N-00191",
+    "account_id": "H-01796",
+    "date": "2026-09-02",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Every release breaks something they depend on.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "consumption-N-00202",
+    "account_id": "H-00740",
+    "date": "2025-11-16",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Their accounts payable team never received the paperwork they needed to release the money.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "consumption-N-00222",
+    "account_id": "H-01522",
+    "date": "2026-02-16",
+    "source": "ticket",
+    "text": "Payment failed twice and the PO expired before the renewal was processed.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "consumption-N-00230",
+    "account_id": "H-00630",
+    "date": "2026-08-17",
+    "source": "cancellation",
+    "text": "Not renewing. Kickoff happened, then the project owner got pulled onto other work and it just sat there.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "consumption-N-00243",
+    "account_id": "H-01287",
+    "date": "2026-08-16",
+    "source": "call",
+    "text": "The model they built on is being retired and they didn't want to rebuild.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "consumption-N-00247",
+    "account_id": "H-01062",
+    "date": "2026-03-15",
+    "source": "call",
+    "text": "Adoption stayed low after launch and they couldn't justify the spend internally.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "consumption-N-00276",
+    "account_id": "A-90002",
+    "date": "2026-11-16",
+    "source": "survey",
+    "text": "Bugs every week. Support is friendly but nothing gets fixed.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "consumption-N-00314",
+    "account_id": "A-00092",
+    "date": "2026-07-08",
+    "source": "ticket",
+    "text": "Payment failed twice and the PO expired before the renewal was processed.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "consumption-N-00316",
+    "account_id": "A-00014",
+    "date": "2026-09-01",
+    "source": "email",
+    "text": "The business is shutting down the division that used the platform.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "consumption-N-00325",
+    "account_id": "A-00227",
+    "date": "2026-09-04",
+    "source": "call",
+    "text": "Procurement pushed for a cheaper option as part of a cost reduction program.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "consumption-N-00349",
+    "account_id": "A-00281",
+    "date": "2026-10-07",
+    "source": "email",
+    "text": "The admin who ran the data platform resigned and nobody picked it up.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "consumption-N-00358",
+    "account_id": "A-00212",
+    "date": "2026-11-03",
+    "source": "survey",
+    "text": "Leadership said there was no clear ROI from the data platform.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "consumption-N-00472",
+    "account_id": "A-00046",
+    "date": "2026-10-08",
+    "source": "survey",
+    "text": "Executive sponsor departed; the incoming VP of Customer Experience has their own preferred tools.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "consumption-N-00519",
+    "account_id": "A-00135",
+    "date": "2026-10-27",
+    "source": "call",
+    "text": "Consolidating onto another vendor's platform as part of a tools review; Tessaro won.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "consumption-N-00529",
+    "account_id": "A-00013",
+    "date": "2026-08-07",
+    "source": "ticket",
+    "text": "Requested a W-9 and our security questionnaire for their vendor file.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "hardware-N-00070",
+    "account_id": "H-00884",
+    "date": "2026-10-17",
+    "source": "cancellation",
+    "text": "Not renewing. Usage dropped off after the first quarter; most units sat unused.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "hardware-N-00075",
+    "account_id": "H-00178",
+    "date": "2026-05-13",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They switched to Norvale after a competitive bake-off.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "hardware-N-00091",
+    "account_id": "H-01693",
+    "date": "2025-10-04",
+    "source": "email",
+    "text": "Most of what they bought this term was never touched.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "hardware-N-00105",
+    "account_id": "H-00927",
+    "date": "2026-01-27",
+    "source": "cancellation",
+    "text": "Not renewing. Main reason given was the price at renewal. Performance issues and timeouts made the fleet unusable at peak hours.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "hardware-N-00125",
+    "account_id": "H-01426",
+    "date": "2026-02-14",
+    "source": "survey",
+    "text": "Since Priya moved on, nobody there really owns this, and our emails go unanswered.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "hardware-N-00231",
+    "account_id": "H-00837",
+    "date": "2026-09-08",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They were acquired and the parent company is standardizing on its own stack.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "hardware-N-00262",
+    "account_id": "H-00793",
+    "date": "2026-06-08",
+    "source": "cancellation",
+    "text": "Not renewing. They said it was a budget decision. Their use case turned out to be mostly offline field work, which we were never built for.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "hardware-N-00301",
+    "account_id": "H-01860",
+    "date": "2025-12-17",
+    "source": "call",
+    "text": "They told us money is tight until their next funding round.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "hardware-N-00318",
+    "account_id": "H-01089",
+    "date": "2026-05-19",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They said it was a budget decision. Constant bugs in the scheduler and three P1 escalations this quarter.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "hardware-N-00344",
+    "account_id": "H-00216",
+    "date": "2025-10-05",
+    "source": "call",
+    "text": "Rollout stalled after the first team and never reached the other regions.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "hardware-N-00354",
+    "account_id": "H-00509",
+    "date": "2026-02-16",
+    "source": "email",
+    "text": "They switched to Ferrolink after a competitive bake-off.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "hardware-N-00373",
+    "account_id": "A-00273",
+    "date": "2026-10-27",
+    "source": "call",
+    "text": "The pilot never converted to production and the project lost its funding.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "hardware-N-00475",
+    "account_id": "A-00002",
+    "date": "2026-10-22",
+    "source": "ticket",
+    "text": "Their accounts payable team never received the paperwork they needed to release the money.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "hardware-N-00524",
+    "account_id": "A-00104",
+    "date": "2026-11-15",
+    "source": "ticket",
+    "text": "Poor support experience; we missed the SLA on four tickets in a row.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "hardware-N-00538",
+    "account_id": "A-00025",
+    "date": "2026-11-27",
+    "source": "call",
+    "text": "They needed a Salesforce integration we don't support, and the roadmap slipped again.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "hardware-N-00551",
+    "account_id": "A-00130",
+    "date": "2026-10-10",
+    "source": "ticket",
+    "text": "The renewal fell through a gap between their purchasing system and ours.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "hardware-N-00558",
+    "account_id": "A-00208",
+    "date": "2026-09-30",
+    "source": "ticket",
+    "text": "Billing error on the last invoice was disputed and never resolved.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "hardware-N-00583",
+    "account_id": "A-00169",
+    "date": "2026-08-02",
+    "source": "ticket",
+    "text": "They had to chase us for every answer and said it felt like they were the ones managing the account.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "hardware-N-00592",
+    "account_id": "A-00155",
+    "date": "2026-10-20",
+    "source": "call",
+    "text": "Overage charges last quarter caused bill shock with their finance team.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "hardware-N-00593",
+    "account_id": "A-00033",
+    "date": "2026-09-21",
+    "source": "call",
+    "text": "They asked for the release notes for the last update.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "hardware-N-00594",
+    "account_id": "A-00239",
+    "date": "2026-11-08",
+    "source": "call",
+    "text": "Executive sponsor departed; the incoming Head of Data has their own preferred tools.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "hardware-N-00629",
+    "account_id": "A-00039",
+    "date": "2026-09-02",
+    "source": "call",
+    "text": "Low adoption outside the Toronto office; the rest went back to spreadsheets.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "hardware-N-00643",
+    "account_id": "A-00108",
+    "date": "2026-07-07",
+    "source": "call",
+    "text": "They lost their largest customer and are cutting back to the core business.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "hardware-N-00650",
+    "account_id": "A-00217",
+    "date": "2026-08-04",
+    "source": "call",
+    "text": "Good QBR; they want to add Denver next year.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "services-N-00037",
+    "account_id": "H-01492",
+    "date": "2026-01-01",
+    "source": "survey",
+    "text": "Feature gap on audit logs was a dealbreaker for their security review.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "services-N-00049",
+    "account_id": "H-00506",
+    "date": "2025-11-12",
+    "source": "survey",
+    "text": "They said the price increase at renewal was too expensive to approve.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "services-N-00056",
+    "account_id": "H-00633",
+    "date": "2026-07-02",
+    "source": "call",
+    "text": "They are not seeing enough value from the engagement to keep paying for it.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "services-N-00061",
+    "account_id": "H-00483",
+    "date": "2026-01-16",
+    "source": "ticket",
+    "text": "The renewal fell through a gap between their purchasing system and ours.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "services-N-00070",
+    "account_id": "H-01757",
+    "date": "2026-07-15",
+    "source": "call",
+    "text": "Adoption stayed low after launch and they couldn't justify the spend internally.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "services-N-00086",
+    "account_id": "H-00248",
+    "date": "2026-03-30",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Since Priya moved on, nobody there really owns this, and our emails go unanswered.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "services-N-00096",
+    "account_id": "H-00928",
+    "date": "2026-06-26",
+    "source": "cancellation",
+    "text": "Not renewing. Rollout stalled after the first team and never reached the other regions.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "services-N-00110",
+    "account_id": "H-01288",
+    "date": "2026-06-04",
+    "source": "survey",
+    "text": "They decided their own developers could cover what they used us for.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "services-N-00117",
+    "account_id": "H-01555",
+    "date": "2026-07-03",
+    "source": "call",
+    "text": "They paid for a year and spent most of it waiting on their own IT to connect the systems.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "services-N-00137",
+    "account_id": "H-01906",
+    "date": "2026-05-23",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They told us money is tight until their next funding round.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "services-N-00168",
+    "account_id": "H-00983",
+    "date": "2026-03-08",
+    "source": "cancellation",
+    "text": "Not renewing. The business is shutting down the division that used the engagement.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "services-N-00251",
+    "account_id": "H-00435",
+    "date": "2025-09-07",
+    "source": "call",
+    "text": "The whole product line we supported is being wound up by their board.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "services-N-00252",
+    "account_id": "H-00890",
+    "date": "2026-03-17",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. They said it was a budget decision. Every release breaks something they depend on.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "services-N-00276",
+    "account_id": "A-00076",
+    "date": "2026-08-16",
+    "source": "ticket",
+    "text": "Updated their billing contact email.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "services-N-00279",
+    "account_id": "A-00250",
+    "date": "2026-11-25",
+    "source": "ticket",
+    "text": "Invoice still unpaid after 90 days and the contract lapsed during collections.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "services-N-00337",
+    "account_id": "A-00210",
+    "date": "2026-10-08",
+    "source": "ticket",
+    "text": "Poor support experience; we missed the SLA on four tickets in a row.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "services-N-00338",
+    "account_id": "A-00288",
+    "date": "2026-10-16",
+    "source": "call",
+    "text": "They need everything in one view for the regional managers and we can only give them exports.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "services-N-00350",
+    "account_id": "A-00002",
+    "date": "2026-10-19",
+    "source": "ticket",
+    "text": "They felt ignored after the account changed hands; this is their third CSM in a year.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "services-N-00354",
+    "account_id": "A-00281",
+    "date": "2026-07-21",
+    "source": "survey",
+    "text": "Low adoption outside the Toronto office; the rest went back to spreadsheets.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "services-N-00407",
+    "account_id": "A-00072",
+    "date": "2026-10-29",
+    "source": "ticket",
+    "text": "Two outages during their month-end close; they lost confidence in the engagement.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "services-N-00431",
+    "account_id": "A-00042",
+    "date": "2026-11-08",
+    "source": "call",
+    "text": "Our champion left the company in the summer and the new Head of Data wasn't invested.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "services-N-00438",
+    "account_id": "A-00009",
+    "date": "2026-07-09",
+    "source": "call",
+    "text": "They switched to Norvale after a competitive bake-off.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "services-N-00507",
+    "account_id": "A-00173",
+    "date": "2026-11-26",
+    "source": "ticket",
+    "text": "Their accounts payable team never received the paperwork they needed to release the money.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "services-N-00512",
+    "account_id": "A-90004",
+    "date": "2026-11-11",
+    "source": "call",
+    "text": "Great QBR, they want to add the finance team next year and asked for a multi-year quote.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "ai_usage-N-00032",
+    "account_id": "H-01604",
+    "date": "2025-12-01",
+    "source": "call",
+    "text": "Most of what they bought this term was never touched.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "ai_usage-N-00051",
+    "account_id": "H-01496",
+    "date": "2026-05-22",
+    "source": "email",
+    "text": "The renewal number went up and their CFO wouldn't sign without a fight.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "ai_usage-N-00080",
+    "account_id": "H-00103",
+    "date": "2026-07-03",
+    "source": "cancellation",
+    "text": "Not renewing. Payment failed twice and the PO expired before the renewal was processed.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "ai_usage-N-00208",
+    "account_id": "H-01580",
+    "date": "2026-09-17",
+    "source": "cancellation",
+    "text": "Not renewing. The renewal number went up and their CFO wouldn't sign without a fight.",
+    "note_cause": "price_budget"
+   },
+   {
+    "note_id": "ai_usage-N-00213",
+    "account_id": "H-00592",
+    "date": "2025-11-23",
+    "source": "call",
+    "text": "Their exec asked what they got for the money last year and the team came up empty.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "ai_usage-N-00223",
+    "account_id": "H-01966",
+    "date": "2026-01-26",
+    "source": "cancellation",
+    "text": "Not renewing. Their use case turned out to be mostly offline field work, which we were never built for.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "ai_usage-N-00225",
+    "account_id": "H-01406",
+    "date": "2025-12-06",
+    "source": "cancellation",
+    "text": "Not renewing. Their company is being folded into a larger group in the new year.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "ai_usage-N-00231",
+    "account_id": "H-00406",
+    "date": "2026-01-27",
+    "source": "cancellation",
+    "text": "Not renewing. They built it in-house with their own engineering team.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "ai_usage-N-00257",
+    "account_id": "H-01475",
+    "date": "2026-07-05",
+    "source": "cancellation",
+    "text": "Renewing at a smaller size. Big layoffs this year; the team that used the copilot was cut.",
+    "note_cause": "business_change"
+   },
+   {
+    "note_id": "ai_usage-N-00278",
+    "account_id": "H-00626",
+    "date": "2025-10-09",
+    "source": "ticket",
+    "text": "Support took weeks to respond on their critical ticket and nobody followed up.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "ai_usage-N-00284",
+    "account_id": "H-00228",
+    "date": "2026-06-14",
+    "source": "cancellation",
+    "text": "Not renewing. Payment failed twice and the PO expired before the renewal was processed.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "ai_usage-N-00300",
+    "account_id": "H-00966",
+    "date": "2026-01-22",
+    "source": "call",
+    "text": "Implementation never finished; they were still waiting on the SSO integration at renewal.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "ai_usage-N-00319",
+    "account_id": "H-00528",
+    "date": "2025-09-23",
+    "source": "call",
+    "text": "The copilot lacks the reporting they need for their board pack.",
+    "note_cause": "product_gap"
+   },
+   {
+    "note_id": "ai_usage-N-00336",
+    "account_id": "H-01243",
+    "date": "2026-03-01",
+    "source": "survey",
+    "text": "Leadership said there was no clear ROI from the copilot.",
+    "note_cause": "adoption_value"
+   },
+   {
+    "note_id": "ai_usage-N-00402",
+    "account_id": "A-00273",
+    "date": "2026-09-15",
+    "source": "survey",
+    "text": "Executive sponsor departed; the incoming Director of IT has their own preferred tools.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "ai_usage-N-00423",
+    "account_id": "A-00142",
+    "date": "2026-11-08",
+    "source": "call",
+    "text": "Since Priya moved on, nobody there really owns this, and our emails go unanswered.",
+    "note_cause": "sponsor_loss"
+   },
+   {
+    "note_id": "ai_usage-N-00436",
+    "account_id": "A-00255",
+    "date": "2026-10-01",
+    "source": "ticket",
+    "text": "Asked for a copy of the latest invoice for their records.",
+    "note_cause": "none"
+   },
+   {
+    "note_id": "ai_usage-N-00462",
+    "account_id": "A-90002",
+    "date": "2026-11-16",
+    "source": "survey",
+    "text": "Bugs every week. Support is friendly but nothing gets fixed.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "ai_usage-N-00480",
+    "account_id": "A-00213",
+    "date": "2026-08-28",
+    "source": "email",
+    "text": "Implementation never finished; they were still waiting on the SSO integration at renewal.",
+    "note_cause": "onboarding"
+   },
+   {
+    "note_id": "ai_usage-N-00501",
+    "account_id": "A-00086",
+    "date": "2026-08-24",
+    "source": "ticket",
+    "text": "Constant bugs in the scheduler and three P1 escalations this quarter.",
+    "note_cause": "product_quality"
+   },
+   {
+    "note_id": "ai_usage-N-00514",
+    "account_id": "A-00003",
+    "date": "2026-07-24",
+    "source": "survey",
+    "text": "They built it in-house with their own engineering team.",
+    "note_cause": "competitor"
+   },
+   {
+    "note_id": "ai_usage-N-00577",
+    "account_id": "A-00026",
+    "date": "2026-10-11",
+    "source": "ticket",
+    "text": "Poor support experience; we missed the SLA on four tickets in a row.",
+    "note_cause": "support_experience"
+   },
+   {
+    "note_id": "ai_usage-N-00579",
+    "account_id": "A-90005",
+    "date": "2026-11-21",
+    "source": "email",
+    "text": "Invoice still unpaid at 78 days; their AP contact says the PO expired.",
+    "note_cause": "billing_payment"
+   },
+   {
+    "note_id": "ai_usage-N-00796",
+    "account_id": "A-00200",
+    "date": "2026-07-22",
+    "source": "call",
+    "text": "Asked how to add a new user to the copilot.",
+    "note_cause": "none"
+   }
+  ]
+ },
+ "outreach": [
+  {
+   "id": "outreach-saas-A-00268",
+   "profile": "saas",
+   "draft": {
+    "account_id": "A-00268",
+    "account_name": "Cedar Ridge Freight",
+    "risk_tier": "critical",
+    "play": "Shelfware activation",
+    "play_id": "alert:shelfware",
+    "to": "Primary contact",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Getting the rest of your team onboarded",
+      "body": "Hi [first name],\n\nA good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.\n\nCould we find 30 minutes this week?\n\nBest,\nK. Nakamura",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-03",
+      "subject": "Re: Getting the rest of your team onboarded",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes this week work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nK. Nakamura",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-07",
+      "subject": "Getting the rest of your team onboarded",
+      "body": "A good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Put an executive sponsor on it from both companies and mark the renewal at risk in the forecast."
+     }
+    ],
+    "internal": {
+     "why": "Critical tier, Shelfware activation. Negotiation window: act this week. Tier set by churn odds",
+     "churn": "46%",
+     "expected_loss": "$86k",
+     "expected_loss_usd": 85867.0,
+     "arr": "$176k",
+     "when": "renews Feb 26, 2027, in 87 days",
+     "owner": "CSM",
+     "attach": "",
+     "keep_out": [
+      "A 7% price increase is planned for the renewal. Land the value story here; price comes later.",
+      "No executive sponsor. Invite one of their executives, and bring one of yours.",
+      "No meeting in 84 days. Expect some catching up, and confirm the goals on the success plan are still theirs.",
+      "No business review in the last six months. Treat this one as a reset and keep it short.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "Do the inactive seats belong to teams that still need the product?",
+      "Seat activation (18% (58 of 330 seats active)): what's behind it on their side, and what would help?",
+      "Active-user trend (-26% vs the prior 90 days): what's behind it on their side, and what would help?"
+     ],
+     "done_when": "Seat utilization above 60%, or a seat change agreed before the quote",
+     "supporting": []
+    },
+    "facts": {
+     "account": "Cedar Ridge Freight",
+     "renewal": "February 2027 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Active users",
+       "value": "58",
+       "change": "-26% vs last quarter"
+      },
+      {
+       "measure": "Licensed seats",
+       "value": "330",
+       "change": ""
+      },
+      {
+       "measure": "Feature adoption",
+       "value": "52%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "0",
+       "in_words": "No urgent issues this quarter."
+      },
+      {
+       "measure": "Time as a customer",
+       "value": "4.4 years",
+       "in_words": "Thank you for a long partnership."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Seat activation",
+       "value": "18% (58 of 330 seats active)",
+       "in_words": "A share of your licensed seats aren't active yet. Targeted enablement for those teams usually closes the gap fast."
+      },
+      {
+       "measure": "Active-user trend",
+       "value": "-26% vs the prior 90 days",
+       "in_words": "Fewer people used the product this quarter than last. A short re-launch with your team leads usually turns this around."
+      },
+      {
+       "measure": "Days since last login",
+       "value": "29 days",
+       "in_words": "Logins have slowed. Let's make the product part of a weekly routine for your teams."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-saas-A-90001",
+   "profile": "saas",
+   "draft": {
+    "account_id": "A-90001",
+    "account_name": "Halcyon Freight",
+    "risk_tier": "high",
+    "play": "Re-establish sponsorship",
+    "play_id": "alert:champion_left",
+    "to": "New decision maker (ask your remaining contacts who it is)",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "A quick introduction, and what your team has achieved with us",
+      "body": "Hi [first name],\n\nI heard about the change on your side and wanted to reach out early. I'd like to bring you up to speed on what your team has achieved with us and hear what matters most to you going forward.\n\nOne thing worth building on: your teams use a broad set of features (feature adoption: 72%).\n\nCould we find 30 minutes in the next week or so?\n\nBest,\nJ. Okafor",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-04",
+      "subject": "Re: A quick introduction, and what your team has achieved with us",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next week or so work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nJ. Okafor",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-08",
+      "subject": "A quick introduction, and what your team has achieved with us",
+      "body": "I heard about the change on your side and wanted to reach out early. I'd like to bring you up to speed on what your team has achieved with us and hear what matters most to you going forward.",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Mark it at risk in the forecast call and bring in an executive if it moves to critical."
+     }
+    ],
+    "internal": {
+     "why": "High tier, Re-establish sponsorship. Negotiation window: act this week. Tier set by large expected loss",
+     "churn": "3%",
+     "expected_loss": "$111k",
+     "expected_loss_usd": 110903.0,
+     "arr": "$1.24M",
+     "when": "renews Feb 14, 2027, in 75 days",
+     "owner": "CSM + Account Executive",
+     "attach": "",
+     "keep_out": [
+      "Your main contact changed in the last 90 days. Confirm who attends and who signs before you send the invite.",
+      "A 12% price increase is planned for the renewal. Land the value story here; price comes later.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "Who now owns the outcomes we agreed with your previous lead, and what matters most to them?",
+      "What changed in the teams that stopped using the product?",
+      "Active-user trend (-35% vs the prior 90 days): what's behind it on their side, and what would help?"
+     ],
+     "done_when": "A new champion and an executive sponsor are named and have met with us",
+     "supporting": [
+      "Protect the renewal size",
+      "Usage collapse response"
+     ]
+    },
+    "facts": {
+     "account": "Halcyon Freight",
+     "renewal": "February 2027 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Active users",
+       "value": "1,540",
+       "change": "-35% vs last quarter"
+      },
+      {
+       "measure": "Licensed seats",
+       "value": "2,200",
+       "change": ""
+      },
+      {
+       "measure": "Feature adoption",
+       "value": "72%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Feature adoption",
+       "value": "72%",
+       "in_words": "Your teams use a broad set of features."
+      },
+      {
+       "measure": "Days since last login",
+       "value": "1 day",
+       "in_words": "Your teams are in the product every week."
+      },
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "0",
+       "in_words": "No urgent issues this quarter."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Active-user trend",
+       "value": "-35% vs the prior 90 days",
+       "in_words": "Fewer people used the product this quarter than last. A short re-launch with your team leads usually turns this around."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-saas-A-00076",
+   "profile": "saas",
+   "draft": {
+    "account_id": "A-00076",
+    "account_name": "Keystone Hospitality",
+    "risk_tier": "watch",
+    "play": "Re-engage a quiet account",
+    "play_id": "alert:dark_account",
+    "to": "Primary contact, plus one other stakeholder on copy",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Catching up before your October 2027 renewal",
+      "body": "Hi [first name],\n\nIt's been a while since we connected, and I'd like to catch up before your renewal. I can bring a short review of how your team is using the product and a few ideas on getting more from it.\n\nOne thing worth building on: your teams rarely need support (tickets per 100 seats: 2.8).\n\nCould we find 30 minutes in the next two weeks?\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-07",
+      "subject": "Re: Catching up before your October 2027 renewal",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next two weeks work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "email",
+      "send_on": "2026-12-14",
+      "subject": "Re: Catching up before your October 2027 renewal",
+      "body": "Hi [first name],\n\nI'll keep this short. I'd still value 30 minutes before your October 2027 renewal. If now isn't a good time, just tell me when is and I'll follow up then.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     }
+    ],
+    "internal": {
+     "why": "Watch tier, Re-engage a quiet account. Early: monitor and fix root causes. Tier set by churn odds",
+     "churn": "42%",
+     "expected_loss": "$692k",
+     "expected_loss_usd": 691598.0,
+     "arr": "$1.52M",
+     "when": "renews Oct 12, 2027, in 315 days",
+     "owner": "CSM",
+     "attach": "",
+     "keep_out": [
+      "No executive sponsor. Invite one of their executives, and bring one of yours.",
+      "No meeting in 113 days. Expect some catching up, and confirm the goals on the success plan are still theirs.",
+      "The contract was signed at a 45% discount. Prepare for a pricing conversation at renewal.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "What changed on your side since we last spoke?",
+      "Which of your leaders should see these results, and could we brief them?",
+      "Do the inactive seats belong to teams that still need the product?"
+     ],
+     "done_when": "A meeting is held and a recurring cadence is on the calendar",
+     "supporting": [
+      "Secure an executive sponsor",
+      "Shelfware activation"
+     ]
+    },
+    "facts": {
+     "account": "Keystone Hospitality",
+     "renewal": "October 2027 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Active users",
+       "value": "247",
+       "change": "-29% vs last quarter"
+      },
+      {
+       "measure": "Licensed seats",
+       "value": "2,309",
+       "change": ""
+      },
+      {
+       "measure": "Feature adoption",
+       "value": "10%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Tickets per 100 seats",
+       "value": "2.8",
+       "in_words": "Your teams rarely need support."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Seat activation",
+       "value": "11% (247 of 2,309 seats active)",
+       "in_words": "A share of your licensed seats aren't active yet. Targeted enablement for those teams usually closes the gap fast."
+      },
+      {
+       "measure": "Feature adoption",
+       "value": "10%",
+       "in_words": "Your teams lean on a few features. There's more value in the ones they haven't picked up yet."
+      },
+      {
+       "measure": "Active-user trend",
+       "value": "-29% vs the prior 90 days",
+       "in_words": "Fewer people used the product this quarter than last. A short re-launch with your team leads usually turns this around."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-consumption-A-00273",
+   "profile": "consumption",
+   "draft": {
+    "account_id": "A-00273",
+    "account_name": "Crescent Schools",
+    "risk_tier": "critical",
+    "play": "Commit recovery",
+    "play_id": "alert:under_consuming",
+    "to": "Technical lead",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Bringing your planned workloads across",
+      "body": "Hi [first name],\n\nYou're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?\n\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\n\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\n\nBest,\nA. Rivera",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-03",
+      "subject": "Re: Bringing your planned workloads across",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes this week work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nA. Rivera",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-07",
+      "subject": "Bringing your planned workloads across",
+      "body": "You're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Put an executive sponsor on it from both companies and mark the renewal at risk in the forecast."
+     }
+    ],
+    "internal": {
+     "why": "Critical tier, Commit recovery. Engagement window: start within two weeks. Tier set by churn odds",
+     "churn": "56%",
+     "expected_loss": "$954k",
+     "expected_loss_usd": 954288.0,
+     "arr": "$1.59M",
+     "when": "renews Mar 6, 2027, in 95 days",
+     "owner": "CSM + Solutions Architect",
+     "attach": "",
+     "keep_out": [
+      "No meeting in 94 days. Expect some catching up, and confirm the goals on the success plan are still theirs.",
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "The contract was signed at a 60% discount. Prepare for a pricing conversation at renewal.",
+      "No business review in the last six months. Treat this one as a reset and keep it short.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "How is the budget for next year looking, and who sets it?",
+      "What changed on your side since we last spoke?",
+      "Looking back on the first term, did you get what you bought this for?",
+      "Which planned workloads haven't started yet, and what would bring them forward?",
+      "Should we move a workload onto the idle reserved capacity, or resize it at renewal?"
+     ],
+     "done_when": "Commit pacing back above 80%, or a right-sized commit agreed early",
+     "supporting": [
+      "Plan the discount step-down",
+      "Re-engage a quiet account"
+     ]
+    },
+    "facts": {
+     "account": "Crescent Schools",
+     "renewal": "March 2027 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Consumption (last 30 days)",
+       "value": "$59,555",
+       "change": "-22% vs last quarter"
+      },
+      {
+       "measure": "Annual commitment",
+       "value": "$1,594,000",
+       "change": ""
+      },
+      {
+       "measure": "Workloads running",
+       "value": "4",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "0",
+       "in_words": "No urgent issues this quarter."
+      },
+      {
+       "measure": "Support satisfaction (CSAT)",
+       "value": "87%",
+       "in_words": "Your team rates our support highly."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Commit pacing",
+       "value": "50%",
+       "in_words": "Consumption is pacing behind your commitment. We can help bring planned workloads forward."
+      },
+      {
+       "measure": "Run rate against commit",
+       "value": "45%",
+       "in_words": "Your current run rate sits below your commitment. Let's plan the workloads that close the gap."
+      },
+      {
+       "measure": "Reserved capacity in use",
+       "value": "10%",
+       "in_words": "Some reserved capacity sits idle. We can help move workloads onto it."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-consumption-A-00250",
+   "profile": "consumption",
+   "draft": {
+    "account_id": "A-00250",
+    "account_name": "Ironleaf Analytics",
+    "risk_tier": "high",
+    "play": "Commit recovery",
+    "play_id": "alert:under_consuming",
+    "to": "Technical lead",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Bringing your planned workloads across",
+      "body": "Hi [first name],\n\nYou're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?\n\nOne thing worth building on: you run several workloads on the platform (workloads running: 6).\n\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-04",
+      "subject": "Re: Bringing your planned workloads across",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next week or so work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-08",
+      "subject": "Bringing your planned workloads across",
+      "body": "You're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Mark it at risk in the forecast call and bring in an executive if it moves to critical."
+     }
+    ],
+    "internal": {
+     "why": "High tier, Commit recovery. Overdue: escalate this week. Tier set by large expected loss",
+     "churn": "11%",
+     "expected_loss": "$634k",
+     "expected_loss_usd": 633539.0,
+     "arr": "$3.53M",
+     "when": "renewal was due Nov 13, 2026, 18 days overdue",
+     "owner": "CSM + Solutions Architect",
+     "attach": "",
+     "keep_out": [
+      "Their last NPS response was 5 (a detractor). Ask what drove it early in the meeting.",
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "The contract was signed at a 33% discount. Prepare for a pricing conversation at renewal.",
+      "No business review in the last six months. Treat this one as a reset and keep it short.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "How is the budget for next year looking, and who sets it?",
+      "What's the one thing we could do better that would change how you rate us?",
+      "Which planned workloads haven't started yet, and what would bring them forward?",
+      "Should we move a workload onto the idle reserved capacity, or resize it at renewal?"
+     ],
+     "done_when": "Commit pacing back above 80%, or a right-sized commit agreed early",
+     "supporting": [
+      "Plan the discount step-down",
+      "Detractor recovery"
+     ]
+    },
+    "facts": {
+     "account": "Ironleaf Analytics",
+     "renewal": "renewal",
+     "at_a_glance": [
+      {
+       "measure": "Consumption (last 30 days)",
+       "value": "$185,534",
+       "change": "-20% vs last quarter"
+      },
+      {
+       "measure": "Annual commitment",
+       "value": "$3,532,000",
+       "change": ""
+      },
+      {
+       "measure": "Workloads running",
+       "value": "6",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Workloads running",
+       "value": "6",
+       "in_words": "You run several workloads on the platform."
+      },
+      {
+       "measure": "Time as a customer",
+       "value": "2.1 years",
+       "in_words": "Thank you for a long partnership."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Reserved capacity in use",
+       "value": "36%",
+       "in_words": "Some reserved capacity sits idle. We can help move workloads onto it."
+      },
+      {
+       "measure": "Run rate against commit",
+       "value": "64%",
+       "in_words": "Your current run rate sits below your commitment. Let's plan the workloads that close the gap."
+      },
+      {
+       "measure": "Usage trend",
+       "value": "-20% vs the prior 90 days",
+       "in_words": "Usage has dipped this quarter. Let's find out what changed and what would bring it back."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-consumption-A-00037",
+   "profile": "consumption",
+   "draft": {
+    "account_id": "A-00037",
+    "account_name": "Cobalt Builders",
+    "risk_tier": "watch",
+    "play": "Protect the renewal size",
+    "play_id": "special:downsell",
+    "to": "Primary contact",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Shaping your next term around how your team works today",
+      "body": "Hi [first name],\n\nAhead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\n\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\n\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next two weeks.\n\nBest,\nT. Brennan",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-07",
+      "subject": "Re: Shaping your next term around how your team works today",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next two weeks work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nT. Brennan",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "email",
+      "send_on": "2026-12-14",
+      "subject": "Re: Shaping your next term around how your team works today",
+      "body": "Hi [first name],\n\nI'll keep this short. I'd still value 30 minutes soon. If now isn't a good time, just tell me when is and I'll follow up then.\n\nBest,\nT. Brennan",
+      "internal_note": ""
+     }
+    ],
+    "internal": {
+     "why": "Watch tier, Protect the renewal size. Overdue: escalate this week. Tier set by likely downsell",
+     "churn": "1%",
+     "expected_loss": "$63k",
+     "expected_loss_usd": 63398.0,
+     "arr": "$1.10M",
+     "when": "renewal was due Nov 11, 2026, 20 days overdue",
+     "owner": "CSM + Account Executive",
+     "attach": "A one-page usage summary showing where the account is growing",
+     "keep_out": [
+      "Don't open with a smaller quote. Lead with fit and growth.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "Looking back on the first term, did you get what you bought this for?",
+      "Usage trend (-8% vs the prior 90 days): what's behind it on their side, and what would help?"
+     ],
+     "done_when": "Renewal ARR agreed at or near today's level, or a planned right-size offset by growth elsewhere",
+     "supporting": [
+      "First renewal readiness"
+     ]
+    },
+    "facts": {
+     "account": "Cobalt Builders",
+     "renewal": "renewal",
+     "at_a_glance": [
+      {
+       "measure": "Consumption (last 30 days)",
+       "value": "$77,048",
+       "change": "-8% vs last quarter"
+      },
+      {
+       "measure": "Annual commitment",
+       "value": "$1,098,000",
+       "change": ""
+      },
+      {
+       "measure": "Workloads running",
+       "value": "4",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "0",
+       "in_words": "No urgent issues this quarter."
+      },
+      {
+       "measure": "Support satisfaction (CSAT)",
+       "value": "87%",
+       "in_words": "Your team rates our support highly."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Usage trend",
+       "value": "-8% vs the prior 90 days",
+       "in_words": "Usage has dipped this quarter. Let's find out what changed and what would bring it back."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-hardware-A-00273",
+   "profile": "hardware",
+   "draft": {
+    "account_id": "A-00273",
+    "account_name": "Crescent Schools",
+    "risk_tier": "critical",
+    "play": "Contract coverage recovery",
+    "play_id": "alert:coverage_erosion",
+    "to": "IT or operations lead",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Bringing all your units under one support contract",
+      "body": "Hi [first name],\n\nWe found some units that aren't under a support contract. I'd like to show you what that exposure looks like and an easy way to bring them under one renewal date.\n\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\n\nCould we find 30 minutes this week?\n\nBest,\nA. Rivera",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-03",
+      "subject": "Re: Bringing all your units under one support contract",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes this week work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nA. Rivera",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-07",
+      "subject": "Bringing all your units under one support contract",
+      "body": "We found some units that aren't under a support contract. I'd like to show you what that exposure looks like and an easy way to bring them under one renewal date.",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Put an executive sponsor on it from both companies and mark the renewal at risk in the forecast."
+     }
+    ],
+    "internal": {
+     "why": "Critical tier, Contract coverage recovery. Overdue: escalate this week. Tier set by churn odds",
+     "churn": "74%",
+     "expected_loss": "$97k",
+     "expected_loss_usd": 96912.0,
+     "arr": "$124k",
+     "when": "renewal was due Nov 28, 2026, 3 days overdue",
+     "owner": "Service sales + CSM",
+     "attach": "The list of uncovered units",
+     "keep_out": [
+      "No meeting in 207 days. Expect some catching up, and confirm the goals on the success plan are still theirs.",
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "The contract was signed at a 60% discount. Prepare for a pricing conversation at renewal.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "How is the budget for next year looking, and who sets it?",
+      "What changed on your side since we last spoke?",
+      "Looking back on the first term, did you get what you bought this for?",
+      "Which uncovered units are critical to your operations?",
+      "What's your refresh budget and timeline for end-of-life units?"
+     ],
+     "done_when": "Uncovered units are quoted and coverage is back above 90%",
+     "supporting": [
+      "Lifecycle refresh",
+      "Plan the discount step-down"
+     ]
+    },
+    "facts": {
+     "account": "Crescent Schools",
+     "renewal": "renewal",
+     "at_a_glance": [
+      {
+       "measure": "Installed units",
+       "value": "3,669",
+       "change": ""
+      },
+      {
+       "measure": "Units under support",
+       "value": "844",
+       "change": ""
+      },
+      {
+       "measure": "Units reporting telemetry",
+       "value": "45%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "0",
+       "in_words": "No urgent issues this quarter."
+      },
+      {
+       "measure": "Support satisfaction (CSAT)",
+       "value": "87%",
+       "in_words": "Your team rates our support highly."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Units under support",
+       "value": "23%",
+       "in_words": "Part of your installed base isn't covered by support. Let's review which units need cover."
+      },
+      {
+       "measure": "Unit return rate",
+       "value": "10.1%",
+       "in_words": "More units needed replacing than we'd like. We're looking into the root cause."
+      },
+      {
+       "measure": "Units on supported firmware",
+       "value": "15%",
+       "in_words": "Some units run older firmware. Updating them closes security gaps and fixes known issues."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-hardware-A-90002",
+   "profile": "hardware",
+   "draft": {
+    "account_id": "A-90002",
+    "account_name": "Brightwater Clinics",
+    "risk_tier": "high",
+    "play": "Competitive defense",
+    "play_id": "alert:competitor_eval",
+    "to": "Economic buyer",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Your next term with us: a value review",
+      "body": "Hi [first name],\n\nAs we get closer to your renewal, I'd like to put together a review of what your team has achieved with us this year and walk you through what's coming next on our roadmap. I want to make sure you have the full picture as you plan for next year.\n\nCould we find 30 minutes in the next week or so?\n\nBest,\nS. Patel",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-04",
+      "subject": "Re: Your next term with us: a value review",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next week or so work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nS. Patel",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-08",
+      "subject": "Your next term with us: a value review",
+      "body": "As we get closer to your renewal, I'd like to put together a review of what your team has achieved with us this year and walk you through what's coming next on our roadmap. I want to make sure you have the full picture as you plan for next year.",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Mark it at risk in the forecast call and bring in an executive if it moves to critical."
+     }
+    ],
+    "internal": {
+     "why": "High tier, Competitive defense. Negotiation window: act this week. Tier set by churn odds",
+     "churn": "41%",
+     "expected_loss": "$123k",
+     "expected_loss_usd": 122727.0,
+     "arr": "$243k",
+     "when": "renews Jan 10, 2027, in 40 days",
+     "owner": "Account Executive + CS leader",
+     "attach": "",
+     "keep_out": [
+      "Never mention the evaluation in writing. Ask what they're comparing on during the call.",
+      "They're evaluating a competitor. Keep it off the slides; ask what they're comparing on and lead with the value slide.",
+      "An invoice is 45 days past due. Settle it with finance before the meeting, not in it.",
+      "A 7% price increase is planned for the renewal. Land the value story here; price comes later.",
+      "Their last NPS response was 3 (a detractor). Ask what drove it early in the meeting.",
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "No business review in the last six months. Treat this one as a reset and keep it short.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "What would a new option need to do better than we do today?",
+      "Is the fix plan working for your team, and is there anything still blocking you?",
+      "What's the one thing we could do better that would change how you rate us?",
+      "Which uncovered units are critical to your operations?",
+      "Have the replaced units affected your operations, and how?"
+     ],
+     "done_when": "The evaluation is closed in our favor, or its gaps have a dated plan the buyer accepts",
+     "supporting": [
+      "Technical escalation",
+      "Contract coverage recovery"
+     ]
+    },
+    "facts": {
+     "account": "Brightwater Clinics",
+     "renewal": "January 2027 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Installed units",
+       "value": "1,900",
+       "change": ""
+      },
+      {
+       "measure": "Units under support",
+       "value": "1,050",
+       "change": ""
+      },
+      {
+       "measure": "Units reporting telemetry",
+       "value": "30%",
+       "change": ""
+      }
+     ],
+     "working_well": [],
+     "focus_areas": [
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "4",
+       "in_words": "You had urgent issues this quarter. We'll walk through what happened and what we fixed."
+      },
+      {
+       "measure": "Units on supported firmware",
+       "value": "48%",
+       "in_words": "Some units run older firmware. Updating them closes security gaps and fixes known issues."
+      },
+      {
+       "measure": "Units reporting telemetry",
+       "value": "30%",
+       "in_words": "Many units don't report health data yet. Connecting them lets us catch issues before they hit you."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-hardware-A-00210",
+   "profile": "hardware",
+   "draft": {
+    "account_id": "A-00210",
+    "account_name": "Cobalt Engineering",
+    "risk_tier": "watch",
+    "play": "Protect the renewal size",
+    "play_id": "special:downsell",
+    "to": "Primary contact",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Shaping your next term around how your team works today",
+      "body": "Hi [first name],\n\nAhead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\n\nOne thing worth building on: very few units needed replacing (unit return rate: 1.1%).\n\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next two weeks.\n\nBest,\nT. Brennan",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-07",
+      "subject": "Re: Shaping your next term around how your team works today",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next two weeks work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nT. Brennan",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "email",
+      "send_on": "2026-12-14",
+      "subject": "Re: Shaping your next term around how your team works today",
+      "body": "Hi [first name],\n\nI'll keep this short. I'd still value 30 minutes before your December 2026 renewal. If now isn't a good time, just tell me when is and I'll follow up then.\n\nBest,\nT. Brennan",
+      "internal_note": ""
+     }
+    ],
+    "internal": {
+     "why": "Watch tier, Protect the renewal size. Negotiation window: act this week. Tier set by likely downsell",
+     "churn": "0%",
+     "expected_loss": "$28k",
+     "expected_loss_usd": 27764.0,
+     "arr": "$426k",
+     "when": "renews Dec 18, 2026, in 17 days",
+     "owner": "CSM + Account Executive",
+     "attach": "A one-page usage summary showing where the account is growing",
+     "keep_out": [
+      "Don't open with a smaller quote. Lead with fit and growth.",
+      "A 15% price increase is planned for the renewal. Land the value story here; price comes later.",
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [],
+     "done_when": "Renewal ARR agreed at or near today's level, or a planned right-size offset by growth elsewhere",
+     "supporting": []
+    },
+    "facts": {
+     "account": "Cobalt Engineering",
+     "renewal": "December 2026 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Installed units",
+       "value": "2,687",
+       "change": ""
+      },
+      {
+       "measure": "Units under support",
+       "value": "2,072",
+       "change": ""
+      },
+      {
+       "measure": "Units reporting telemetry",
+       "value": "54%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "0",
+       "in_words": "No urgent issues this quarter."
+      },
+      {
+       "measure": "Unit return rate",
+       "value": "1.1%",
+       "in_words": "Very few units needed replacing."
+      },
+      {
+       "measure": "Units on supported firmware",
+       "value": "84%",
+       "in_words": "Your fleet is on supported firmware."
+      }
+     ],
+     "focus_areas": []
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-services-A-00076",
+   "profile": "services",
+   "draft": {
+    "account_id": "A-00076",
+    "account_name": "Keystone Hospitality",
+    "risk_tier": "critical",
+    "play": "Plan the discount step-down",
+    "play_id": "alert:discount_cliff",
+    "to": "Economic buyer",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Renewal pricing notice for your next term",
+      "body": "Hi [first name],\n\nI want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?\n\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-03",
+      "subject": "Re: Renewal pricing notice for your next term",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes this week work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-07",
+      "subject": "Renewal pricing notice for your next term",
+      "body": "I want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Put an executive sponsor on it from both companies and mark the renewal at risk in the forecast."
+     }
+    ],
+    "internal": {
+     "why": "Critical tier, Plan the discount step-down. Negotiation window: act this week. Tier set by churn odds",
+     "churn": "57%",
+     "expected_loss": "$1.76M",
+     "expected_loss_usd": 1762034.0,
+     "arr": "$2.83M",
+     "when": "renews Jan 21, 2027, in 51 days",
+     "owner": "Account Executive + RevOps",
+     "attach": "",
+     "keep_out": [
+      "Don't put the new price in this email. Share it on the call, tied to value delivered.",
+      "No executive sponsor. Invite one of their executives, and bring one of yours.",
+      "No meeting in 113 days. Expect some catching up, and confirm the goals on the success plan are still theirs.",
+      "Your own read of the account is 1 of 5. Bring your manager.",
+      "The contract was signed at a 45% discount. Prepare for a pricing conversation at renewal.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "How is the budget for next year looking, and who sets it?",
+      "What changed on your side since we last spoke?",
+      "Which of your leaders should see these results, and could we brief them?",
+      "What work should the remaining hours go to this quarter?",
+      "Which milestone matters most to you, and what date does it need to hit?"
+     ],
+     "done_when": "A renewal price is agreed internally and the customer has heard it at least 60 days before signature",
+     "supporting": [
+      "Re-engage a quiet account",
+      "Secure an executive sponsor"
+     ]
+    },
+    "facts": {
+     "account": "Keystone Hospitality",
+     "renewal": "January 2027 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Contracted hours",
+       "value": "12,680 hours",
+       "change": ""
+      },
+      {
+       "measure": "SLA attainment",
+       "value": "95.1%",
+       "change": ""
+      },
+      {
+       "measure": "Milestones on time",
+       "value": "60%",
+       "change": ""
+      }
+     ],
+     "working_well": [],
+     "focus_areas": [
+      {
+       "measure": "Hours used against plan",
+       "value": "46%",
+       "in_words": "Contracted hours are running behind plan. Let's line up the next pieces of work so the hours deliver value."
+      },
+      {
+       "measure": "Milestones on time",
+       "value": "60%",
+       "in_words": "Some milestones slipped this quarter. We'll reset the plan with you."
+      },
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "2",
+       "in_words": "You had urgent issues this quarter. We'll walk through what happened and what we fixed."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-services-A-00273",
+   "profile": "services",
+   "draft": {
+    "account_id": "A-00273",
+    "account_name": "Crescent Schools",
+    "risk_tier": "high",
+    "play": "Plan the discount step-down",
+    "play_id": "alert:discount_cliff",
+    "to": "Economic buyer",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Renewal pricing notice for your next term",
+      "body": "Hi [first name],\n\nI want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?\n\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\n\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\n\nBest,\nA. Rivera",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-04",
+      "subject": "Re: Renewal pricing notice for your next term",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next week or so work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nA. Rivera",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-08",
+      "subject": "Renewal pricing notice for your next term",
+      "body": "I want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Mark it at risk in the forecast call and bring in an executive if it moves to critical."
+     }
+    ],
+    "internal": {
+     "why": "High tier, Plan the discount step-down. Overdue: escalate this week. Tier set by large expected loss",
+     "churn": "23%",
+     "expected_loss": "$1.17M",
+     "expected_loss_usd": 1170080.0,
+     "arr": "$3.66M",
+     "when": "renewal was due Nov 13, 2026, 18 days overdue",
+     "owner": "Account Executive + RevOps",
+     "attach": "",
+     "keep_out": [
+      "Don't put the new price in this email. Share it on the call, tied to value delivered.",
+      "No meeting in 94 days. Expect some catching up, and confirm the goals on the success plan are still theirs.",
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "The contract was signed at a 60% discount. Prepare for a pricing conversation at renewal.",
+      "No business review in the last six months. Treat this one as a reset and keep it short.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "How is the budget for next year looking, and who sets it?",
+      "What changed on your side since we last spoke?",
+      "Looking back on the first term, did you get what you bought this for?",
+      "What work should the remaining hours go to this quarter?"
+     ],
+     "done_when": "A renewal price is agreed internally and the customer has heard it at least 60 days before signature",
+     "supporting": [
+      "Re-engage a quiet account",
+      "Retainer utilization plan"
+     ]
+    },
+    "facts": {
+     "account": "Crescent Schools",
+     "renewal": "renewal",
+     "at_a_glance": [
+      {
+       "measure": "Contracted hours",
+       "value": "15,690 hours",
+       "change": ""
+      },
+      {
+       "measure": "SLA attainment",
+       "value": "94.0%",
+       "change": ""
+      },
+      {
+       "measure": "Milestones on time",
+       "value": "71%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "0",
+       "in_words": "No urgent issues this quarter."
+      },
+      {
+       "measure": "Support satisfaction (CSAT)",
+       "value": "87%",
+       "in_words": "Your team rates our support highly."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Hours used against plan",
+       "value": "42%",
+       "in_words": "Contracted hours are running behind plan. Let's line up the next pieces of work so the hours deliver value."
+      },
+      {
+       "measure": "Milestones on time",
+       "value": "71%",
+       "in_words": "Some milestones slipped this quarter. We'll reset the plan with you."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-services-A-00250",
+   "profile": "services",
+   "draft": {
+    "account_id": "A-00250",
+    "account_name": "Ironleaf Analytics",
+    "risk_tier": "watch",
+    "play": "Milestone recovery",
+    "play_id": "alert:delivery_slipping",
+    "to": "Project sponsor",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "A revised plan for your milestones",
+      "body": "Hi [first name],\n\nA few milestones have slipped, and I want to reset expectations honestly. Here's the revised plan and what we're doing to keep it.\n\nCould we find 30 minutes in the next two weeks?\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-07",
+      "subject": "Re: A revised plan for your milestones",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next two weeks work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "email",
+      "send_on": "2026-12-14",
+      "subject": "Re: A revised plan for your milestones",
+      "body": "Hi [first name],\n\nI'll keep this short. I'd still value 30 minutes before your November 2027 renewal. If now isn't a good time, just tell me when is and I'll follow up then.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     }
+    ],
+    "internal": {
+     "why": "Watch tier, Milestone recovery. Early: monitor and fix root causes. Tier set by churn odds",
+     "churn": "44%",
+     "expected_loss": "$3.47M",
+     "expected_loss_usd": 3474389.0,
+     "arr": "$7.22M",
+     "when": "renews Nov 21, 2027, in 355 days",
+     "owner": "Engagement manager",
+     "attach": "The revised milestone plan",
+     "keep_out": [
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "The contract was signed at a 33% discount. Prepare for a pricing conversation at renewal.",
+      "No business review in the last six months. Treat this one as a reset and keep it short.",
+      "Their delivery lead changed in the last 90 days. Introduce the new lead in the meeting.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "Which milestone matters most to you, and what date does it need to hit?",
+      "How is the handover to the new delivery lead going from your side?",
+      "Milestones on time (54%): what's behind it on their side, and what would help?"
+     ],
+     "done_when": "Two consecutive milestones delivered on the revised dates",
+     "supporting": [
+      "Delivery continuity"
+     ]
+    },
+    "facts": {
+     "account": "Ironleaf Analytics",
+     "renewal": "November 2027 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Contracted hours",
+       "value": "32,450 hours",
+       "change": ""
+      },
+      {
+       "measure": "SLA attainment",
+       "value": "94.6%",
+       "change": ""
+      },
+      {
+       "measure": "Milestones on time",
+       "value": "54%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Time as a customer",
+       "value": "2.1 years",
+       "in_words": "Thank you for a long partnership."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Milestones on time",
+       "value": "54%",
+       "in_words": "Some milestones slipped this quarter. We'll reset the plan with you."
+      },
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "2",
+       "in_words": "You had urgent issues this quarter. We'll walk through what happened and what we fixed."
+      },
+      {
+       "measure": "Hours used against plan",
+       "value": "63%",
+       "in_words": "Contracted hours are running behind plan. Let's line up the next pieces of work so the hours deliver value."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-ai_usage-A-00250",
+   "profile": "ai_usage",
+   "draft": {
+    "account_id": "A-00250",
+    "account_name": "Ironleaf Analytics",
+    "risk_tier": "critical",
+    "play": "Pilot-to-production push",
+    "play_id": "alert:stalled_pilot",
+    "to": "Pilot owner",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Turning the pilot into results your team keeps",
+      "body": "Hi [first name],\n\nThe pilot has shown what's possible, and I want to make sure it turns into results your team keeps. Can we agree on what success looks like and pick one workflow to put into production this month?\n\nOne thing worth building on: your workloads run without hitting rate limits.\n\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-03",
+      "subject": "Re: Turning the pilot into results your team keeps",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes this week work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nD. Moreau",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-07",
+      "subject": "Turning the pilot into results your team keeps",
+      "body": "The pilot has shown what's possible, and I want to make sure it turns into results your team keeps. Can we agree on what success looks like and pick one workflow to put into production this month?",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Put an executive sponsor on it from both companies and mark the renewal at risk in the forecast."
+     }
+    ],
+    "internal": {
+     "why": "Critical tier, Pilot-to-production push. Negotiation window: act this week. Tier set by churn odds",
+     "churn": "68%",
+     "expected_loss": "$2.11M",
+     "expected_loss_usd": 2113918.0,
+     "arr": "$2.91M",
+     "when": "renews Dec 29, 2026, in 28 days",
+     "owner": "CSM + Solutions Engineer",
+     "attach": "",
+     "keep_out": [
+      "They pay from an experimental budget. Find out who owns the production budget and invite them.",
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "The contract was signed at a 33% discount. Prepare for a pricing conversation at renewal.",
+      "No business review in the last six months. Treat this one as a reset and keep it short.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "How is the budget for next year looking, and who sets it?",
+      "What has to be true for this to move into production before the renewal?",
+      "Which planned use cases haven't started yet, and what's holding them back?",
+      "Who on your side owns the migration off the retiring models, and when can they start?",
+      "Where would this sit in next year's budget, and who owns that line?"
+     ],
+     "done_when": "A production workflow is live and the economic buyer has agreed the conversion budget",
+     "supporting": [
+      "Burn recovery before true-up",
+      "Usage recovery"
+     ]
+    },
+    "facts": {
+     "account": "Ironleaf Analytics",
+     "renewal": "December 2026 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Usage (last 30 days)",
+       "value": "$20,376",
+       "change": "-28% vs last quarter"
+      },
+      {
+       "measure": "Licensed seats",
+       "value": "2,605",
+       "change": "-12% vs last quarter"
+      },
+      {
+       "measure": "Active users",
+       "value": "404",
+       "change": ""
+      },
+      {
+       "measure": "Share of usage in production",
+       "value": "15%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Rate-limit events (90 days)",
+       "value": "0",
+       "in_words": "Your workloads run without hitting rate limits."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Projected use of your commit",
+       "value": "15%",
+       "in_words": "You're on track to use less of your commitment than planned. We'd like to point that capacity at new use cases."
+      },
+      {
+       "measure": "Seat activation",
+       "value": "16% (404 of 2,605 seats active)",
+       "in_words": "A share of your licensed seats aren't active yet. Targeted enablement for those teams usually closes the gap fast."
+      },
+      {
+       "measure": "Active integrations",
+       "value": "0",
+       "in_words": "The product isn't connected to many of your systems yet. Integrations make it part of daily work."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-ai_usage-A-00052",
+   "profile": "ai_usage",
+   "draft": {
+    "account_id": "A-00052",
+    "account_name": "Keystone Medical",
+    "risk_tier": "high",
+    "play": "Collections and commercial review",
+    "play_id": "alert:payment_risk",
+    "to": "Accounts payable contact",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Checking on an open invoice",
+      "body": "Hi [first name],\n\nI noticed an open invoice and wanted to check it reached the right person on your side. Is anything holding it up that we can help sort out?\n\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\n\nBest,\nK. Nakamura",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-04",
+      "subject": "Re: Checking on an open invoice",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next week or so work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nK. Nakamura",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-08",
+      "subject": "Checking on an open invoice",
+      "body": "I noticed an open invoice and wanted to check it reached the right person on your side. Is anything holding it up that we can help sort out?",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Mark it at risk in the forecast call and bring in an executive if it moves to critical."
+     }
+    ],
+    "internal": {
+     "why": "High tier, Collections and commercial review. Overdue: escalate this week. Tier set by large expected loss",
+     "churn": "13%",
+     "expected_loss": "$222k",
+     "expected_loss_usd": 222274.0,
+     "arr": "$1.07M",
+     "when": "renewal was due Nov 13, 2026, 18 days overdue",
+     "owner": "Finance + Account Executive",
+     "attach": "",
+     "keep_out": [
+      "Don't mention days late, the renewal or any change in terms. Keep it a friendly check.",
+      "An invoice is 111 days past due. Settle it with finance before the meeting, not in it.",
+      "A 7% price increase is planned for the renewal. Land the value story here; price comes later.",
+      "Their last NPS response was 5 (a detractor). Ask what drove it early in the meeting.",
+      "Your own read of the account is 2 of 5. Bring your manager.",
+      "The contract was signed at a 41% discount. Prepare for a pricing conversation at renewal.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "How is the budget for next year looking, and who sets it?",
+      "Is anything holding up invoices on your side that we can help with?",
+      "What's the one thing we could do better that would change how you rate us?",
+      "Looking back on the first term, did you get what you bought this for?"
+     ],
+     "done_when": "The balance is current, or a signed payment plan is in place",
+     "supporting": [
+      "Plan the discount step-down",
+      "Detractor recovery"
+     ]
+    },
+    "facts": {
+     "account": "Keystone Medical",
+     "renewal": "renewal",
+     "at_a_glance": [
+      {
+       "measure": "Usage (last 30 days)",
+       "value": "$41,741",
+       "change": "-17% vs last quarter"
+      },
+      {
+       "measure": "Licensed seats",
+       "value": "970",
+       "change": "+3% vs last quarter"
+      },
+      {
+       "measure": "Active users",
+       "value": "287",
+       "change": ""
+      },
+      {
+       "measure": "Share of usage in production",
+       "value": "55%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Deployment stage",
+       "value": "Production",
+       "in_words": "You're live in production."
+      },
+      {
+       "measure": "Usage on retiring models",
+       "value": "0%",
+       "in_words": "Your usage runs on current models."
+      },
+      {
+       "measure": "Rate-limit events (90 days)",
+       "value": "0",
+       "in_words": "Your workloads run without hitting rate limits."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Seat activation",
+       "value": "30% (287 of 970 seats active)",
+       "in_words": "A share of your licensed seats aren't active yet. Targeted enablement for those teams usually closes the gap fast."
+      },
+      {
+       "measure": "Usage trend",
+       "value": "-17% vs the prior 90 days",
+       "in_words": "Usage has dipped this quarter. Let's find out what changed and what would bring it back."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  },
+  {
+   "id": "outreach-ai_usage-A-00054",
+   "profile": "ai_usage",
+   "draft": {
+    "account_id": "A-00054",
+    "account_name": "Westbrook Wealth",
+    "risk_tier": "watch",
+    "play": "Technical escalation",
+    "play_id": "alert:critical_support",
+    "to": "Technical lead, with the primary contact on copy",
+    "touches": [
+     {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Our plan to resolve your open issue",
+      "body": "Hi [first name],\n\nI know the recent issues have been painful, and I'm sorry. We've put a named engineering owner on it. I'd like to walk you through the plan and check in weekly until it's fixed.\n\nCould we find 30 minutes in the next two weeks?\n\nBest,\nJ. Okafor",
+      "internal_note": ""
+     },
+     {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-07",
+      "subject": "Re: Our plan to resolve your open issue",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next two weeks work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nJ. Okafor",
+      "internal_note": ""
+     },
+     {
+      "touch": 3,
+      "channel": "email",
+      "send_on": "2026-12-14",
+      "subject": "Re: Our plan to resolve your open issue",
+      "body": "Hi [first name],\n\nI'll keep this short. I'd still value 30 minutes before your December 2026 renewal. If now isn't a good time, just tell me when is and I'll follow up then.\n\nBest,\nJ. Okafor",
+      "internal_note": ""
+     }
+    ],
+    "internal": {
+     "why": "Watch tier, Technical escalation. Negotiation window: act this week. Tier set by high-severity alert",
+     "churn": "7%",
+     "expected_loss": "$97k",
+     "expected_loss_usd": 97367.0,
+     "arr": "$862k",
+     "when": "renews Dec 8, 2026, in 7 days",
+     "owner": "Support manager + CSM",
+     "attach": "The dated remediation plan with the named engineering owner",
+     "keep_out": [
+      "No executive sponsor. Invite one of their executives, and bring one of yours.",
+      "No meeting in 69 days. Expect some catching up, and confirm the goals on the success plan are still theirs.",
+      "Churn odds, the risk tier, alerts and the play name stay internal."
+     ],
+     "questions": [
+      "Is the fix plan working for your team, and is there anything still blocking you?",
+      "Which of your leaders should see these results, and could we brief them?",
+      "Looking back on the first term, did you get what you bought this for?",
+      "Are the usage costs predictable enough for your budget owner?"
+     ],
+     "done_when": "No new urgent tickets for 30 days and the post-incident review is shared with the customer",
+     "supporting": [
+      "Spend governance and re-commit",
+      "Secure an executive sponsor"
+     ]
+    },
+    "facts": {
+     "account": "Westbrook Wealth",
+     "renewal": "December 2026 renewal",
+     "at_a_glance": [
+      {
+       "measure": "Usage (last 30 days)",
+       "value": "$67,226",
+       "change": "+11% vs last quarter"
+      },
+      {
+       "measure": "Licensed seats",
+       "value": "703",
+       "change": "-2% vs last quarter"
+      },
+      {
+       "measure": "Active users",
+       "value": "285",
+       "change": ""
+      },
+      {
+       "measure": "Share of usage in production",
+       "value": "60%",
+       "change": ""
+      }
+     ],
+     "working_well": [
+      {
+       "measure": "Deployment stage",
+       "value": "Production",
+       "in_words": "You're live in production."
+      },
+      {
+       "measure": "Usage on retiring models",
+       "value": "0%",
+       "in_words": "Your usage runs on current models."
+      },
+      {
+       "measure": "Workloads running",
+       "value": "6",
+       "in_words": "You run several workloads on the platform."
+      }
+     ],
+     "focus_areas": [
+      {
+       "measure": "Urgent (P1) tickets",
+       "value": "3",
+       "in_words": "You had urgent issues this quarter. We'll walk through what happened and what we fixed."
+      },
+      {
+       "measure": "Rate-limit events (90 days)",
+       "value": "8",
+       "in_words": "Your workloads hit rate limits this quarter. Let's right-size limits and plan capacity together."
+      },
+      {
+       "measure": "Active integrations",
+       "value": "1",
+       "in_words": "The product isn't connected to many of your systems yet. Integrations make it part of daily work."
+      }
+     ]
+    },
+    "source": "rules",
+    "note": ""
+   }
+  }
+ ]
+}
