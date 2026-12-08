@@ -9,10 +9,14 @@ from renewal_risk.config import load_config
 from renewal_risk.narrate import (
     MODEL,
     MODEL_ENV,
+    ROLE_WORDS,
     account_facts,
+    brief_problems,
     fallback_narrative,
     narrate,
     narrate_one,
+    person_owners,
+    talk_track_terms,
     to_markdown,
     unsupported_figures,
 )
@@ -118,3 +122,40 @@ def test_a_brief_with_a_made_up_figure_is_replaced_by_the_rules_brief(scored):
 def test_the_rules_brief_passes_its_own_check(scored):
     for _, row in scored.head(25).iterrows():
         assert unsupported_figures(fallback_narrative(row), account_facts(row)) == []
+
+
+@pytest.mark.parametrize(
+    "change,reason",
+    [
+        ({"talk_track": "I know churn has been on your mind. Can we talk this week?"}, "'churn' in the talk track"),
+        ({"talk_track": "Your health score dipped, so I'd like to catch up."}, "'health score'"),
+        ({"save_plan": [{"action": "Book a call", "owner": "Dana", "when": "this week"}]}, "Dana as an owner"),
+        ({"talk_track": None}, "incomplete"),
+    ],
+)
+def test_a_brief_that_fails_a_check_is_replaced_by_the_rules_brief(scored, change, reason):
+    bad = {k: v for k, v in (GOOD | change).items() if v is not None}
+    out = narrate_one(scored.iloc[0], FakeClient(bad))
+    assert out["source"] == "rules" and reason in out["note"] and "rules-based brief used" in out["note"]
+
+
+def test_roles_pass_and_names_dont():
+    plan = [{"owner": o} for o in ("CSM", "Account Executive + Finance", "AE with the CSM", "Engagement manager")]
+    assert person_owners(plan) == []
+    assert person_owners([{"owner": "Dana"}, {"owner": "Priya Shah"}]) == ["Dana", "Priya Shah"]
+    assert "csm" in ROLE_WORDS
+
+
+def test_a_product_model_isnt_a_leak():
+    assert brief_problems(GOOD | {"talk_track": "Your new model rollout went well."}, FACTS) == []
+
+
+def test_the_rules_brief_passes_every_check(trained, books, as_of):
+    terms = talk_track_terms()
+    for p, (_, model) in trained.items():
+        accounts = score(books[p], load_config(p), model, as_of=as_of).accounts
+        for _, row in accounts.iterrows():
+            assert brief_problems(fallback_narrative(row), account_facts(row), terms=terms) == [], (
+                p,
+                row["account_id"],
+            )
