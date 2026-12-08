@@ -44,6 +44,7 @@ where = ["src"]
     "zapier/*.yaml",
     "zapier/schemas/*.json",
     "zapier/samples/*.json",
+    "claude_eval_data/*.json",
     "py.typed",
 ]
 

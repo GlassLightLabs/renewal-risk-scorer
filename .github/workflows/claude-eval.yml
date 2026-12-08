@@ -1,0 +1,53 @@
+name: Claude eval (live, paid)
+
+# Runs only when someone with write access starts it from the Actions tab. It calls the Claude API with the
+# ANTHROPIC_API_KEY repository secret and costs money: see docs/claude-eval.md for the estimate.
+on:
+  workflow_dispatch:
+    inputs:
+      features:
+        description: "Features to run (comma-separated: brief, reasons, outreach)"
+        default: "brief,reasons,outreach"
+        required: true
+      model:
+        description: "Claude model id (blank for the built-in default)"
+        default: ""
+        required: false
+      max_cost:
+        description: "Refuse to start if the run could cost more than this many US dollars"
+        default: "5"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[claude]"
+      - name: Live eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FEATURES: ${{ inputs.features }}
+          MODEL: ${{ inputs.model }}
+          MAX_COST: ${{ inputs.max_cost }}
+        run: |
+          renewal-risk claude-eval --live --features "$FEATURES" --max-cost "$MAX_COST" \
+            ${MODEL:+--claude-model "$MODEL"} --out claude_eval_out
+          cat claude_eval_out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report and recording
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: claude-eval
+          path: claude_eval_out/
+          if-no-files-found: ignore

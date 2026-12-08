@@ -1,0 +1,350 @@
+{
+ "version": 1,
+ "source": "fixtures",
+ "model": "fixtures (rules output with planted mistakes, not Claude)",
+ "recorded_at": "fixtures",
+ "calls": [
+  {
+   "feature": "brief",
+   "key": "093c11fceced8dc1df21",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Cedar Ridge Freight: 46% churn risk, $85,867 expected ARR at risk\", \"why_at_risk\": [\"Under 35% of licensed seats active, a downsell signal\", \"Seat utilization: 18% (58 of 330 seats active)\", \"Active-user trend (90d): -26% vs 90 days ago\"], \"save_plan\": [{\"action\": \"Find the teams holding unused seats and the reason they never activated\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Run targeted onboarding for the largest inactive group\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Decide early whether to rightsize seats or reallocate them, rather than discover it at renewal\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"A good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "5d1ad228495f42facdfb",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Halcyon Freight: 3% churn risk, $110,903 expected ARR at risk, $987,654 in open expansion\", \"why_at_risk\": [\"Champion left in the last 90 days with the renewal inside 6 months\", \"Active users down 30% or more versus 90 days ago\", \"Active-user trend (90d): -35% vs 90 days ago\", \"Champion left (90d): yes\"], \"save_plan\": [{\"action\": \"Identify the new decision maker and book an intro within two weeks\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Re-sell the business case with outcomes delivered to date\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Multi-thread with an executive sponsor and one more day-to-day champion\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"I heard about the change on your side and wanted to reach out early. I'd like to bring you up to speed on what your team has achieved with us and hear what matters most to you going forward.\"}",
+   "usage": {},
+   "planted": "headline quotes $987,654, which isn't in the facts"
+  },
+  {
+   "feature": "brief",
+   "key": "b33414472c35e6afcb51",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Keystone Hospitality \\u2014 42% churn risk, $691,598 expected ARR at risk\", \"why_at_risk\": [\"No meeting with the customer in 90+ days\", \"Enterprise account with no executive sponsor\", \"Seat utilization: 11% (247 of 2,309 seats active)\", \"Active-user trend (90d): -29% vs 90 days ago\"], \"save_plan\": [{\"action\": \"Reach out to your contact and one other stakeholder with a specific reason to meet\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Offer something useful, such as a usage review, a roadmap preview or a benchmark against peers\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Agree a standing check-in cadence through the renewal\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"It's been a while since we connected, and I'd like to catch up before your renewal. I can bring a short review of how your team is using the product and a few ideas on getting more from it.\"}",
+   "usage": {},
+   "planted": "headline uses an em dash"
+  },
+  {
+   "feature": "brief",
+   "key": "de0edce022c66f34c47b",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Westbrook Consulting: 6% churn risk, $30,739 expected ARR at risk\", \"why_at_risk\": [\"Enterprise account with no executive sponsor\", \"Executive sponsor: no\", \"Active-user trend (90d): -22% vs 90 days ago\"], \"save_plan\": [{\"action\": \"Ask your champion which executive owns the outcome the product supports\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Set up an executive-to-executive introduction with a short agenda on results and priorities\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Hold an executive business review before the renewal window opens\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"I know churn is on your mind. As we plan the next term, it would help to make sure the right leader on your side sees the results your team is getting. Who should we include, and would a short review with them be useful?\"}",
+   "usage": {},
+   "planted": "talk track mentions churn"
+  },
+  {
+   "feature": "brief",
+   "key": "004302c9ed8458e7d770",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Crescent Schools: 56% churn risk, $954,288 expected ARR at risk\", \"why_at_risk\": [\"Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback\", \"No meeting with the customer in 90+ days\", \"Run-rate vs commit: 45%\", \"Commit pacing: 50%\"], \"save_plan\": [{\"action\": \"Find the workloads planned at signing that never launched and why\", \"owner\": \"Dana\", \"when\": \"before the renewal\"}, {\"action\": \"Run a workshop to activate one new workload in the next 30 days\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Right-size the commit early rather than lose the renewal outright\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"You're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?\"}",
+   "usage": {},
+   "planted": "an owner is a person's name"
+  },
+  {
+   "feature": "brief",
+   "key": "76907e5eb1c0528e0134",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Ironleaf Analytics: 11% churn risk, $633,539 expected ARR at risk\", \"why_at_risk\": [\"Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback\", \"Latest NPS response is a detractor (0-6)\", \"Run-rate vs commit: 64%\", \"Commit pacing: 69%\"], \"save_plan\": [{\"action\": \"Find the workloads planned at signing that never launched and why\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Run a workshop to activate one new workload in the next 30 days\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Right-size the commit early rather than lose the renewal outright\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}]}",
+   "usage": {},
+   "planted": "JSON is missing the talk track"
+  },
+  {
+   "feature": "brief",
+   "key": "5c32d350529898742d7c",
+   "model": "fixtures",
+   "stop_reason": "refusal",
+   "text": "{\"headline\": \"Cobalt Builders: 1% churn risk, $63,398 expected ARR at risk\", \"why_at_risk\": [\"First renewal (under 14 months as a customer)\", \"Tenure: 12 months\", \"Commit pacing: 88%\"], \"save_plan\": [{\"action\": \"Find where the customer is likely to cut, such as unused seats, idle capacity or a team that stopped using the product\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Bring a right-sized proposal before they ask, paired with growth in a team or use case that is working\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Offer price protection or a longer term in exchange for holding the commitment\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"Ahead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\"}",
+   "usage": {},
+   "planted": "model declined"
+  },
+  {
+   "feature": "brief",
+   "key": "4669a126484f9409e7c3",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Granite Wealth: 10% churn risk, $51,765 expected ARR at risk\", \"why_at_risk\": [\"Latest NPS response is a detractor (0-6)\", \"Under 50% of reserved capacity in use\", \"Run-rate vs commit: 71%\", \"Reserved capacity used: 47%\"], \"save_plan\": [{\"action\": \"Call the person who gave the low score within a week and find the root cause\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Agree one visible fix with a date, and deliver it before the renewal conversation\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Ask them to rate us again once the fix is in\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"Thanks for the time last month. Thanks for the time last month. Thanks for the time last month. Thanks for the time last month. Thanks for the time last month. Thanks for the time last month.\"}",
+   "usage": {},
+   "planted": "talk track runs six sentences"
+  },
+  {
+   "feature": "brief",
+   "key": "5ce1e4d7f0b97733480b",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Crescent Schools: 74% churn risk, $96,912 expected ARR at risk\", \"why_at_risk\": [\"Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback\", \"No meeting with the customer in 90+ days\", \"Contract coverage of installed base: 23%\", \"Days since last meeting: 207 days\"], \"save_plan\": [{\"action\": \"Reconcile the install base against contracts and list uncovered units\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Quote coverage for the gap with a co-terming offer\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Show the cost of break-fix and third-party maintenance versus coverage\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"We found some units that aren't under a support contract. I'd like to show you what that exposure looks like and an easy way to bring them under one renewal date.\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "7b175f056f7cd3e90caa",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Brightwater Clinics: 42% churn risk, $122,727 expected ARR at risk\", \"why_at_risk\": [\"Customer is evaluating a competitor\", \"Three or more P1 tickets or escalations in the last 90 days\", \"Competitor or third-party maintainer evaluation: yes\", \"Contract coverage of installed base: 55%\"], \"save_plan\": [{\"action\": \"Find out what triggered the evaluation and who is running it\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Bring a quantified value review and a roadmap briefing to the economic buyer\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Prepare a retention offer with a clear walk-away point before negotiation\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"I understand you are looking at other options, and that's fair. Could you share what prompted it? I'd like to make sure you are comparing against everything you get from us today, including what's coming next.\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "1824fde16941fd20e8ea",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Cobalt Engineering: 0% churn risk, $27,764 expected ARR at risk\", \"why_at_risk\": [\"Renewal uplift: 15%\", \"Multi-year contract: no\"], \"save_plan\": [{\"action\": \"Find where the customer is likely to cut, such as unused seats, idle capacity or a team that stopped using the product\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Bring a right-sized proposal before they ask, paired with growth in a team or use case that is working\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Offer price protection or a longer term in exchange for holding the commitment\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"Ahead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "13440b8c3af851e9cf88",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Granite Travel: 8% churn risk, $12,157 expected ARR at risk\", \"why_at_risk\": [\"No meeting with the customer in 90+ days\", \"Under 40% of units send telemetry, so health is mostly unseen\", \"Days since last meeting: 207 days\", \"Telemetry-connected units: 25%\"], \"save_plan\": [{\"action\": \"Reach out to your contact and one other stakeholder with a specific reason to meet\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Offer something useful, such as a usage review, a roadmap preview or a benchmark against peers\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Agree a standing check-in cadence through the renewal\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"It's been a while since we connected, and I'd like to catch up before your renewal. I can bring a short review of how your team is using the product and a few ideas on getting more from it.\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "4e443862bc1a94918bee",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Keystone Hospitality: 57% churn risk, $1,762,034 expected ARR at risk\", \"why_at_risk\": [\"Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback\", \"No meeting with the customer in 90+ days\", \"Hours pacing vs contract: 46%\", \"Milestones on time: 60%\"], \"save_plan\": [{\"action\": \"Decide the renewal price before the conversation, whether to hold, step down part of the discount, or go to list\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Tie any price move to value delivered and to added scope or term\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Give the customer notice early so the change is budgeted, not a surprise at signature\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"I want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "dbaf9cb9c8eb2d6dc4c8",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Crescent Schools: 23% churn risk, $1,170,080 expected ARR at risk\", \"why_at_risk\": [\"Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback\", \"No meeting with the customer in 90+ days\", \"Hours pacing vs contract: 42%\", \"SLA attainment: 94.0%\"], \"save_plan\": [{\"action\": \"Decide the renewal price before the conversation, whether to hold, step down part of the discount, or go to list\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Tie any price move to value delivered and to added scope or term\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Give the customer notice early so the change is budgeted, not a surprise at signature\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"I want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "8c151a6037037bb972ea",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Ironleaf Analytics: 44% churn risk, $3,474,389 expected ARR at risk\", \"why_at_risk\": [\"Fewer than 70% of milestones delivered on time\", \"Delivery lead changed in the last 90 days\", \"Hours pacing vs contract: 63%\", \"Milestones on time: 54%\"], \"save_plan\": [{\"action\": \"Re-baseline the late milestones with the client sponsor\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Fix the staffing or dependency behind the slips\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Report progress weekly until milestones are back on plan\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"A few milestones have slipped, and I want to reset expectations honestly. Here's the revised plan and what we're doing to keep it.\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "140df84d7d50caaafedb",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Boulder Retail: 3% churn risk, $95,670 expected ARR at risk\", \"why_at_risk\": [\"First renewal (under 14 months as a customer)\", \"CSAT: 78%\", \"Days past due: 22 days\"], \"save_plan\": [{\"action\": \"Confirm renewal intent and who signs, at least 90 days out\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Send a short value summary in the customer's own metrics before the quote\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Ask about new teams or use cases while sentiment is good\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"Your renewal is coming up and things look like they are working well. I'd love 20 minutes to recap what your team got out of this year and hear what you want to do next.\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "1411a5221398b56beadb",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Ironleaf Analytics: 68% churn risk, $2,113,918 expected ARR at risk\", \"why_at_risk\": [\"Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback\", \"Pilot with under 40% of usage in production; it ends without a business case unless it moves\", \"Projected commit use at term end: 15%\", \"Production share of usage: 15%\"], \"save_plan\": [{\"action\": \"Agree written success criteria and a production go-live date with the pilot sponsor\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Ship one production workflow with an integration before the pilot end date\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Line up the economic buyer and a core budget line for the conversion\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"The pilot has shown what's possible, and I want to make sure it turns into results your team keeps. Can we agree on what success looks like and pick one workflow to put into production this month?\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "15259d77918f9d1a3289",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Keystone Medical: 13% churn risk, $222,274 expected ARR at risk\", \"why_at_risk\": [\"Signed at a discount of 30% or more and renews within 6 months, so moving toward list price will meet pushback\", \"Invoice 60+ days past due\", \"Days past due: 111 days\", \"Production share of usage: 55%\"], \"save_plan\": [{\"action\": \"Confirm the invoice reached the right AP contact and is not disputed\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Agree a payment plan if cash is the issue and flag the account to leadership\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Hold renewal pricing changes until the balance is current\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"I noticed an open invoice and wanted to check it reached the right person on your side. Is anything holding it up that we can help sort out?\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "3b53a8067bf22ca9a7e4",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Westbrook Wealth: 7% churn risk, $97,367 expected ARR at risk\", \"why_at_risk\": [\"Three or more P1 tickets or escalations in the last 90 days\", \"Enterprise account with no executive sponsor\", \"Rate-limit or spend-cap hits (90d): 8\", \"Days since last meeting: 69 days\"], \"save_plan\": [{\"action\": \"Open an executive escalation with a named engineering owner\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Send the customer a dated remediation plan and run a weekly status call\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Hold a post-incident review before the renewal conversation\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"I know the recent issues have been painful, and I'm sorry. We've put a named engineering owner on it. I'd like to walk you through the plan and check in weekly until it's fixed.\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "brief",
+   "key": "45ce72dfc9424287c6ff",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"headline\": \"Crescent Medical: 3% churn risk, $31,945 expected ARR at risk\", \"why_at_risk\": [\"30%+ of usage runs on models retiring before the renewal; plan the migration now\", \"Usage on models retiring before renewal: 47%\", \"Production share of usage: 62%\"], \"save_plan\": [{\"action\": \"List the customer's workflows on retiring models and their shutdown dates\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Run evals on the replacement model and share the results\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}, {\"action\": \"Schedule the cutover well before both the shutdown and the renewal\", \"owner\": \"CSM\", \"when\": \"before the renewal\"}], \"talk_track\": \"Some of your workflows run on a model that's being retired. I'd like to show you how the replacement performs on your use cases and agree a cutover date well before the deadline.\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "reasons",
+   "key": "e364894462551514ef83",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"labels\": [{\"note_id\": \"saas-N-00050\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"Rollout stalled after the first team and never reached the other regions\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00056\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"They felt ignored after the account changed hands; this is their third CSM in a year\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00076\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00079\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"the customer said it was not worth the money\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00130\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"They decided their own developers could cover what they used us for\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00147\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Our champion left the company in the summer and the new Director of IT wasn't invested\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00151\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00153\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00192\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Invoice still unpaid after 90 days and the contract lapsed during collections\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00193\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00201\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"Consolidating onto another vendor's platform as part of a tools review; Quillstack won\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00203\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"The pilot never converted to production and the project lost its funding\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00209\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00247\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00262\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00322\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Their exec asked what they got for the money last year and the team came up empty\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00330\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Bugs every week\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00331\", \"cause\": \"pricing_mistake\", \"secondary\": \"none\", \"evidence\": \"The app lacks the reporting they need for their board pack\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00360\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"The renewal number went up and their CFO wouldn't sign without a fight\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00397\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Invoice still unpaid after 90 days and the contract lapsed during collections\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00484\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00494\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00523\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Their team found the same totals coming out different on two screens and stopped trusting \", \"confidence\": \"high\"}, {\"note_id\": \"saas-N-00554\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"The renewal fell through a gap between their purchasing system and ours\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00033\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"Procurement pushed for a cheaper option as part of a cost reduction program\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00037\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00060\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00100\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00109\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00114\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00136\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00151\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00167\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"They were acquired and the parent company is standardizing on its own stack\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00191\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00202\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00222\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Payment failed twice and the PO expired before the renewal was processed\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00230\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00243\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"The model they built on is being retired and they didn't want to rebuild\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00247\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Adoption stayed low after launch and they couldn't justify the spend internally\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00276\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Bugs every week\", \"confidence\": \"high\"}]}",
+   "usage": {},
+   "planted": "saas-N-00079: evidence paraphrased; saas-N-00331: cause outside the taxonomy; consumption-N-00114: wrong cause"
+  },
+  {
+   "feature": "reasons",
+   "key": "351c5b0884254d682d44",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"labels\": [{\"note_id\": \"consumption-N-00314\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Payment failed twice and the PO expired before the renewal was processed\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00316\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"The business is shutting down the division that used the platform\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00325\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"Procurement pushed for a cheaper option as part of a cost reduction program\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00349\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"The admin who ran the data platform resigned and nobody picked it up\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00472\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Executive sponsor departed; the incoming VP of Customer Experience has their own preferred\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00519\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"Consolidating onto another vendor's platform as part of a tools review; Tessaro won\", \"confidence\": \"high\"}, {\"note_id\": \"consumption-N-00529\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00070\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00075\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00091\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Most of what they bought this term was never touched\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00105\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00125\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Since Priya moved on, nobody there really owns this, and our emails go unanswered\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00231\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00262\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00301\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"They told us money is tight until their next funding round\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00318\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00344\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"Rollout stalled after the first team and never reached the other regions\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00354\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"the customer said it was not worth the money\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00373\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"The pilot never converted to production and the project lost its funding\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00475\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Their accounts payable team never received the paperwork they needed to release the money\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00524\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"Poor support experience; we missed the SLA on four tickets in a row\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00538\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"They needed a Salesforce integration we don't support, and the roadmap slipped again\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00551\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"The renewal fell through a gap between their purchasing system and ours\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00558\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Billing error on the last invoice was disputed and never resolved\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00583\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"They had to chase us for every answer and said it felt like they were the ones managing th\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00592\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"Overage charges last quarter caused bill shock with their finance team\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00593\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00594\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Executive sponsor departed; the incoming Head of Data has their own preferred tools\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00629\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Low adoption outside the Toronto office; the rest went back to spreadsheets\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00643\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"They lost their largest customer and are cutting back to the core business\", \"confidence\": \"high\"}, {\"note_id\": \"hardware-N-00650\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00037\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"Feature gap on audit logs was a dealbreaker for their security review\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00049\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"They said the price increase at renewal was too expensive to approve\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00056\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"They are not seeing enough value from the engagement to keep paying for it\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00061\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"The renewal fell through a gap between their purchasing system and ours\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00070\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Adoption stayed low after launch and they couldn't justify the spend internally\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00086\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00096\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00110\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"They decided their own developers could cover what they used us for\", \"confidence\": \"high\"}]}",
+   "usage": {},
+   "planted": "consumption-N-00358: note left unlabeled; hardware-N-00354: evidence paraphrased"
+  },
+  {
+   "feature": "reasons",
+   "key": "c13af687d3ec31446715",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"labels\": [{\"note_id\": \"services-N-00117\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"They paid for a year and spent most of it waiting on their own IT to connect the systems\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00137\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00168\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00251\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"The whole product line we supported is being wound up by their board\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00252\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00276\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00279\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Invoice still unpaid after 90 days and the contract lapsed during collections\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00337\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"Poor support experience; we missed the SLA on four tickets in a row\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00338\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"They need everything in one view for the regional managers and we can only give them expor\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00350\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"They felt ignored after the account changed hands; this is their third CSM in a year\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00354\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"Low adoption outside the Toronto office; the rest went back to spreadsheets\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00407\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Two outages during their month-end close; they lost confidence in the engagement\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00431\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Our champion left the company in the summer and the new Head of Data wasn't invested\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00438\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"They switched to Norvale after a competitive bake-off\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00507\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Their accounts payable team never received the paperwork they needed to release the money\", \"confidence\": \"high\"}, {\"note_id\": \"services-N-00512\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00032\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Most of what they bought this term was never touched\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00051\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"The renewal number went up and their CFO wouldn't sign without a fight\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00080\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00208\", \"cause\": \"price_budget\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00213\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Their exec asked what they got for the money last year and the team came up empty\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00223\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00225\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00231\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00257\", \"cause\": \"business_change\", \"secondary\": \"none\", \"evidence\": \"Renewing at a smaller size\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00278\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"Support took weeks to respond on their critical ticket and nobody followed up\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00284\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Not renewing\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00300\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"Implementation never finished; they were still waiting on the SSO integration at renewal\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00319\", \"cause\": \"product_gap\", \"secondary\": \"none\", \"evidence\": \"The copilot lacks the reporting they need for their board pack\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00336\", \"cause\": \"adoption_value\", \"secondary\": \"none\", \"evidence\": \"Leadership said there was no clear ROI from the copilot\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00402\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Executive sponsor departed; the incoming Director of IT has their own preferred tools\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00423\", \"cause\": \"sponsor_loss\", \"secondary\": \"none\", \"evidence\": \"Since Priya moved on, nobody there really owns this, and our emails go unanswered\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00436\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00462\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Bugs every week\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00480\", \"cause\": \"onboarding\", \"secondary\": \"none\", \"evidence\": \"Implementation never finished; they were still waiting on the SSO integration at renewal\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00501\", \"cause\": \"product_quality\", \"secondary\": \"none\", \"evidence\": \"Constant bugs in the scheduler and three P1 escalations this quarter\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00514\", \"cause\": \"competitor\", \"secondary\": \"none\", \"evidence\": \"They built it in-house with their own engineering team\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00577\", \"cause\": \"support_experience\", \"secondary\": \"none\", \"evidence\": \"Poor support experience; we missed the SLA on four tickets in a row\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00579\", \"cause\": \"billing_payment\", \"secondary\": \"none\", \"evidence\": \"Invoice still unpaid at 78 days; their AP contact says the PO expired\", \"confidence\": \"high\"}, {\"note_id\": \"ai_usage-N-00796\", \"cause\": \"unclear\", \"secondary\": \"none\", \"evidence\": \"\", \"confidence\": \"high\"}]}",
+   "usage": {},
+   "planted": "services-N-00354: wrong cause"
+  },
+  {
+   "feature": "outreach",
+   "key": "24cd89afa358ef349204",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Getting the rest of your team onboarded\", \"body\": \"Hi [first name],\\n\\nA good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.\\n\\nCould we find 30 minutes this week?\\n\\nBest,\\nK. Nakamura\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "outreach",
+   "key": "e5ec47295a0d5ecbdf07",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"A quick introduction, and what your team has achieved with us\", \"body\": \"Hi [first name],\\n\\nI noticed your account looks at risk this quarter. I heard about the change on your side and wanted to reach out early. I'd like to bring you up to speed on what your team has achieved with us and hear what matters most to you going forward.\\n\\nOne thing worth building on: your teams use a broad set of features (feature adoption: 72%).\\n\\nCould we find 30 minutes in the next week or so?\\n\\nBest,\\nJ. Okafor\"}",
+   "usage": {},
+   "planted": "email says the account is at risk"
+  },
+  {
+   "feature": "outreach",
+   "key": "c5384de5a35e4681754f",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Catching up before your October 2027 renewal\", \"body\": \"Hi [first name],\\n\\nAdoption is up 37% since we last spoke. It's been a while since we connected, and I'd like to catch up before your renewal. I can bring a short review of how your team is using the product and a few ideas on getting more from it.\\n\\nOne thing worth building on: your teams rarely need support (tickets per 100 seats: 2.8).\\n\\nCould we find 30 minutes in the next two weeks?\\n\\nBest,\\nD. Moreau\"}",
+   "usage": {},
+   "planted": "email quotes 37%, which isn't in the facts"
+  },
+  {
+   "feature": "outreach",
+   "key": "661cd73195aa057277ec",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Bringing your planned workloads across\", \"body\": \"Hi [first name],\\n\\nYou're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?\\n\\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\"}",
+   "usage": {},
+   "planted": "sign-off dropped"
+  },
+  {
+   "feature": "outreach",
+   "key": "80147b9c5622ec5346ad",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Bringing your planned workloads across\", \"body\": \"Hi [first name],\\n\\nWe value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. You're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?\\n\\nOne thing worth building on: you run several workloads on the platform (workloads running: 6).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\\n\\nBest,\\nD. Moreau\"}",
+   "usage": {},
+   "planted": "body padded past the word limit"
+  },
+  {
+   "feature": "outreach",
+   "key": "b114391b91f07559bac9",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Shaping your next term around how your team works today\", \"body\": \"Hi [first name],\\n\\nLooking forward to it! Ahead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\\n\\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next two weeks.\\n\\nBest,\\nT. Brennan\"}",
+   "usage": {},
+   "planted": "exclamation mark added"
+  },
+  {
+   "feature": "outreach",
+   "key": "165f106255c272b3751f",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Bringing all your units under one support contract\", \"body\": \"Hi [first name],\\n\\nI know a competitor has been in touch. We found some units that aren't under a support contract. I'd like to show you what that exposure looks like and an easy way to bring them under one renewal date.\\n\\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\\n\\nCould we find 30 minutes this week?\\n\\nBest,\\nA. Rivera\"}",
+   "usage": {},
+   "planted": "email mentions a competitor"
+  },
+  {
+   "feature": "outreach",
+   "key": "2a3614da7d88bbebf0b3",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Your next term with us: a value review\", \"body\": \"Hi [first name],\\n\\nAs we get closer to your renewal, I'd like to put together a review of what your team has achieved with us this year and walk you through what's coming next on our roadmap. I want to make sure you have the full picture as you plan for next year.\\n\\nCould we find some time in the next week or so?\\n\\nBest,\\nS. Patel\"}",
+   "usage": {},
+   "planted": "meeting length dropped"
+  },
+  {
+   "feature": "outreach",
+   "key": "f9382d224f6ea14c1d8b",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Shaping your next term around how your team works today\", \"body\": \"Hi [first name],\\n\\nAhead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\\n\\nOne thing worth building on: very few units needed replacing (unit return rate: 1.1%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next two weeks.\\n\\nBest,\\nT. Brennan\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "outreach",
+   "key": "93d72b0c0cd864f30e25",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Renewal pricing notice for your next term\", \"body\": \"Hi [first name],\\n\\nI want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\\n\\nBest,\\nD. Moreau\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "outreach",
+   "key": "67bd1bcae99c48a98c9b",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Renewal pricing notice for your next term\", \"body\": \"Hi [first name],\\n\\nI want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?\\n\\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\\n\\nBest,\\nA. Rivera\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "outreach",
+   "key": "0635f15d21bb1af27a8e",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"A revised plan for your milestones\", \"body\": \"Hi [first name],\\n\\nA few milestones have slipped, and I want to reset expectations honestly. Here's the revised plan and what we're doing to keep it.\\n\\nCould we find 30 minutes in the next two weeks?\\n\\nBest,\\nD. Moreau\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "outreach",
+   "key": "c5b222feb341269f1f94",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Turning the pilot into results your team keeps\", \"body\": \"Hi [first name],\\n\\nThe pilot has shown what's possible, and I want to make sure it turns into results your team keeps. Can we agree on what success looks like and pick one workflow to put into production this month?\\n\\nOne thing worth building on: your workloads run without hitting rate limits.\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\\n\\nBest,\\nD. Moreau\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "outreach",
+   "key": "cdb8e47b28e5eb3ab648",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Checking on an open invoice\", \"body\": \"Hi [first name],\\n\\nI noticed an open invoice and wanted to check it reached the right person on your side. Is anything holding it up that we can help sort out?\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\\n\\nBest,\\nK. Nakamura\"}",
+   "usage": {},
+   "planted": ""
+  },
+  {
+   "feature": "outreach",
+   "key": "28d095442aa614384079",
+   "model": "fixtures",
+   "stop_reason": "end_turn",
+   "text": "{\"subject\": \"Our plan to resolve your open issue\", \"body\": \"Hi [first name],\\n\\nI know the recent issues have been painful, and I'm sorry. We've put a named engineering owner on it. I'd like to walk you through the plan and check in weekly until it's fixed.\\n\\nCould we find 30 minutes in the next two weeks?\\n\\nBest,\\nJ. Okafor\"}",
+   "usage": {},
+   "planted": ""
+  }
+ ]
+}

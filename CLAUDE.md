@@ -37,7 +37,7 @@ If `start.sh` is not executable after a download, run `bash start.sh`. If the po
 
 ## Things that cost money or reach other people: ask first
 
-- **Claude API features** (`--claude` flags, the "Rewrite with Claude" and "Read the notes with Claude" buttons)
+- **Claude API features** (`--claude` flags, `claude-eval --live`, the "Rewrite with Claude" and "Read the notes with Claude" buttons)
   make paid API calls with the person's own key. Only use them when they ask.
 - **Webhook sends** (`--notify`, the Send button on the Automations tab) post events to their Zapier Catch Hook,
   which can create CRM tasks and Slack posts. Only send when they ask, and say how many events go out.
