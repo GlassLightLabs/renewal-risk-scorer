@@ -4,8 +4,10 @@ Each at-risk account gets a short brief a CSM or renewals rep can act on: a head
 save plan with owners and dates, and a talk track for the next customer call. Claude only sees the facts the
 scorer computed (scores, drivers, alerts, the rule-based play), is told to use nothing else, and returns
 JSON that is validated against a schema. Every dollar amount, percentage and count in Claude's brief is
-then checked against those facts (:func:`unsupported_figures`); a brief that uses a number the data doesn't
-hold is replaced by the rules-based brief, with a note naming the figure.
+then checked against those facts (:func:`unsupported_figures`), the talk track is checked for internal
+words the customer must not hear (churn, tier, score...), and every save-plan owner must be a role, not a
+person (:func:`brief_problems`). A brief that fails any check is replaced by the rules-based brief, with a
+note saying why.
 
 Without an API key, or if a call fails, every account still gets a deterministic narrative built from the
 same facts and the rule-based play, so the tool never depends on the API to be useful.
@@ -254,6 +256,106 @@ def unsupported_in(texts: Iterable[str], facts: Any) -> list[str]:
     return bad
 
 
+# Words that say an owner is a role, not a person. A save-plan owner with none of them ("Dana", "Priya Shah") is
+# taken for a person's name. The playbooks' own owners ("Engagement manager", "Finance + Account Executive",
+# "AE with the CSM") all pass.
+ROLE_WORDS = (
+    "csm",
+    "ae",
+    "se",
+    "customer success",
+    "account",
+    "executive",
+    "engineer",
+    "engineering",
+    "architect",
+    "support",
+    "leader",
+    "leadership",
+    "lead",
+    "manager",
+    "management",
+    "director",
+    "vp",
+    "head",
+    "sales",
+    "renewals",
+    "revops",
+    "operations",
+    "finance",
+    "billing",
+    "deal desk",
+    "legal",
+    "procurement",
+    "product",
+    "marketing",
+    "onboarding",
+    "services",
+    "delivery",
+    "engagement",
+    "partner",
+    "sponsor",
+    "team",
+    "rep",
+    "owner",
+    "cs",
+)
+# Said to the customer, so on top of the outreach copilot's internal words: no scores, no talk of a model's
+# prediction. Not "model" alone: in the AI-usage profile a model is the product the customer runs.
+TALK_TRACK_EXTRA = ("score", "scores", "risk model", "predicted", "prediction")
+
+
+def whole_words(text: str, terms: Iterable[str]) -> list[str]:
+    """The terms that appear in ``text`` as whole words or phrases, case-insensitive."""
+    low = text.lower()
+    return [t for t in terms if re.search(rf"(?<![a-z]){re.escape(t.lower())}(?![a-z])", low)]
+
+
+def talk_track_terms() -> list[str]:
+    """Words the talk track must not say: the outreach templates' internal words plus scores and predictions."""
+    from .outreach import load_outreach_config  # outreach imports this module, so import it here
+
+    return [*(load_outreach_config().settings.get("internal_terms") or []), *TALK_TRACK_EXTRA]
+
+
+def person_owners(plan: Iterable[dict[str, Any]]) -> list[str]:
+    """Save-plan owners that read as a person's name rather than a role."""
+    return [str(s.get("owner", "")) for s in plan if not whole_words(str(s.get("owner", "")), ROLE_WORDS)]
+
+
+def _complete(data: Any) -> bool:
+    if not isinstance(data, dict) or any(k not in data for k in NARRATIVE_SCHEMA["required"]):
+        return False
+    plan = data["save_plan"]
+    return (
+        isinstance(data["headline"], str)
+        and isinstance(data["talk_track"], str)
+        and isinstance(data["why_at_risk"], list)
+        and isinstance(plan, list)
+        and all(
+            isinstance(s, dict) and all(isinstance(s.get(k), str) for k in ("action", "owner", "when")) for s in plan
+        )
+    )
+
+
+def brief_problems(brief: Any, facts: dict[str, Any], *, terms: list[str] | None = None) -> list[str]:
+    """Why a Claude brief can't be used: missing parts, figures not in the data, internal words in the talk
+    track (the rep says it to the customer), or a person named as an owner. Empty when the brief is usable."""
+    if not _complete(brief):
+        return ["came back incomplete"]
+    problems: list[str] = []
+    bad = unsupported_figures(brief, facts)
+    if bad:
+        problems.append(f"used figures not in the data ({', '.join(bad[:3])})")
+    leaked = whole_words(brief["talk_track"], terms if terms is not None else talk_track_terms())
+    if leaked:
+        problems.append(f"said {', '.join(repr(w) for w in leaked[:3])} in the talk track")
+    people = person_owners(brief["save_plan"])
+    if people:
+        problems.append(f"named {', '.join(people[:3])} as an owner instead of a role")
+    return problems
+
+
 def _client() -> Any | None:
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return None
@@ -288,10 +390,9 @@ def narrate_one(row: pd.Series, client: Any | None = None, *, model: str | None 
             return fallback_narrative(row) | {"note": "model declined; rules-based brief used"}
         text = next(b.text for b in response.content if getattr(b, "type", None) == "text")
         data = json.loads(text)
-        bad = unsupported_figures(data, facts)
-        if bad:
-            note = f"Claude's brief used figures not in the data ({', '.join(bad[:3])}); rules-based brief used"
-            return fallback_narrative(row) | {"note": note}
+        problems = brief_problems(data, facts)
+        if problems:
+            return fallback_narrative(row) | {"note": f"Claude's brief {problems[0]}; rules-based brief used"}
         done = row.get("play_exit_criteria")
         # The definition of done comes from the playbook word for word, not from the model.
         return {**data, **({"done_when": done} if done else {}), "source": model}

@@ -37,7 +37,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from .narrate import _client, default_model, unsupported_in
+from .narrate import _client, default_model, unsupported_in, whole_words
 from .pipeline import ScoreResult, fmt_money
 from .qbr import Qbr, QbrConfig, build_qbr, find_account
 
@@ -245,8 +245,18 @@ def customer_facts(q: Qbr, renewal: str) -> dict[str, Any]:
 
 def internal_words(text: str, terms: list[str]) -> list[str]:
     """Internal terms that appear in ``text`` as whole words, case-insensitive."""
-    low = text.lower()
-    return [t for t in terms if re.search(rf"(?<![a-z]){re.escape(t.lower())}(?![a-z])", low)]
+    return whole_words(text, terms)
+
+
+# Topics a rewrite may keep but never bring up: the collections play's email asks about an open invoice, so the
+# rewrite keeps that question; any other play's rewrite that mentions an invoice or a pricing change is rejected.
+DRAFT_ONLY_TOPICS = ("invoice", "invoices", "payment", "payments", "pricing change", "pricing changes", "billing")
+
+
+def new_topics(draft_text: str, text: str) -> list[str]:
+    """Draft-only topics that ``text`` raises and ``draft_text`` (the rules draft and its facts) doesn't."""
+    allowed = set(whole_words(draft_text, DRAFT_ONLY_TOPICS))
+    return [t for t in whole_words(text, DRAFT_ONLY_TOPICS) if t not in allowed]
 
 
 def draft_problems(draft: OutreachDraft, cfg: OutreachConfig) -> list[str]:
@@ -372,7 +382,9 @@ Rules:
 - Keep the draft's purpose, its ask and its greeting and sign-off lines exactly as written, placeholders included.
 - Use only the facts given. Never invent numbers, names, dates, products, events or promises.
 - Write numbers exactly as they appear in the facts. Don't work out new ones.
-- Never mention risk, scores, health, odds, forecasts, tiers, competitors, invoices or pricing changes.
+- Never mention risk, scores, health, odds, forecasts, tiers or competitors.
+- Don't bring up invoices, payments, billing or pricing changes. If the draft already asks about one (an open
+  invoice, say), keep that question as the draft puts it and add nothing to it.
 - At most 150 words in the body. Plain English, no jargon, no em dashes, no exclamation marks.
 - Return the subject line and the full email body."""
 
@@ -428,6 +440,10 @@ def rewrite_with_claude(
         problems.append("dropped the greeting or sign-off")
     if len(body.split()) > MAX_WORDS:
         problems.append(f"ran over {MAX_WORDS} words")
+    given = draft.email.subject + "\n" + draft.email.body + "\n" + json.dumps(draft.facts, default=str)
+    raised = new_topics(given, subject + "\n" + body)
+    if raised:
+        problems.append(f"brought up {raised[0]}, which the draft didn't mention")
     if problems:
         return _with_note(draft, f"Claude's email {problems[0]}; rules draft kept")
     candidate.source = model

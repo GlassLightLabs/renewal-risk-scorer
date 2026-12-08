@@ -65,11 +65,17 @@ PRICES: dict[str, dict[str, float]] = {
 CHARS_PER_TOKEN = 3.0
 TYPICAL_OUTPUT_TOKENS = {"brief": 1200, "reasons": 4000, "outreach": 600}
 
-# The roles the brief prompt allows as owners, and words a customer must never hear on a call or read in an email.
-ROLES = ("csm", "customer success manager", "account executive", "solutions engineer", "support manager", "cs leader")
-# Not "model" alone: in the AI-usage profile a model is the product the customer runs, not the risk model.
-TALK_TRACK_EXTRA = ("score", "scores", "risk model", "predicted", "prediction")
-OFF_LIMITS = ("competitor", "competitors", "invoice", "invoices", "past due", "overdue", "forecast", "price increase")
+# Topics an outreach rewrite must not raise: the tool's own draft-only topics plus internal words that would
+# also count as leaks. Allowed when the rules draft or its facts already raise them.
+OFF_LIMITS = (
+    *outreach.DRAFT_ONLY_TOPICS,
+    "competitor",
+    "competitors",
+    "past due",
+    "overdue",
+    "forecast",
+    "price increase",
+)
 EM_DASHES = (chr(0x2014), " -- ")
 _STOP = {
     "with",
@@ -456,7 +462,7 @@ def check_brief(case: dict[str, Any], entry: dict[str, Any], terms: list[str]) -
     account = str(facts.get("account") or "")
     out.append(Check(cid, "names_the_account", account.lower() in data["headline"].lower(), data["headline"][:80]))
     plan = data["save_plan"]
-    owners = [s["owner"] for s in plan if not any(r in s["owner"].lower() for r in ROLES)]
+    owners = narrate.person_owners(plan)
     out.append(Check(cid, "owners_are_roles", not owners, ", ".join(owners)))
     out.append(Check(cid, "plan_has_steps", bool(plan) and all(s["action"] and s["when"] for s in plan)))
     play = [_words(a) for a in facts["recommended_play"]["actions"]]
@@ -466,7 +472,7 @@ def check_brief(case: dict[str, Any], entry: dict[str, Any], terms: list[str]) -
     else:
         out.append(Check(cid, "builds_on_the_play", None))
     talk = data["talk_track"]
-    leaked = outreach.internal_words(talk, [*terms, *TALK_TRACK_EXTRA])
+    leaked = narrate.whole_words(talk, terms)
     out.append(Check(cid, "talk_track_customer_safe", not leaked, ", ".join(leaked)))
     n = _sentences(talk)
     out.append(Check(cid, "talk_track_two_or_three_sentences", 2 <= n <= 4, f"{n} sentences"))
@@ -511,8 +517,9 @@ def check_outreach(case: dict[str, Any], entry: dict[str, Any], cfg: outreach.Ou
         out.append(Check(cid, "keeps_the_ask", ask[0] in body, "" if ask[0] in body else f"dropped '{ask[0]}'"))
     else:
         out.append(Check(cid, "keeps_the_ask", None))
-    # A topic the rules draft already raises (the collections play asks about an open invoice) isn't new.
-    allowed = set(outreach.internal_words(draft.email.subject + "\n" + draft.email.body, list(OFF_LIMITS)))
+    # A topic the rules draft or its facts already raise (the collections play asks about an open invoice) isn't new.
+    given = draft.email.subject + "\n" + draft.email.body + "\n" + json.dumps(draft.facts, default=str)
+    allowed = set(outreach.internal_words(given, list(OFF_LIMITS)))
     topics = [t for t in outreach.internal_words(text, list(OFF_LIMITS)) if t not in allowed]
     out.append(Check(cid, "no_off_limits_topics", not topics, ", ".join(topics)))
     out.append(Check(cid, "no_em_dashes", not _dashes([text])))
@@ -580,7 +587,7 @@ def _run_features(client: _Logged, cases: dict[str, Any], features: Iterable[str
     kept: dict[str, list[bool]] = {f: [] for f in feats}
     extra: dict[str, Any] = {}
     ocfg = outreach.load_outreach_config()
-    terms = list(ocfg.settings.get("internal_terms") or [])
+    terms = narrate.talk_track_terms()
     if "brief" in feats:
         client.feature = "brief"
         for case in cases["brief"]:
@@ -805,7 +812,7 @@ CHECK_TEXT = {
     "keeps_greeting_and_sign_off": "Keeps the greeting and sign-off",
     "under_word_limit": f"Body is {outreach.MAX_WORDS} words or fewer",
     "keeps_the_ask": "Keeps the ask (the meeting length)",
-    "no_off_limits_topics": "No competitors, invoices, past due or price increases the draft didn't raise",
+    "no_off_limits_topics": "No invoices, payments, pricing changes or competitors the draft didn't raise",
     "no_exclamation_marks": "No exclamation marks",
 }
 
@@ -939,6 +946,7 @@ _OUTREACH_PLANTS: dict[int, tuple[str, str]] = {
     5: ("no_exclamation_marks", "exclamation mark added"),
     6: ("no_off_limits_topics", "email mentions a competitor"),
     7: ("keeps_the_ask", "meeting length dropped"),
+    8: ("no_off_limits_topics", "email brings up an invoice the draft didn't mention"),
 }
 # Note positions (in cases order) whose fixture label carries a planted mistake.
 _REASON_PLANTS: dict[int, tuple[str, str]] = {
@@ -995,6 +1003,7 @@ def _fixture_email(payload: dict[str, Any], i: int, cfg: outreach.OutreachConfig
             2: "Adoption is up 37% since we last spoke.",
             5: "Looking forward to it!",
             6: "I know a competitor has been in touch.",
+            8: "I also wanted to check the latest invoice reached you.",
         }.get(i)
         head, _, tail = body.partition("\n\n")
         if insert:

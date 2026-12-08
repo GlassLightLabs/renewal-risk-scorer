@@ -12,6 +12,7 @@ from renewal_risk.config import load_config
 from renewal_risk.outreach import (
     CSV_COLUMNS,
     MAX_WORDS,
+    SYSTEM_PROMPT,
     OutreachError,
     build_outreach,
     draft_account,
@@ -185,6 +186,10 @@ def test_claude_rewrite_is_kept_when_it_passes(scored, books):
         ({"subject": "Your renewal", "body": "Hello!\n\nLet's talk.\n\nThanks"}, "greeting"),
         ({"subject": "Your renewal", "body": "Hi [first name],\n\n" + "word " * MAX_WORDS + "\n\nBest,"}, "words"),
         ({"subject": "", "body": ""}, "empty"),
+        (
+            {"subject": "Your renewal", "body": "Hi [first name],\n\nDid the latest invoice reach you?\n\nBest,"},
+            "invoice",
+        ),
     ],
 )
 def test_claude_rewrite_falls_back_when_a_check_fails(scored, books, payload, reason):
@@ -193,6 +198,25 @@ def test_claude_rewrite_falls_back_when_a_check_fails(scored, books, payload, re
     out = rewrite_with_claude(d, load_outreach_config(), FakeClient(payload), model="test-model")
     assert out.source == "rules" and out.email.body == original
     assert reason in out.note and "rules draft kept" in out.note
+
+
+def test_collections_rewrite_may_keep_the_drafts_invoice_question(scored, books):
+    cfg = load_outreach_config()
+    found = [
+        (p, str(aid))
+        for p in PROFILES
+        for aid, play in zip(scored[p].accounts["account_id"], scored[p].accounts["play_id"], strict=False)
+        if play == "alert:payment_risk"
+    ]
+    assert found, "the sample books should hold an account on the collections play"
+    p, aid = found[0]
+    d = draft_account(scored[p], books[p], aid, config=cfg)
+    assert "invoice" in d.email.body
+    ask = "I wanted to check the open invoice reached the right person on your side."
+    body = f"Hi [first name],\n\n{ask}\n\nBest,\n[your name]"
+    out = rewrite_with_claude(d, cfg, FakeClient({"subject": d.email.subject, "body": body}), model="test-model")
+    assert out.source == "test-model", out.note
+    assert "Don't bring up invoices" in SYSTEM_PROMPT and "keep that question" in SYSTEM_PROMPT
 
 
 def test_claude_errors_and_refusals_keep_the_rules_draft(scored, books):

@@ -69,7 +69,7 @@ export ANTHROPIC_API_KEY=...
 renewal-risk outreach my_renewals.csv --model model.json --top 10 --claude
 ```
 
-With `--claude`, or the button on the app's Outreach tab, Claude rewrites each account's first email to read more like a person wrote it to that customer. It costs one API call per account, so it's off by default. Claude sees only the customer-facing facts and the rules draft: never churn odds, tiers, alerts or the internal checklist. Its email has to keep the greeting and sign-off, stay under 170 words, and pass both checks above. If it doesn't, or the call fails, the rules draft is kept and the reason is noted (`Email 1 source` in the Markdown, `source` in the CSV). The follow-up's subject line follows the new subject.
+With `--claude`, or the button on the app's Outreach tab, Claude rewrites each account's first email to read more like a person wrote it to that customer. It costs one API call per account, so it's off by default. Claude sees only the customer-facing facts and the rules draft: never churn odds, tiers, alerts or the internal checklist. Its email has to keep the greeting and sign-off, stay under 170 words, pass both checks above, and raise no invoice, payment, billing or pricing change the rules draft didn't. The collections play's email is about an open invoice, so its rewrite keeps that question as the draft puts it. If it doesn't, or the call fails, the rules draft is kept and the reason is noted (`Email 1 source` in the Markdown, `source` in the CSV). The follow-up's subject line follows the new subject.
 
 ## Your own wording
 

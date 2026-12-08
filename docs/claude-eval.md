@@ -4,9 +4,9 @@ Three features can ask Claude for help, each only when you turn it on and set `A
 
 | Feature | What Claude writes | What the tool already checks before it keeps Claude's answer |
 |---|---|---|
-| Account brief (`demo`, `score`, the app) | headline, why at risk, save plan, talk track | every figure is in the account's data; a refusal or broken answer falls back to the rules brief |
+| Account brief (`demo`, `score`, the app) | headline, why at risk, save plan, talk track | every figure is in the account's data, the talk track has no internal word (churn, tier, score...), and every owner is a role; a refusal or broken answer falls back to the rules brief too |
 | Churn-reason labels (`reasons --classifier claude`) | a root cause and a quote from each note | the cause is in the taxonomy and the quote is copied word for word from the note |
-| Outreach rewrite (`outreach --claude`) | the first renewal email | no internal word, no figure outside the customer-facing facts, greeting and sign-off kept, 170 words or fewer |
+| Outreach rewrite (`outreach --claude`) | the first renewal email | no internal word, no figure outside the customer-facing facts, no invoice, payment or pricing change the draft didn't raise, greeting and sign-off kept, 170 words or fewer |
 
 When a check fails, the tool keeps its rules version, so a bad answer never reaches a CSM or a customer. What the checks above don't tell you is how often Claude gets it right, and what kind of miss it makes when it doesn't. `renewal-risk claude-eval` measures that.
 
@@ -55,7 +55,7 @@ The report also gives the share of notes whose final label, after the tool's che
 - Keeps the greeting and sign-off
 - 170 words or fewer
 - Keeps the ask (the meeting length the rules draft asks for)
-- No competitors, invoices, past due, overdue, forecasts or price increases, unless the rules draft already raised it (the collections play asks about an open invoice)
+- No invoices, payments, billing, pricing changes, competitors, past due, overdue, forecasts or price increases, unless the rules draft or its facts already raise it (the collections play asks about an open invoice)
 - No em dashes and no exclamation marks
 
 Every feature also reports how many answers the tool itself kept.
@@ -68,7 +68,7 @@ Every feature also reports how many answers the tool itself kept.
 renewal-risk claude-eval
 ```
 
-With no recording given, it replays `claude_eval_data/fixtures.json`: the rules output with 22 mistakes planted on purpose (an invented figure, an em dash, "churn" in a talk track, a person as owner, a refusal, paraphrased evidence, a cause outside the taxonomy, a dropped sign-off, a padded email and so on). The report carries a banner saying these are fixtures, not Claude. The tests check that every planted mistake is caught by its check and that nothing else fails, so a check that stops working fails CI.
+With no recording given, it replays `claude_eval_data/fixtures.json`: the rules output with 23 mistakes planted on purpose (an invented figure, an em dash, "churn" in a talk track, a person as owner, a refusal, paraphrased evidence, a cause outside the taxonomy, a dropped sign-off, a padded email and so on). The report carries a banner saying these are fixtures, not Claude. The tests check that every planted mistake is caught by its check and that nothing else fails, so a check that stops working fails CI.
 
 **What a live run would cost, without calling anything:**
 

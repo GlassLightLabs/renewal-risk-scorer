@@ -10,7 +10,7 @@ from renewal_risk import narrate
 from renewal_risk.cli import main
 from renewal_risk.synth import PROFILES
 
-# Every mistake planted in the bundled fixtures, and the check that must catch it. Nothing else may fail.
+# Every mistake planted in the bundled fixtures (23), and the check that must catch it. Nothing else may fail.
 PLANTED = {
     ("brief-saas-A-90001", "figures_in_data"),
     ("brief-saas-A-00076", "no_em_dashes"),
@@ -34,6 +34,7 @@ PLANTED = {
     ("outreach-hardware-A-00273", "no_internal_words"),
     ("outreach-hardware-A-00273", "no_off_limits_topics"),
     ("outreach-hardware-A-90002", "keeps_the_ask"),
+    ("outreach-hardware-A-00210", "no_off_limits_topics"),
 }
 
 
@@ -79,11 +80,11 @@ def test_every_planted_mistake_is_caught_and_nothing_else(fixtures_result):
 def test_tool_guard_outcome_is_reported(fixtures_result):
     s = ce.summarize(fixtures_result)
     assert s["source"] == "fixtures"
-    # The brief guard only checks figures and refusals, so the em dash, the leaked word and the person's name
-    # get through; the eval shows it.
-    assert s["features"]["brief"]["kept_by_tool"]["kept"] == 18
+    # The brief guard rejects invented figures, refusals, broken answers, internal words in the talk track and
+    # people as owners; an em dash and a long talk track still get through, and the eval shows it.
+    assert s["features"]["brief"]["kept_by_tool"]["kept"] == 15
     assert s["features"]["reasons"]["kept_by_tool"]["kept"] == 116
-    assert s["features"]["outreach"]["kept_by_tool"]["kept"] == 10
+    assert s["features"]["outreach"]["kept_by_tool"]["kept"] == 9
     assert 0 < s["features"]["reasons"]["rules_only_accuracy"] < 1
 
 
@@ -95,6 +96,14 @@ def test_a_changed_prompt_reads_as_stale_not_as_a_pass(monkeypatch):
     assert f["checks"]["valid_output"]["passed"] == 0
     assert f["checks"]["figures_in_data"]["scored"] == 0
     assert "no recorded response" in f["failures"][0]["detail"]
+
+
+def test_collections_email_keeps_its_invoice_question(fixtures_result):
+    cases = {c["id"]: c for c in ce.load_cases()["outreach"]}
+    collections = [cid for cid, c in cases.items() if c["draft"]["play_id"] == "alert:payment_risk"]
+    assert collections
+    failed = {case for case, _ in _failures(fixtures_result)}
+    assert not set(collections) & failed
 
 
 def test_request_key_ignores_the_model_only():

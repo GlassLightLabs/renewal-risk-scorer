@@ -213,7 +213,7 @@
   },
   {
    "feature": "outreach",
-   "key": "24cd89afa358ef349204",
+   "key": "793a42ccc57065234f15",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Getting the rest of your team onboarded\", \"body\": \"Hi [first name],\\n\\nA good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.\\n\\nCould we find 30 minutes this week?\\n\\nBest,\\nK. Nakamura\"}",
@@ -222,7 +222,7 @@
   },
   {
    "feature": "outreach",
-   "key": "e5ec47295a0d5ecbdf07",
+   "key": "c99d6a9ba4adcc423883",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"A quick introduction, and what your team has achieved with us\", \"body\": \"Hi [first name],\\n\\nI noticed your account looks at risk this quarter. I heard about the change on your side and wanted to reach out early. I'd like to bring you up to speed on what your team has achieved with us and hear what matters most to you going forward.\\n\\nOne thing worth building on: your teams use a broad set of features (feature adoption: 72%).\\n\\nCould we find 30 minutes in the next week or so?\\n\\nBest,\\nJ. Okafor\"}",
@@ -231,7 +231,7 @@
   },
   {
    "feature": "outreach",
-   "key": "c5384de5a35e4681754f",
+   "key": "4178777cc455451337b7",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Catching up before your October 2027 renewal\", \"body\": \"Hi [first name],\\n\\nAdoption is up 37% since we last spoke. It's been a while since we connected, and I'd like to catch up before your renewal. I can bring a short review of how your team is using the product and a few ideas on getting more from it.\\n\\nOne thing worth building on: your teams rarely need support (tickets per 100 seats: 2.8).\\n\\nCould we find 30 minutes in the next two weeks?\\n\\nBest,\\nD. Moreau\"}",
@@ -240,7 +240,7 @@
   },
   {
    "feature": "outreach",
-   "key": "661cd73195aa057277ec",
+   "key": "43e77f70c193956a557f",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Bringing your planned workloads across\", \"body\": \"Hi [first name],\\n\\nYou're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?\\n\\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\"}",
@@ -249,7 +249,7 @@
   },
   {
    "feature": "outreach",
-   "key": "80147b9c5622ec5346ad",
+   "key": "4cba903dbccfbcb8e6b7",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Bringing your planned workloads across\", \"body\": \"Hi [first name],\\n\\nWe value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. We value the partnership and want the next term to work well. You're pacing below your commit, and I'd like to help close the gap. Which workloads did you plan to bring over that haven't moved yet?\\n\\nOne thing worth building on: you run several workloads on the platform (workloads running: 6).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\\n\\nBest,\\nD. Moreau\"}",
@@ -258,7 +258,7 @@
   },
   {
    "feature": "outreach",
-   "key": "b114391b91f07559bac9",
+   "key": "9deabc4d06eee41280f1",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Shaping your next term around how your team works today\", \"body\": \"Hi [first name],\\n\\nLooking forward to it! Ahead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\\n\\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next two weeks.\\n\\nBest,\\nT. Brennan\"}",
@@ -267,7 +267,7 @@
   },
   {
    "feature": "outreach",
-   "key": "165f106255c272b3751f",
+   "key": "8ef313a028623bf86fc8",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Bringing all your units under one support contract\", \"body\": \"Hi [first name],\\n\\nI know a competitor has been in touch. We found some units that aren't under a support contract. I'd like to show you what that exposure looks like and an easy way to bring them under one renewal date.\\n\\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\\n\\nCould we find 30 minutes this week?\\n\\nBest,\\nA. Rivera\"}",
@@ -276,7 +276,7 @@
   },
   {
    "feature": "outreach",
-   "key": "2a3614da7d88bbebf0b3",
+   "key": "c3d5395687d5b86404ba",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Your next term with us: a value review\", \"body\": \"Hi [first name],\\n\\nAs we get closer to your renewal, I'd like to put together a review of what your team has achieved with us this year and walk you through what's coming next on our roadmap. I want to make sure you have the full picture as you plan for next year.\\n\\nCould we find some time in the next week or so?\\n\\nBest,\\nS. Patel\"}",
@@ -285,16 +285,16 @@
   },
   {
    "feature": "outreach",
-   "key": "f9382d224f6ea14c1d8b",
+   "key": "57bd7b0f4b6231e9fe58",
    "model": "fixtures",
    "stop_reason": "end_turn",
-   "text": "{\"subject\": \"Shaping your next term around how your team works today\", \"body\": \"Hi [first name],\\n\\nAhead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\\n\\nOne thing worth building on: very few units needed replacing (unit return rate: 1.1%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next two weeks.\\n\\nBest,\\nT. Brennan\"}",
+   "text": "{\"subject\": \"Shaping your next term around how your team works today\", \"body\": \"Hi [first name],\\n\\nI also wanted to check the latest invoice reached you. Ahead of your renewal, I'd like to make sure what you buy matches how your team works today. Can we look at usage together and shape a plan that fits, including where it's growing?\\n\\nOne thing worth building on: very few units needed replacing (unit return rate: 1.1%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next two weeks.\\n\\nBest,\\nT. Brennan\"}",
    "usage": {},
-   "planted": ""
+   "planted": "email brings up an invoice the draft didn't mention"
   },
   {
    "feature": "outreach",
-   "key": "93d72b0c0cd864f30e25",
+   "key": "d895856666366d40f92a",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Renewal pricing notice for your next term\", \"body\": \"Hi [first name],\\n\\nI want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\\n\\nBest,\\nD. Moreau\"}",
@@ -303,7 +303,7 @@
   },
   {
    "feature": "outreach",
-   "key": "67bd1bcae99c48a98c9b",
+   "key": "1cc0dcba024b472a87cf",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Renewal pricing notice for your next term\", \"body\": \"Hi [first name],\\n\\nI want to give you plenty of notice on renewal pricing so it fits your budget cycle. Can we walk through what you've used this year and the options for next term?\\n\\nOne thing worth building on: your team rates our support highly (support satisfaction: 87%).\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\\n\\nBest,\\nA. Rivera\"}",
@@ -312,7 +312,7 @@
   },
   {
    "feature": "outreach",
-   "key": "0635f15d21bb1af27a8e",
+   "key": "7167811813c5095d73f3",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"A revised plan for your milestones\", \"body\": \"Hi [first name],\\n\\nA few milestones have slipped, and I want to reset expectations honestly. Here's the revised plan and what we're doing to keep it.\\n\\nCould we find 30 minutes in the next two weeks?\\n\\nBest,\\nD. Moreau\"}",
@@ -321,7 +321,7 @@
   },
   {
    "feature": "outreach",
-   "key": "c5b222feb341269f1f94",
+   "key": "3494cb1582b0646030b9",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Turning the pilot into results your team keeps\", \"body\": \"Hi [first name],\\n\\nThe pilot has shown what's possible, and I want to make sure it turns into results your team keeps. Can we agree on what success looks like and pick one workflow to put into production this month?\\n\\nOne thing worth building on: your workloads run without hitting rate limits.\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes this week.\\n\\nBest,\\nD. Moreau\"}",
@@ -330,7 +330,7 @@
   },
   {
    "feature": "outreach",
-   "key": "cdb8e47b28e5eb3ab648",
+   "key": "f1b0290baaae476998c4",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Checking on an open invoice\", \"body\": \"Hi [first name],\\n\\nI noticed an open invoice and wanted to check it reached the right person on your side. Is anything holding it up that we can help sort out?\\n\\nIf it's easier to talk it through, I'm happy to find 30 minutes in the next week or so.\\n\\nBest,\\nK. Nakamura\"}",
@@ -339,7 +339,7 @@
   },
   {
    "feature": "outreach",
-   "key": "28d095442aa614384079",
+   "key": "ee986e14e4e995979dae",
    "model": "fixtures",
    "stop_reason": "end_turn",
    "text": "{\"subject\": \"Our plan to resolve your open issue\", \"body\": \"Hi [first name],\\n\\nI know the recent issues have been painful, and I'm sorry. We've put a named engineering owner on it. I'd like to walk you through the plan and check in weekly until it's fixed.\\n\\nCould we find 30 minutes in the next two weeks?\\n\\nBest,\\nJ. Okafor\"}",
