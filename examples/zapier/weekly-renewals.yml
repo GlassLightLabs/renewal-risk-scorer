@@ -5,8 +5,9 @@
 # RENEWAL_RISK_WEBHOOK_URL with your Zapier Catch Hook URL. Optionally add RENEWAL_RISK_WEBHOOK_TOKEN
 # and require it with a Filter step in the Zap. See docs/zapier.md in renewal-risk-scorer.
 #
-# Last week's scored_accounts.csv is kept in the Actions cache, so risk.escalated and the
-# only-new renewal.needs_plan events work from the second run on.
+# Last week's scored_accounts.csv is kept in the Actions cache, so risk.escalated, risk.improved and
+# the only-new renewal.needs_plan and renewal.milestone events work from the second run on.
+# Uncomment the extra lines for the flows you've built (docs/zapier.md lists all fourteen).
 
 name: Weekly renewal events
 
@@ -43,4 +44,8 @@ jobs:
           if [ -f last/scored_accounts.csv ]; then PREVIOUS="--previous last/scored_accounts.csv"; fi
           renewal-risk score data/book.csv --model data/model.json $PREVIOUS --notify --out this_week
           renewal-risk forecast data/book.csv --model data/model.json --notify --out this_week/forecast
+          # renewal-risk uplift data/book.csv --model data/model.json --notify --out this_week/uplift
+          # renewal-risk outreach data/book.csv --model data/model.json --notify --out this_week/outreach
+          # CRM writeback and the Sheets tracker (one event per changed account):
+          # renewal-risk score data/book.csv --model data/model.json $PREVIOUS --notify --event-types account.scored --max-events 1000 --out this_week/writeback
           rm -rf last && mv this_week last

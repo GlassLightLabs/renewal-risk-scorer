@@ -1,0 +1,383 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:renewal-risk-scorer:event:renewal.milestone:v1",
+  "title": "renewal.milestone",
+  "description": "A renewal crossed 120, 90, 60 or 30 days out, with the checkpoint for that milestone",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_type",
+    "event_id",
+    "source",
+    "as_of",
+    "generated_at",
+    "profile",
+    "profile_label",
+    "test",
+    "account_id",
+    "account_name",
+    "segment",
+    "csm_owner",
+    "rank",
+    "arr",
+    "arr_display",
+    "renewal_date",
+    "days_to_renewal",
+    "overdue",
+    "act_by",
+    "act_by_label",
+    "risk_tier",
+    "tier_reason",
+    "churn_probability",
+    "churn_pct",
+    "contraction_probability",
+    "expected_arr_loss",
+    "expected_arr_loss_display",
+    "health_score",
+    "watermelon",
+    "top_reason",
+    "alert_ids",
+    "alerts_text",
+    "high_severity_alerts",
+    "save_play",
+    "play_owner",
+    "next_step",
+    "play_steps_text",
+    "done_when",
+    "milestone_days",
+    "milestone_label",
+    "milestone_checkpoint",
+    "first_milestone",
+    "crm_risk_summary",
+    "message",
+    "crm_task_subject",
+    "crm_task_due_date",
+    "calendar_event_title",
+    "calendar_event_date",
+    "calendar_event_description",
+    "crm_task_body"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Version of this payload format. Bumped only for a change that would break a Zap.",
+      "const": "1"
+    },
+    "event_type": {
+      "type": "string",
+      "description": "What happened. Filter on this when one Catch Hook URL feeds several Zaps.",
+      "const": "renewal.milestone"
+    },
+    "event_id": {
+      "type": "string",
+      "description": "Stable ID for what the event is about (the same renewal gives the same ID every run). Use it to skip repeats, for example with Storage by Zapier or a CRM search."
+    },
+    "source": {
+      "type": "string",
+      "description": "Always renewal-risk-scorer."
+    },
+    "as_of": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Date the book was scored as of (YYYY-MM-DD)."
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "When the event was built (UTC, ISO 8601)."
+    },
+    "profile": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Industry profile key used for scoring (saas, ai_usage, consumption, hardware, services)."
+    },
+    "profile_label": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Industry profile name, for messages."
+    },
+    "test": {
+      "type": "boolean",
+      "description": "True for sample events sent while setting up a Zap. Add a Filter on test = false before any CRM step."
+    },
+    "account_id": {
+      "type": "string",
+      "description": "Your account ID from the book (often the CRM account ID, such as a Salesforce Account ID)."
+    },
+    "account_name": {
+      "type": "string",
+      "description": "Account name."
+    },
+    "segment": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Segment from the book, when it has one."
+    },
+    "csm_owner": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "CSM or account owner from the book."
+    },
+    "rank": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Priority rank in this run (1 is the account to act on first)."
+    },
+    "arr": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Annual recurring revenue up for renewal, in the book's currency."
+    },
+    "arr_display": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "ARR, short and formatted (for example $1.37M)."
+    },
+    "renewal_date": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Renewal date (YYYY-MM-DD)."
+    },
+    "days_to_renewal": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Days from as_of to the renewal date; negative when overdue."
+    },
+    "overdue": {
+      "type": "boolean",
+      "description": "True when the renewal date has passed and the renewal is still open."
+    },
+    "act_by": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Date to start the play by, from the tier's lead time (YYYY-MM-DD)."
+    },
+    "act_by_label": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "act_by for people: 'now' when it has passed, else the date."
+    },
+    "risk_tier": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Risk tier: critical, high, watch or low."
+    },
+    "tier_reason": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Why the account sits in its tier."
+    },
+    "churn_probability": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Probability the account churns at renewal (0 to 1)."
+    },
+    "churn_pct": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "churn_probability as a whole percent."
+    },
+    "contraction_probability": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Probability of a downsell at renewal (0 to 1)."
+    },
+    "expected_arr_loss": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Expected ARR lost at renewal: churn plus expected downsell."
+    },
+    "expected_arr_loss_display": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Expected loss, short and formatted."
+    },
+    "health_score": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Scorecard health score (0 to 100)."
+    },
+    "watermelon": {
+      "type": "boolean",
+      "description": "True when the scorecard looks green but the model sees high risk."
+    },
+    "top_reason": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "The single biggest reason for the risk, in words."
+    },
+    "alert_ids": {
+      "type": "string",
+      "description": "Comma-separated alert IDs on the account."
+    },
+    "alerts_text": {
+      "type": "string",
+      "description": "Alert messages, separated by semicolons."
+    },
+    "high_severity_alerts": {
+      "type": "integer",
+      "description": "Number of high-severity alerts."
+    },
+    "save_play": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Name of the play the playbook assigns."
+    },
+    "play_owner": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Who runs the play."
+    },
+    "next_step": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "The play's first step."
+    },
+    "play_steps_text": {
+      "type": "string",
+      "description": "Every step of the play, numbered, one per line."
+    },
+    "done_when": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "When the play counts as done."
+    },
+    "csm_email": {
+      "type": [
+        "null",
+        "number",
+        "string"
+      ],
+      "description": "CSM email, copied from a csm_email or owner_email column in the book when present."
+    },
+    "milestone_days": {
+      "type": "integer",
+      "description": "The days-to-renewal mark crossed: 120, 90, 60 or 30 by default."
+    },
+    "milestone_label": {
+      "type": "string",
+      "description": "The mark in words, for example '90 days to renewal'."
+    },
+    "milestone_checkpoint": {
+      "type": "string",
+      "description": "What should be true by this mark (a default checkpoint; edit MILESTONES to yours)."
+    },
+    "first_milestone": {
+      "type": "boolean",
+      "description": "True at the first mark (120 by default): filter on it to add the renewal to a calendar once."
+    },
+    "crm_risk_summary": {
+      "type": "string",
+      "description": "One line for a CRM text field or a sheet cell: tier, churn odds, expected loss, why, play and act-by date."
+    },
+    "message": {
+      "type": "string",
+      "description": "One-line, ready-to-post summary for Slack, Teams or an email subject line body."
+    },
+    "crm_task_subject": {
+      "type": "string",
+      "description": "Ready-made subject for a CRM task."
+    },
+    "crm_task_due_date": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Due date for the CRM task: the act-by date, or as_of when that has passed (YYYY-MM-DD)."
+    },
+    "calendar_event_title": {
+      "type": "string",
+      "description": "Ready-made all-day event title for the renewal date."
+    },
+    "calendar_event_date": {
+      "type": "string",
+      "description": "The renewal date, for an all-day calendar event (YYYY-MM-DD)."
+    },
+    "calendar_event_description": {
+      "type": "string",
+      "description": "Ready-made event description: ARR, risk, why and owner."
+    },
+    "crm_task_body": {
+      "type": "string",
+      "description": "Ready-made description for a CRM task: numbers, reasons, alerts, play and steps."
+    },
+    "shared_token": {
+      "type": "string",
+      "description": "Present only when RENEWAL_RISK_WEBHOOK_TOKEN is set: a shared secret a Filter step can check."
+    },
+    "owner_email": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "Owner email, copied from the book when present."
+    },
+    "crm_account_id": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "CRM account ID, copied from the book when present."
+    },
+    "crm_owner_id": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "CRM owner or user ID, copied from the book when present."
+    }
+  },
+  "additionalProperties": true
+}

@@ -44,7 +44,9 @@ If `start.sh` is not executable after a download, run `bash start.sh`. If the po
 - **Claude API features** (`--claude` flags, `claude-eval --live`, the "Rewrite with Claude" and "Read the notes with Claude" buttons)
   make paid API calls with the person's own key. Only use them when they ask.
 - **Webhook sends** (`--notify`, the Send button on the Automations tab) post events to their Zapier Catch Hook,
-  which can create CRM tasks and Slack posts. Only send when they ask, and say how many events go out.
+  which can create CRM tasks and deals, write risk fields onto CRM accounts, add calendar entries, open tickets,
+  create email drafts and post to Slack or Teams. Only send when they ask, and say how many events go out.
+  Outreach events become drafts only; never set up a flow that sends them to customers.
 - **Data add-ons** in live mode call their vendors' APIs (Zendesk, HubSpot, Salesforce...) with their credentials.
   Keep credentials in environment variables or `.streamlit/secrets.toml` (ignored by git), never in a file you
   write to the repo.

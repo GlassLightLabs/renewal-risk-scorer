@@ -1,8 +1,10 @@
 # Ready-made Zapier flows for renewal-risk-scorer events. docs/zapier.md walks through each one.
 #
 # Every flow starts the same way: Webhooks by Zapier, Catch Hook, then a Filter on event_type (and test = false).
-# App and action names are as Zapier's app pages listed them on Dec 6, 2026; Zapier renames actions now and then,
+# App and action names are as Zapier's app pages listed them on Dec 11, 2026; Zapier renames actions now and then,
 # so pick the closest match if one has moved. Field names in {{double braces}} are fields of the event.
+# A step's "alternatives" are the same step in another app (Teams for Slack, Outlook for Gmail, Asana for Jira).
+# A "Your CRM" step's "crm" key says which recipe below it uses: task, deal or update.
 
 flows:
   - id: risk-escalation
@@ -21,13 +23,69 @@ flows:
       - app: Slack
         action: Send Channel Message
         fields: {Channel: "#renewals-at-risk", Message Text: "{{message}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Channel Message}]
       - app: Your CRM
         action: Create a task on the account (see crm_tasks below)
+        crm: task
         fields: {Subject: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}"}
-      - app: Gmail or Microsoft Outlook
+      - app: Gmail
         action: Send Email
         optional: true
         fields: {To: "{{csm_email}}", Subject: "{{crm_task_subject}}", Body: "{{crm_task_body}}"}
+        alternatives: [{app: Microsoft Outlook, action: Send Email}]
+
+  - id: exec-escalation-ticket
+    name: Executive escalation ticket
+    event_type: risk.escalated
+    command: score --previous last_week/scored_accounts.csv --notify
+    when: After each scoring run
+    summary: >-
+      A big account went critical: open a ticket on the escalation board so leadership, product and support see
+      it in the tool they already work from, with the evidence and the play attached.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules:
+          - "event_type (Text) exactly matches risk.escalated"
+          - "test (Boolean) is false"
+          - "risk_tier (Text) exactly matches critical"
+          - "arr (Number) greater than 250000 (your exec threshold)"
+      - app: Jira Software Cloud
+        action: Create Issue
+        fields: {Project: your escalation project, Issue type: Task, Summary: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}"}
+        alternatives: [{app: Asana, action: Create Task}]
+      - app: Slack
+        action: Send Channel Message
+        optional: true
+        fields: {Channel: "#exec-escalations", Message Text: "{{message}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Channel Message}]
+
+  - id: save-recorded
+    name: Save recorded
+    event_type: risk.improved
+    command: score --previous last_week/scored_accounts.csv --notify
+    when: After each scoring run
+    summary: >-
+      An account left critical or high: say so in the channel with who gets the credit, write the new tier onto
+      the CRM account, and log the save with the drop in expected loss.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches risk.improved", "test (Boolean) is false"]
+      - app: Slack
+        action: Send Channel Message
+        fields: {Channel: "#renewals", Message Text: "{{message}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Channel Message}]
+      - app: Your CRM
+        action: Update the account's risk fields (see crm_updates below)
+        crm: update
+        fields: {Renewal risk tier: "{{risk_tier}}", Risk summary: "{{crm_risk_summary}}", Risk updated: "{{as_of}}"}
+      - app: Google Sheets
+        action: Create Spreadsheet Row
+        optional: true
+        fields: {Spreadsheet: Saves log, Date: "{{as_of}}", Account: "{{account_name}}", From: "{{previous_tier}}", To: "{{risk_tier}}", Loss avoided: "{{expected_loss_down}}", CSM: "{{csm_owner}}"}
 
   - id: renewal-needs-plan
     name: Renewal inside 90 days with no plan
@@ -44,11 +102,158 @@ flows:
         rules: ["event_type (Text) exactly matches renewal.needs_plan", "test (Boolean) is false"]
       - app: Your CRM
         action: Create a task on the account (see crm_tasks below)
+        crm: task
         fields: {Subject: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}"}
       - app: Slack
         action: Find User by Email, then Send Direct Message
         optional: true
         fields: {Email: "{{csm_email}}", Message Text: "{{message}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Chat Message}]
+
+  - id: renewal-milestones
+    name: Renewal milestones on the calendar
+    event_type: renewal.milestone
+    command: score --previous last_week/scored_accounts.csv --notify
+    when: After each scoring run (weekly; without --previous a mark counts if it fell in the last 7 days)
+    summary: >-
+      Every renewal, any tier, as it crosses 120, 90, 60 and 30 days out: the renewal date goes on the calendar
+      once, and each milestone opens a CRM task with what should be true by then.
+    note: >-
+      The checkpoints are defaults (120: who signs; 90: plan, value recap, notice terms; 60: quote out; 30:
+      paperwork). Change MILESTONES in webhooks.py to match your process.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches renewal.milestone", "test (Boolean) is false"]
+      - app: Google Calendar
+        action: Find or Create Events
+        rules: ["Search for {{calendar_event_title}}, so the renewal date is added once, not at every milestone"]
+        fields: {Calendar: the CSM's or a shared renewals calendar, Summary: "{{calendar_event_title}}", Start: "{{calendar_event_date}}", All day: "yes", Description: "{{calendar_event_description}}"}
+        alternatives: [{app: Microsoft Outlook, action: Create Event, note: "add a Filter on first_milestone = true so it runs once"}]
+      - app: Your CRM
+        action: Create a task on the account (see crm_tasks below)
+        crm: task
+        fields: {Subject: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}"}
+
+  - id: crm-writeback
+    name: Risk fields on the CRM account
+    event_type: account.scored
+    command: score --previous last_week/scored_accounts.csv --notify --event-types account.scored --max-events 1000
+    when: After each scoring run, as its own run of the command
+    summary: >-
+      Write each account's risk tier, churn odds, expected loss, top reason, play and act-by date onto the CRM
+      account, so reports, list views and the account page show the same numbers as the report.
+    note: >-
+      account.scored is off unless named in --event-types. Without --previous it fires for every account, so run
+      the first one on a small --max-events and check the Zap history. Each event is one Zap run (one task for
+      the update, one for the find): a 600-account book is about 1,200 tasks the first time, then only changes.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches account.scored", "test (Boolean) is false"]
+      - app: Your CRM
+        action: Update the account's risk fields (see crm_updates below)
+        crm: update
+        fields:
+          Renewal risk tier: "{{risk_tier}}"
+          Churn odds (%): "{{churn_pct}}"
+          Expected ARR loss: "{{expected_arr_loss}}"
+          Top risk reason: "{{top_reason}}"
+          Save play: "{{save_play}}"
+          Next step: "{{next_step}}"
+          Act by: "{{act_by}}"
+          Risk summary: "{{crm_risk_summary}}"
+          Risk updated: "{{risk_updated_on}}"
+
+  - id: sheets-tracker
+    name: Renewal tracker in Google Sheets
+    event_type: account.scored
+    command: score --previous last_week/scored_accounts.csv --notify --event-types account.scored --max-events 1000
+    when: After each scoring run
+    summary: >-
+      One row per account, kept current: the sheet finance, sales and leadership can filter and chart without a
+      CRM seat. New accounts get a row; known ones get their row updated.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches account.scored", "test (Boolean) is false"]
+      - app: Google Sheets
+        action: Find or Create Row
+        rules: ["Lookup column: account_id; lookup value: {{account_id}}"]
+        fields: {Spreadsheet: Renewal tracker, Worksheet: Accounts}
+      - app: Google Sheets
+        action: Update Spreadsheet Row
+        fields:
+          Row: the row found in the last step
+          account_name: "{{account_name}}"
+          csm_owner: "{{csm_owner}}"
+          arr: "{{arr}}"
+          renewal_date: "{{renewal_date}}"
+          risk_tier: "{{risk_tier}}"
+          churn_pct: "{{churn_pct}}"
+          expected_arr_loss: "{{expected_arr_loss}}"
+          top_reason: "{{top_reason}}"
+          save_play: "{{save_play}}"
+          act_by: "{{act_by}}"
+          change: "{{change}}"
+          updated: "{{risk_updated_on}}"
+
+  - id: price-increase-notice
+    name: Price increase notice
+    event_type: uplift.ready
+    command: uplift --notify
+    when: Monthly, or before each quarter's renewals go out
+    summary: >-
+      Each recommended increase becomes a CRM task due on the date the notice has to go out by, with the number,
+      the reasoning and how to position it; the pricing channel and a log sheet see the same list.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches uplift.ready", "test (Boolean) is false"]
+      - app: Your CRM
+        action: Create a task on the account (see crm_tasks below)
+        crm: task
+        fields: {Subject: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}"}
+      - app: Slack
+        action: Send Channel Message
+        optional: true
+        fields: {Channel: "#pricing", Message Text: "{{message}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Channel Message}]
+      - app: Google Sheets
+        action: Create Spreadsheet Row
+        optional: true
+        fields: {Spreadsheet: Price increases, Account: "{{account_name}}", Renewal: "{{renewal_date}}", Increase (%): "{{uplift_pct}}", ARR added: "{{arr_added}}", Notice by: "{{notice_by}}", Owner: "{{csm_owner}}"}
+
+  - id: outreach-drafts
+    name: Outreach drafts in the CSM's mailbox
+    event_type: outreach.draft
+    command: outreach --notify
+    when: Weekly, after scoring
+    summary: >-
+      Each drafted email lands as a draft, addressed to the customer contact when the book has one, for the CSM to
+      read, edit and send themselves. The internal brief (why now, what to keep out) goes to the CSM separately.
+    note: >-
+      Drafts only: never use a Send Email action on this event. A draft is created in the mailbox connected to the
+      Zap, so each CSM runs their own copy of this Zap with the filter on their address, or one shared Zap emails
+      the CSM the draft instead.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches outreach.draft", "test (Boolean) is false", "csm_email (Text) exactly matches your own address"]
+      - app: Gmail
+        action: Create Draft
+        fields: {To: "{{contact_email}}", Subject: "{{email_subject}}", Body: "{{email_body}}"}
+        alternatives: [{app: Microsoft Outlook, action: Create Draft Email}]
+      - app: Slack
+        action: Find User by Email, then Send Direct Message
+        optional: true
+        fields: {Email: "{{csm_email}}", Message Text: "Draft ready for {{account_name}}. Before you send: {{internal_brief_text}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Chat Message}]
 
   - id: expansion-to-crm
     name: Expansion target to a CRM deal
@@ -65,6 +270,7 @@ flows:
         rules: ["event_type (Text) exactly matches expansion.ready", "test (Boolean) is false"]
       - app: Your CRM
         action: Find the deal by name, create it if missing (see crm_deals below)
+        crm: deal
         fields:
           Name: "{{crm_deal_name}}"
           Amount: "{{crm_deal_amount}}"
@@ -75,6 +281,38 @@ flows:
         action: Send Channel Message
         optional: true
         fields: {Channel: "#expansion", Message Text: "{{message}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Channel Message}]
+
+  - id: win-back-deals
+    name: Win-back deals for lapsed support
+    event_type: winback.ready
+    command: lapsed lapsed_customers.csv --notify
+    when: Monthly
+    summary: >-
+      Lapsed support customers worth calling now become CRM deals priced at the reinstatement quote, with why now,
+      the next step and what each month of waiting adds.
+    note: >-
+      The return odds come from unvalidated default weights (the event says so in weights_note): treat the
+      probability as a ranking until you've checked it against your own history.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches winback.ready", "test (Boolean) is false"]
+      - app: Your CRM
+        action: Find the deal by name, create it if missing (see crm_deals below)
+        crm: deal
+        fields:
+          Name: "{{crm_deal_name}}"
+          Amount: "{{crm_deal_amount}}"
+          Close date: "{{crm_deal_close_date}}"
+          Probability: "{{crm_deal_probability_pct}}"
+          Description: "{{crm_deal_description}}"
+      - app: Slack
+        action: Send Channel Message
+        optional: true
+        fields: {Channel: "#renewals", Message Text: "{{message}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Channel Message}]
 
   - id: monday-renewal-brief
     name: Monday renewal brief
@@ -92,10 +330,35 @@ flows:
       - app: Slack
         action: Send Channel Message
         fields: {Channel: "#renewals", Message Text: "{{this_week_text}} / {{changes_text}} or {{headline_text}} / {{quarters_text}}"}
-      - app: Gmail or Microsoft Outlook
+        alternatives: [{app: Microsoft Teams, action: Send Channel Message}]
+      - app: Gmail
         action: Send Email
         optional: true
         fields: {To: "your leadership list", Subject: "Renewal brief, {{as_of}}", Body: "{{message}}"}
+        alternatives: [{app: Microsoft Outlook, action: Send Email}]
+
+  - id: churn-reasons-digest
+    name: Churn reasons digest
+    event_type: reasons.summary
+    command: reasons book.csv --notes notes.csv --history past.csv --notify
+    when: Monthly or quarterly, before the business review
+    summary: >-
+      Why customers left, in dollars: the top causes with an owner and a fix each, how much was controllable and
+      how much the scorecard flagged in time, for the CS and product leadership channel.
+    steps:
+      - app: Webhooks by Zapier
+        action: Catch Hook
+      - app: Filter by Zapier
+        rules: ["event_type (Text) exactly matches reasons.summary", "test (Boolean) is false"]
+      - app: Slack
+        action: Send Channel Message
+        fields: {Channel: "#cs-leadership", Message Text: "{{headline_text}}\n\n{{causes_text}}"}
+        alternatives: [{app: Microsoft Teams, action: Send Channel Message}]
+      - app: Gmail
+        action: Send Email
+        optional: true
+        fields: {To: "your leadership list", Subject: "Why customers left, as of {{as_of}}", Body: "{{headline_text}}\n\nTop causes:\n{{causes_text}}\n\nFix for the top cause ({{top_cause_owner}}): {{top_cause_fix}}"}
+        alternatives: [{app: Microsoft Outlook, action: Send Email}]
 
   - id: csm-weekly-worklist
     name: Weekly worklist per CSM
@@ -110,9 +373,10 @@ flows:
         action: Catch Hook
       - app: Filter by Zapier
         rules: ["event_type (Text) exactly matches worklist.digest", "test (Boolean) is false", "csm_email exists"]
-      - app: Gmail or Microsoft Outlook
+      - app: Gmail
         action: Send Email
         fields: {To: "{{csm_email}}", Subject: "{{subject}}", Body: "{{items_text}}  {{later_text}}"}
+        alternatives: [{app: Microsoft Outlook, action: Send Email}]
 
 # How to create a task on the account, per CRM. "Find" first when your account IDs aren't the CRM's own IDs.
 crm_tasks:
@@ -121,7 +385,7 @@ crm_tasks:
     create: Create Record (Object Task)
     fields: {Subject: "{{crm_task_subject}}", Comments (Description): "{{crm_task_body}}", Due Date Only: "{{crm_task_due_date}}", Related To ID: "the Account ID", Status: Not Started, Priority: High}
   HubSpot:
-    find: Find CRM Object (Companies, by name or your account ID property)
+    find: Find Company (by name or your account ID property)
     create: Create Engagement (type Task)
     fields: {Subject: "{{crm_task_subject}}", Body: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}", Associated company: "the company ID"}
   Microsoft Dynamics 365 CRM:
@@ -129,7 +393,7 @@ crm_tasks:
     create: API Request (Beta), POST to the tasks table (the app lists no task action)
     fields: {subject: "{{crm_task_subject}}", description: "{{crm_task_body}}", scheduledend: "{{crm_task_due_date}}", "regardingobjectid_account_task@odata.bind": "/accounts(<account GUID>)"}
   Zoho CRM:
-    find: Search Module Entry (Module Accounts)
+    find: Find Module Entry (Module Accounts)
     create: Create Module Entry (Module Tasks)
     fields: {Subject: "{{crm_task_subject}}", Description: "{{crm_task_body}}", Due Date: "{{crm_task_due_date}}", Related To: "the account found"}
   Pipedrive:
@@ -137,7 +401,7 @@ crm_tasks:
     create: Create Activity (type Task)
     fields: {Subject: "{{crm_task_subject}}", Note: "{{crm_task_body}}", Due date: "{{crm_task_due_date}}", Organization: "the organization found"}
 
-# How to find or create the expansion deal, per CRM.
+# How to find or create a deal (expansion, win-back), per CRM.
 crm_deals:
   Salesforce:
     find: Find Record (Object Opportunity, Name = {{crm_deal_name}}), with "create if not found" on
@@ -148,14 +412,40 @@ crm_deals:
     create: Create Deal
     fields: {Deal name: "{{crm_deal_name}}", Amount: "{{crm_deal_amount}}", Close date: "{{crm_deal_close_date}}", Pipeline and stage: your expansion pipeline, Associated company: "the company ID"}
   Microsoft Dynamics 365 CRM:
-    find: Find Opportunity, or Find or Create Opportunity
+    find: Find or Create Opportunity
     create: Create Opportunity
     fields: {Topic: "{{crm_deal_name}}", Est. Revenue: "{{crm_deal_amount}}", Est. Close Date: "{{crm_deal_close_date}}", Probability: "{{crm_deal_probability_pct}}", Account: "the account found", Description: "{{crm_deal_description}}"}
   Zoho CRM:
-    find: Search Module Entry (Module Deals, Deal Name = {{crm_deal_name}})
+    find: Find Module Entry (Module Deals, Deal Name = {{crm_deal_name}})
     create: Create Module Entry (Module Deals)
     fields: {Deal Name: "{{crm_deal_name}}", Amount: "{{crm_deal_amount}}", Closing Date: "{{crm_deal_close_date}}", Probability: "{{crm_deal_probability_pct}}", Stage: your first open stage, Account Name: "the account found"}
   Pipedrive:
     find: Find or Create Deal (title {{crm_deal_name}})
     create: Create Deal
     fields: {Title: "{{crm_deal_name}}", Value: "{{crm_deal_amount}}", Expected close date: "{{crm_deal_close_date}}", Probability: "{{crm_deal_probability_pct}}", Organization: "the organization found"}
+
+# How to write risk fields back onto the account, per CRM. Add the custom fields first (names are suggestions):
+# risk tier (picklist critical, high, watch, low), churn odds (percent or number), expected ARR loss (currency),
+# top risk reason, save play, next step (text), act by and risk updated (date), risk summary (long text).
+crm_updates:
+  Salesforce:
+    find: Find Record (Object Account, Id = {{account_id}}, or your external ID field)
+    create: Update Record (Object Account)
+    fields: {Record: "the Account found", Renewal_Risk_Tier__c: "{{risk_tier}}", Churn_Odds__c: "{{churn_pct}}", Expected_ARR_Loss__c: "{{expected_arr_loss}}", Top_Risk_Reason__c: "{{top_reason}}", Save_Play__c: "{{save_play}}", Risk_Act_By__c: "{{act_by}}", Risk_Summary__c: "{{crm_risk_summary}}", Risk_Updated__c: "{{risk_updated_on}}"}
+    note: Custom fields need field-level security for the user Zapier connects as.
+  HubSpot:
+    find: Find Company (by name or your account ID property)
+    create: Update Company
+    fields: {Company: "the company found", Renewal risk tier: "{{risk_tier}}", Churn odds: "{{churn_pct}}", Expected ARR loss: "{{expected_arr_loss}}", Top risk reason: "{{top_reason}}", Save play: "{{save_play}}", Risk act by: "{{act_by}}", Risk summary: "{{crm_risk_summary}}", Risk updated: "{{risk_updated_on}}"}
+  Microsoft Dynamics 365 CRM:
+    find: Find Account
+    create: Update Account
+    fields: {Account: "the account found", Renewal risk tier: "{{risk_tier}}", Churn odds: "{{churn_pct}}", Expected ARR loss: "{{expected_arr_loss}}", Top risk reason: "{{top_reason}}", Save play: "{{save_play}}", Risk act by: "{{act_by}}", Risk summary: "{{crm_risk_summary}}", Risk updated: "{{risk_updated_on}}"}
+  Zoho CRM:
+    find: Find Module Entry (Module Accounts)
+    create: Update Module Entry (Module Accounts)
+    fields: {Record: "the account found", Renewal Risk Tier: "{{risk_tier}}", Churn Odds: "{{churn_pct}}", Expected ARR Loss: "{{expected_arr_loss}}", Top Risk Reason: "{{top_reason}}", Save Play: "{{save_play}}", Risk Act By: "{{act_by}}", Risk Summary: "{{crm_risk_summary}}", Risk Updated: "{{risk_updated_on}}"}
+  Pipedrive:
+    find: Find Organizations (by name)
+    create: Update Organization
+    fields: {Organization: "the organization found", Renewal risk tier: "{{risk_tier}}", Churn odds: "{{churn_pct}}", Expected ARR loss: "{{expected_arr_loss}}", Top risk reason: "{{top_reason}}", Save play: "{{save_play}}", Risk act by: "{{act_by}}", Risk summary: "{{crm_risk_summary}}", Risk updated: "{{risk_updated_on}}"}
