@@ -44,6 +44,7 @@ jobs:
             renewal-risk reasons --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/reasons"
             renewal-risk outreach --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/outreach"
           done
+          renewal-risk lapsed --demo --as-of 2026-12-01 --out demo_out/lapsed
           renewal-risk zapier flows
           renewal-risk zapier sample --out demo_out/zapier_samples
       - name: Upload demo reports
@@ -59,3 +60,4 @@ jobs:
             demo_out/*/forecast/
             demo_out/*/reasons/
             demo_out/*/outreach/
+            demo_out/lapsed/

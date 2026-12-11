@@ -161,3 +161,18 @@ def test_automations_tab_shows_the_five_flows_without_sending() -> None:
     at.selectbox(key="automation_crm").set_value("Pipedrive").run()
     assert not at.exception, at.exception
     assert any("**Pipedrive:** Create Activity (type Task)" in m.value for m in at.markdown)
+
+
+def test_return_to_support_tab_quotes_and_flags_unvalidated_weights() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any(s.value == "Lapsed accounts" for s in at.subheader), "expected the Return to support tab"
+    assert any(w.value.startswith("Scoring weights are unvalidated defaults") for w in at.warning)
+    assert any(m.label == "Expected return revenue" for m in at.metric)
+    assert any(c.value.startswith("Quote: full back support, a 50% upcharge") for c in at.caption)
+    assert any(m.value.startswith("**With 0% waived: ") for m in at.markdown)
+    at.slider(key="lapsed_waiver").set_value(50).run()
+    assert not at.exception, at.exception
+    assert any(m.value.startswith("**With 50% waived: ") for m in at.markdown)
+    assert any(s.value == "Return to support" for s in at.subheader), "expected its section in Settings"

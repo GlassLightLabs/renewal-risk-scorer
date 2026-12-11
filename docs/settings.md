@@ -44,6 +44,7 @@ and their rule files:
 | `forecast` | Renewal forecast | `src/renewal_risk/forecast_rules/default.yaml` | [forecast.md](forecast.md) |
 | `outreach` | Outreach | `src/renewal_risk/outreach_templates/default.yaml` | [outreach.md](outreach.md) |
 | `reasons` | Churn reasons | `src/renewal_risk/reasons_rules/default.yaml` | [churn-reasons.md](churn-reasons.md) |
+| `lapsed` | Return to support | `src/renewal_risk/lapsed_rules/default.yaml` | [lapsed.md](lapsed.md) |
 
 ## The settings in the app
 
@@ -74,3 +75,9 @@ Risk-tier defaults are for the seat-based SaaS profile; other profiles can diffe
 | Meeting length to ask for | `outreach.settings.minutes` | 30 minutes | The length of the meeting each outreach email asks for. |
 | Note recency half-life | `reasons.recency_half_life_days` | 90 days | A note this old counts half as much as one written today. |
 | Weight of a cancellation note | `reasons.source_weights.cancellation` | 3x | How much a cancellation note counts relative to a support ticket (1.0). |
+| Share of the lapsed months charged as back support | `lapsed.quote.back_share` | 100% | 100% charges every month the customer was off support; 50% charges half of them. |
+| Cap on back support | `lapsed.quote.cap_months` | 0 months of fees | The most back support charged, in months of fees. 0 means no cap. |
+| Upcharge on back support | `lapsed.quote.upcharge_pct` | 50% | A penalty on top of the back support, as a share of it. 50% makes back support cost 150%. |
+| Flat reinstatement fee | `lapsed.quote.flat_fee_pct` | 0% | A one-time fee as a share of the last annual support fee, charged on any return. |
+| Increase on the year going forward | `lapsed.quote.forward_uplift_pct` | 0% | The forward year is quoted at the last annual fee plus this increase. |
+| Return odds that make an account work now | `lapsed.plays.work_now` | 60% | Accounts at or above these odds get a reinstatement quote now. The odds come from unvalidated weights. |

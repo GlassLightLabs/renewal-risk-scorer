@@ -51,6 +51,20 @@ from renewal_risk.forecast import (
     simulated_rep_calls,
 )
 from renewal_risk.ingest import ingest
+from renewal_risk.lapsed import (
+    STATUS_LABELS,
+    LapsedConfig,
+    account_markdown,
+    describe_terms,
+    generate_lapsed,
+    lapsed_markdown,
+    load_lapsed_config,
+    plan_lapsed,
+    quote,
+    waiting_curve,
+)
+from renewal_risk.lapsed import headline as lapsed_headline
+from renewal_risk.lapsed import plan_table as lapsed_table
 from renewal_risk.model import RiskModel, train
 from renewal_risk.narrate import narrate_one
 from renewal_risk.outreach import (
@@ -1010,6 +1024,7 @@ class Configs:
     forecast: ForecastConfig
     outreach: OutreachConfig
     reasons: ReasonsConfig
+    lapsed: LapsedConfig
     scoring_key: str = ""
     errors: dict[str, str] = field(default_factory=dict)
 
@@ -1048,6 +1063,7 @@ def build_configs(profile: str, data: dict[str, Any]) -> Configs:
         forecast=attempt("forecast", lambda d: load_forecast_config(settings=d), load_forecast_config),
         outreach=attempt("outreach", lambda d: load_outreach_config(settings=d), load_outreach_config),
         reasons=attempt("reasons", lambda d: load_reasons_config(settings=d), load_reasons_config),
+        lapsed=attempt("lapsed", lambda d: load_lapsed_config(settings=d), load_lapsed_config),
         scoring_key=yaml.safe_dump(scoring_part, sort_keys=True) if scoring_part and "scoring" not in errors else "",
         errors=errors,
     )
@@ -1267,6 +1283,117 @@ def guides_zip(crm: str) -> bytes:
     return buf.getvalue()
 
 
+def lapsed_tab(as_of: date, demo: bool, cfg: LapsedConfig) -> None:
+    st.caption(
+        "Customers who left direct support for a third-party provider or self-support: who is likely to come back, "
+        "what the reinstatement quote is, and what waiting adds. A separate list from the renewal book. "
+        "Rules: lapsed_rules/default.yaml; see docs/lapsed.md."
+    )
+    if not cfg.validated:
+        st.warning(cfg.note)
+    if demo:
+        accounts = generate_lapsed(40, as_of=as_of)
+        st.caption("40 synthetic lapsed accounts. Every name and number is made up. Upload your own on your data.")
+    else:
+        up = st.file_uploader(
+            "Lapsed support customers (CSV): account_id, last_annual_fee, lapse_date or months_lapsed, "
+            "support_status and a yes column for each signal",
+            type="csv",
+            key="lapsed_file",
+        )
+        if up is None:
+            st.info(
+                "Upload a list of customers who are off direct support. Each one gets return odds from the events "
+                "that bring customers back, a reinstatement quote and the cost of waiting. docs/lapsed.md lists "
+                "the columns."
+            )
+            return
+        try:
+            accounts = pd.read_csv(up, dtype={"account_id": str})
+        except Exception as exc:  # a bad upload should never stop the app
+            st.error(f"Couldn't read that file: {exc}")
+            return
+    try:
+        plan = plan_lapsed(accounts, cfg, as_of=as_of)
+    except ValueError as exc:
+        st.error(f"Couldn't use that file: {exc}")
+        return
+    s, bp = plan.summary, plan.summary["by_play"]
+    c = st.columns(4)
+    c[0].metric(
+        "Expected return revenue",
+        money(s["expected_value"]),
+        help="Return odds x the quote, or x the cost of buying new where that is cheaper",
+    )
+    c[1].metric("Work now", f"{bp['work_now']['accounts']}", help=f"Return odds of {cfg.work_now:.0%} or more")
+    c[2].metric(
+        f"Waiting {s['wait_months']} months adds",
+        money(s["work_now_cost_of_waiting"]),
+        help="To the quotes of the work-now accounts",
+    )
+    c[3].metric(
+        "Cheaper to buy new",
+        f"{s['repurchase_cheaper']}",
+        help="Accounts whose quote is above the cost of new licenses plus a year of support",
+    )
+    st.caption(describe_terms(cfg.quote) + " Change the quote terms in the Settings tab.")
+    st.info("\n".join(f"- {line}" for line in lapsed_headline(plan) if line != cfg.note))
+    st.subheader("Lapsed accounts")
+    table = lapsed_table(plan)
+    if table.empty:
+        st.info("No accounts in that file.")
+        return
+    plays = st.multiselect("Play", sorted(table["play_label"].unique()), key="lapsed_plays")
+    shown = table[table["play_label"].isin(plays)] if plays else table
+    k = s["wait_months"]
+    view = shown[
+        [
+            "account_name",
+            "product",
+            "support_status",
+            "months_lapsed",
+            "return_probability",
+            "play_label",
+            "quote_total",
+            "expected_value",
+            f"cost_of_waiting_{k}mo",
+        ]
+    ].rename(columns={"play_label": "play"})
+    view = view.assign(
+        support_status=view["support_status"].map(lambda x: STATUS_LABELS.get(x, "Unknown")),
+        return_probability=(view["return_probability"] * 100).round(0),
+    )
+    st.dataframe(view, hide_index=True)
+    names = shown["account_name"].tolist()
+    if names:
+        pick = st.selectbox("Quote for", names, key="lapsed_account")
+        row = plan.accounts[plan.accounts["account_name"] == pick].iloc[0]
+        st.markdown(account_markdown(row, cfg).replace("\n", "\n\n"))
+        waiver = st.slider(
+            "Waive part of the reinstatement (back support, upcharge and fee)",
+            0,
+            100,
+            int(cfg.quote.waiver_pct),
+            5,
+            format="%d%%",
+            key="lapsed_waiver",
+        )
+        q = quote(row["last_annual_fee"], row["months_lapsed"], cfg.quote, waiver_pct=waiver)
+        st.markdown(
+            f"**With {waiver}% waived: {money(q['total'])}** ({money(q['reinstatement'])} to reinstate, "
+            f"{money(q['forward_year'])} for the year ahead)."
+        )
+        curve = waiting_curve(row["last_annual_fee"], row["months_lapsed"], cfg.quote, cfg.horizon_months)
+        chart = curve.rename(columns={"quote": "Quote to come back"}).set_index("months_from_now")
+        rep = row.get("repurchase_cost")
+        if rep is not None and not pd.isna(rep):
+            chart["Cost to buy new"] = float(rep)
+        st.caption("What the same quote costs by month of waiting, before any waiver")
+        st.line_chart(chart)
+    st.download_button("Download the plan (CSV)", table.to_csv(index=False), "lapsed_plan.csv", "text/csv")
+    st.download_button("Download the summary (Markdown)", lapsed_markdown(plan), "lapsed_plan.md", "text/markdown")
+
+
 def automations_tab(
     r: ScoreResult,
     book: pd.DataFrame,
@@ -1448,6 +1575,7 @@ def main() -> None:
             "Expansion",
             "Forecast",
             "Churn reasons",
+            "Return to support",
             "Automations",
             "Model quality",
             "Data quality",
@@ -1471,15 +1599,17 @@ def main() -> None:
     with tabs[7]:
         reasons_tab(result, profile, as_of, demo, cfg.reasons, cfg.scoring_key)
     with tabs[8]:
-        automations_tab(result, book, growth, fc, previous, demo)
+        lapsed_tab(as_of, demo, cfg.lapsed)
     with tabs[9]:
-        model_tab(result)
+        automations_tab(result, book, growth, fc, previous, demo)
     with tabs[10]:
+        model_tab(result)
+    with tabs[11]:
         st.subheader("Data add-ons")
         addons_report(run, book)
         st.subheader("Columns and coverage")
         st.text(report.summary())  # type: ignore[attr-defined]
-    with tabs[11]:
+    with tabs[12]:
         settings_tab(profile, cfg)
 
 

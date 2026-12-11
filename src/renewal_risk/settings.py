@@ -29,7 +29,7 @@ from .config import deep_merge, profile_data
 PATH_ENV = "RENEWAL_RISK_SETTINGS"
 DEFAULT_FILENAME = "renewal-risk.settings.yaml"
 
-SECTIONS = ("scoring", "uplift", "expansion", "forecast", "outreach", "reasons")
+SECTIONS = ("scoring", "uplift", "expansion", "forecast", "outreach", "reasons", "lapsed")
 
 RULES_FILES = {
     "uplift": "uplift_rules/default.yaml",
@@ -37,6 +37,7 @@ RULES_FILES = {
     "forecast": "forecast_rules/default.yaml",
     "outreach": "outreach_templates/default.yaml",
     "reasons": "reasons_rules/default.yaml",
+    "lapsed": "lapsed_rules/default.yaml",
 }
 
 MONTHS = (
@@ -458,6 +459,71 @@ FIELDS: tuple[SettingField, ...] = (
         0.5,
         unit="x",
     ),
+    # Return to support
+    SettingField(
+        "lapsed",
+        "quote.back_share",
+        "Share of the lapsed months charged as back support",
+        "100% charges every month the customer was off support; 50% charges half of them.",
+        "share",
+        0.0,
+        1.0,
+        0.05,
+    ),
+    SettingField(
+        "lapsed",
+        "quote.cap_months",
+        "Cap on back support",
+        "The most back support charged, in months of fees. 0 means no cap.",
+        "int",
+        0,
+        60,
+        1,
+        unit="months of fees",
+    ),
+    SettingField(
+        "lapsed",
+        "quote.upcharge_pct",
+        "Upcharge on back support",
+        "A penalty on top of the back support, as a share of it. 50% makes back support cost 150%.",
+        "number",
+        0.0,
+        200.0,
+        5.0,
+        unit="%",
+    ),
+    SettingField(
+        "lapsed",
+        "quote.flat_fee_pct",
+        "Flat reinstatement fee",
+        "A one-time fee as a share of the last annual support fee, charged on any return.",
+        "number",
+        0.0,
+        100.0,
+        5.0,
+        unit="%",
+    ),
+    SettingField(
+        "lapsed",
+        "quote.forward_uplift_pct",
+        "Increase on the year going forward",
+        "The forward year is quoted at the last annual fee plus this increase.",
+        "number",
+        0.0,
+        25.0,
+        0.5,
+        unit="%",
+    ),
+    SettingField(
+        "lapsed",
+        "plays.work_now",
+        "Return odds that make an account work now",
+        "Accounts at or above these odds get a reinstatement quote now. The odds come from unvalidated weights.",
+        "share",
+        0.3,
+        0.95,
+        0.05,
+    ),
 )
 
 FIELDS_BY_SECTION: dict[str, tuple[SettingField, ...]] = {
@@ -471,6 +537,7 @@ SECTION_LABELS = {
     "forecast": "Renewal forecast",
     "outreach": "Outreach",
     "reasons": "Churn reasons",
+    "lapsed": "Return to support",
 }
 
 SECTION_DOCS = {
@@ -480,6 +547,7 @@ SECTION_DOCS = {
     "forecast": "docs/forecast.md",
     "outreach": "docs/outreach.md",
     "reasons": "docs/churn-reasons.md",
+    "lapsed": "docs/lapsed.md",
 }
 
 
