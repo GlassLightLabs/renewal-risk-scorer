@@ -151,7 +151,7 @@ def test_automations_tab_shows_the_five_flows_without_sending() -> None:
     at = AppTest.from_file(str(APP), default_timeout=180)
     at.run()
     assert not at.exception, at.exception
-    assert any("Five ready-made Zapier flows" in c.value for c in at.caption), "expected the Automations tab"
+    assert any("14 ready-made Zapier flows" in c.value for c in at.caption), "expected the Automations tab"
     labels = {m.label: m.value for m in at.metric}
     for name in ("Risk escalation alert", "Monday renewal brief", "Weekly worklist per CSM"):
         assert name in labels

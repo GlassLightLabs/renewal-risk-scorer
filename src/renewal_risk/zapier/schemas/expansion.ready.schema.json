@@ -295,7 +295,10 @@
       "description": "Deal probability as a whole percent."
     },
     "crm_deal_close_date": {
-      "type": "string",
+      "type": [
+        "null",
+        "string"
+      ],
       "description": "Close date: the renewal date when quoted with the renewal, else 90 days after as_of."
     },
     "crm_deal_description": {

@@ -27,14 +27,16 @@ renewal-risk sources test --sources sources.yaml         check add-on settings a
 renewal-risk zapier flows                                the ready-made Zapier flows and the event each uses
 renewal-risk zapier send-sample --event risk.escalated   send a sample event to your Catch Hook to build a Zap
 renewal-risk zapier guide --flow risk-escalation --crm HubSpot   step-by-step setup guide for one flow
+renewal-risk zapier diagram                              every command, event and destination as a Mermaid chart
+renewal-risk zapier check out/events.jsonl               check an events file against the shipped schemas
 renewal-risk app                                         open the app in your browser, on this computer only
 renewal-risk settings list                               the settings the app shows, their defaults and your values
 
 Every command reads renewal-risk.settings.yaml from the current folder when there is one (the app's Settings
 tab writes it), or the file named by --settings or $RENEWAL_RISK_SETTINGS. A --X-config file or flag still wins.
 
-score, demo, expand and forecast take --events (write events.jsonl) and --notify (also POST them to the
-webhook in RENEWAL_RISK_WEBHOOK_URL). See docs/zapier.md.
+score, demo, uplift, outreach, expand, forecast, reasons and lapsed take --events (write events.jsonl) and
+--notify (also POST them to the webhook in RENEWAL_RISK_WEBHOOK_URL). See docs/zapier.md.
 
 score, inspect and demo take --sources sources.yaml to pull add-on signals into the book before scoring.
 renewal-risk reasons book.csv --notes notes.csv --history past.csv   why customers leave, in dollars
@@ -271,8 +273,11 @@ def _score_events(args: argparse.Namespace, result: ScoreResult, book: pd.DataFr
         return
     previous, previous_as_of = load_previous(args.previous) if args.previous else (None, None)
     opts = _event_options(args)
-    if previous is None and opts.wants("risk.escalated"):
-        print("Note: risk.escalated events need --previous (an earlier run's scored_accounts.csv); none built.")
+    if previous is None and (opts.wants("risk.escalated") or opts.wants("risk.improved")):
+        print(
+            "Note: risk.escalated and risk.improved events need --previous (an earlier run's scored_accounts.csv); "
+            "none built."
+        )
     events = webhooks.score_events(result, opts, previous=previous, previous_as_of=previous_as_of, book=book)
     _emit(args, events, args.out)
 
@@ -281,8 +286,8 @@ def cmd_zapier(args: argparse.Namespace) -> int:
     """The Zapier kit: list flows, print a schema or sample, send a sample to a Catch Hook to set up a Zap."""
     if args.action == "flows":
         for f in webhooks.flows():
-            print(f"{f['id']:22} {f['name']} (event: {f['event_type']}; command: {f['command']})")
-            print(f"{'':22} {f['summary']}")
+            print(f"{f['id']:24} {f['name']} (event: {f['event_type']}; command: {f['command']})")
+            print(f"{'':24} {f['summary']}")
         return 0
     if args.action == "guide":
         chosen = [webhooks.flow(args.flow)] if args.flow else webhooks.flows()
@@ -297,8 +302,27 @@ def cmd_zapier(args: argparse.Namespace) -> int:
         return 0
     if args.action == "events":
         for name, desc in webhooks.EVENT_TYPES.items():
-            print(f"{name:20} {desc}")
+            off = " (off unless named in --event-types)" if name in webhooks.DEFAULT_OFF else ""
+            print(f"{name:20} {desc}{off}")
         return 0
+    if args.action == "diagram":
+        print(webhooks.flow_mermaid(webhooks.flow(args.flow)) if args.flow else webhooks.overview_mermaid())
+        return 0
+    if args.action == "check":
+        if not args.file:
+            raise ValueError("Give an events file: renewal-risk zapier check out/events.jsonl")
+        events = webhooks.read_events(args.file)
+        problems = webhooks.check_events(events)
+        for line in problems[:50]:
+            print(line, file=sys.stderr)
+        if len(problems) > 50:
+            print(f"...and {len(problems) - 50} more", file=sys.stderr)
+        tally = ", ".join(f"{k} {v}" for k, v in webhooks.counts(events).items()) or "none"
+        print(
+            f"{webhooks._plural(len(events), 'event')} ({tally}): "
+            + ("all match the schemas." if not problems else f"{webhooks._plural(len(problems), 'problem')}.")
+        )
+        return 1 if problems else 0
     names = [args.event] if args.event else list(webhooks.EVENT_TYPES)
     if args.action == "schema":
         if not args.event:
@@ -676,6 +700,9 @@ def cmd_outreach(args: argparse.Namespace) -> int:
     print(outreach_headline(plan))
     print(f"Wrote {paths['markdown']}, {paths['csv']} and {paths['json']}.")
     print("Nothing was sent. Each draft has an internal section (don't share) under the customer-facing text.")
+    if args.events or args.notify:
+        # Events carry the drafts to a webhook (for a draft in the CSM's mailbox); nothing goes to a customer.
+        _emit(args, webhooks.outreach_events(plan, _event_options(args), book=book), args.out)
     return 0
 
 
@@ -722,6 +749,9 @@ def cmd_uplift(args: argparse.Namespace) -> int:
     print(f"Model check: {check}.")
     for p in paths.values():
         print(f"  wrote {p}")
+    if args.events or args.notify:
+        opts = dataclasses.replace(_event_options(args), notice_window_days=args.notice_window_days)
+        _emit(args, webhooks.uplift_events(plan, opts, book=book), args.out)
     return 0
 
 
@@ -983,6 +1013,12 @@ def cmd_reasons(args: argparse.Namespace) -> int:
         )
     for p in paths.values():
         print(f"  wrote {p}")
+    if args.events or args.notify:
+        as_of_day = as_of or date.today()
+        lines = reasons_headline(rep.summary, rep.config)
+        rs = rep.summary | {"profile": args.profile, "profile_label": cfg.label}
+        ev = webhooks.reasons_event(rs, _event_options(args), as_of=as_of_day, headline=lines)
+        _emit(args, [ev] if ev else [], args.out)
     return 0
 
 
@@ -1003,6 +1039,8 @@ def cmd_lapsed(args: argparse.Namespace) -> int:
         print(line)
     for p in paths.values():
         print(f"  wrote {p}")
+    if args.events or args.notify:
+        _emit(args, webhooks.winback_events(plan, _event_options(args)), args.out)
     return 0
 
 
@@ -1098,7 +1136,12 @@ def build_parser() -> argparse.ArgumentParser:
         g.add_argument(
             "--event-types",
             metavar="LIST",
-            help=f"comma-separated subset of: {', '.join(kinds)} (default: all of them)",
+            help=f"comma-separated subset of: {', '.join(kinds)} (default: all"
+            + (
+                f" but {', '.join(k for k in kinds if k in webhooks.DEFAULT_OFF)}, which is sent only when named)"
+                if any(k in webhooks.DEFAULT_OFF for k in kinds)
+                else " of them)"
+            ),
         )
         g.add_argument(
             "--max-events",
@@ -1232,6 +1275,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out", default="outreach_out", help="output directory (default: %(default)s)")
     sp.add_argument("--demo", action="store_true", help="draft on synthetic data (ai_usage profile by default)")
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    event_args(sp, webhooks.OUTREACH_EVENTS)
     sp.set_defaults(func=cmd_outreach)
 
     sp = sub.add_parser("uplift", help="recommend a renewal price increase per account, with the reasoning")
@@ -1245,6 +1289,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out", default="uplift_out", help="output directory (default: %(default)s)")
     sp.add_argument("--demo", action="store_true", help="plan uplifts on synthetic data (saas profile by default)")
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    event_args(sp, webhooks.UPLIFT_EVENTS)
+    sp.add_argument(
+        "--notice-window-days",
+        type=int,
+        default=30,
+        metavar="N",
+        help="uplift.ready covers increases whose notice date is within N days of --as-of, either side "
+        "(default %(default)s; match it to how often you run)",
+    )
     sp.set_defaults(func=cmd_uplift)
 
     sp = sub.add_parser("expand", help="find accounts ready to expand, sized, weighted and gated by renewal risk")
@@ -1323,6 +1376,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out", default="reasons_out", help="output directory (default: %(default)s)")
     sp.add_argument("--demo", action="store_true", help="explain synthetic notes (ai_usage profile by default)")
     sp.add_argument("--no-add-ons", action="store_true", help="with --demo: leave the simulated add-ons off")
+    event_args(sp, webhooks.REASONS_EVENTS)
     sp.set_defaults(func=cmd_reasons)
 
     sp = sub.add_parser(
@@ -1362,6 +1416,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument(
         "--accounts-n", type=int, default=40, metavar="N", help="with --demo: how many accounts (default %(default)s)"
     )
+    event_args(sp, webhooks.LAPSED_EVENTS)
     sp.set_defaults(func=cmd_lapsed)
 
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
@@ -1376,9 +1431,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_sources)
 
     sp = sub.add_parser("zapier", help="Zapier kit: flows, event schemas and samples, send a sample to a Catch Hook")
-    sp.add_argument("action", choices=["flows", "events", "schema", "sample", "send-sample", "guide"])
+    sp.add_argument(
+        "action", choices=["flows", "events", "schema", "sample", "send-sample", "guide", "diagram", "check"]
+    )
+    sp.add_argument("file", nargs="?", help="with check: an events.jsonl file")
     sp.add_argument("--event", choices=list(webhooks.EVENT_TYPES), help="one event type (default: all)")
-    sp.add_argument("--flow", help="with guide: one flow id (see: renewal-risk zapier flows; default: all)")
+    sp.add_argument("--flow", help="with guide or diagram: one flow id (see: renewal-risk zapier flows; default: all)")
     sp.add_argument("--crm", choices=list(webhooks.crm_recipes()), help="with guide: spell out this CRM's steps")
     sp.add_argument("--out", help="with sample or guide: write one file per event type or flow to this folder")
     sp.add_argument(

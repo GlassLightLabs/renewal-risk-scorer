@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:renewal-risk-scorer:event:uplift.ready:v1",
+  "title": "uplift.ready",
+  "description": "A recommended renewal price increase, sized, with the reasoning and the date to give notice by",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_type",
+    "event_id",
+    "source",
+    "as_of",
+    "generated_at",
+    "profile",
+    "profile_label",
+    "test",
+    "account_id",
+    "account_name",
+    "segment",
+    "csm_owner",
+    "risk_tier",
+    "churn_probability",
+    "churn_pct",
+    "arr",
+    "arr_display",
+    "renewal_date",
+    "days_to_renewal",
+    "action",
+    "action_label",
+    "uplift_pct",
+    "arr_added",
+    "arr_added_display",
+    "renewal_arr",
+    "renewal_arr_display",
+    "risk_adjusted_arr_added",
+    "notice_days",
+    "notice_by",
+    "notice_late",
+    "rationale",
+    "position",
+    "multi_year_offer",
+    "checks_text",
+    "message",
+    "crm_task_subject",
+    "crm_task_body",
+    "crm_task_due_date"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Version of this payload format. Bumped only for a change that would break a Zap.",
+      "const": "1"
+    },
+    "event_type": {
+      "type": "string",
+      "description": "What happened. Filter on this when one Catch Hook URL feeds several Zaps.",
+      "const": "uplift.ready"
+    },
+    "event_id": {
+      "type": "string",
+      "description": "Stable ID for what the event is about (the same renewal gives the same ID every run). Use it to skip repeats, for example with Storage by Zapier or a CRM search."
+    },
+    "source": {
+      "type": "string",
+      "description": "Always renewal-risk-scorer."
+    },
+    "as_of": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Date the book was scored as of (YYYY-MM-DD)."
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "When the event was built (UTC, ISO 8601)."
+    },
+    "profile": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Industry profile key used for scoring (saas, ai_usage, consumption, hardware, services)."
+    },
+    "profile_label": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Industry profile name, for messages."
+    },
+    "test": {
+      "type": "boolean",
+      "description": "True for sample events sent while setting up a Zap. Add a Filter on test = false before any CRM step."
+    },
+    "account_id": {
+      "type": "string",
+      "description": "Your account ID from the book (often the CRM account ID, such as a Salesforce Account ID)."
+    },
+    "account_name": {
+      "type": "string",
+      "description": "Account name."
+    },
+    "segment": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Segment from the book, when it has one."
+    },
+    "csm_owner": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "CSM or account owner from the book."
+    },
+    "risk_tier": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Risk tier: critical, high, watch or low."
+    },
+    "churn_probability": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Churn odds before the increase (0 to 1)."
+    },
+    "churn_pct": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "churn_probability as a whole percent."
+    },
+    "arr": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "Annual recurring revenue up for renewal, in the book's currency."
+    },
+    "arr_display": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "ARR, short and formatted (for example $1.37M)."
+    },
+    "renewal_date": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Renewal date (YYYY-MM-DD)."
+    },
+    "days_to_renewal": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Days from as_of to the renewal date; negative when overdue."
+    },
+    "action": {
+      "type": "string",
+      "description": "full (a full increase) or index_only (the index base only).",
+      "enum": [
+        "full",
+        "index_only"
+      ]
+    },
+    "action_label": {
+      "type": "string",
+      "description": "The action in words."
+    },
+    "uplift_pct": {
+      "type": "number",
+      "description": "Recommended increase at renewal, in percent."
+    },
+    "arr_added": {
+      "type": "number",
+      "description": "ARR the increase adds."
+    },
+    "arr_added_display": {
+      "type": "string",
+      "description": "ARR added, short and formatted."
+    },
+    "renewal_arr": {
+      "type": "number",
+      "description": "ARR after the increase."
+    },
+    "renewal_arr_display": {
+      "type": "string",
+      "description": "ARR after the increase, short and formatted."
+    },
+    "risk_adjusted_arr_added": {
+      "type": [
+        "null",
+        "number"
+      ],
+      "description": "ARR added, weighted by the odds the account renews."
+    },
+    "notice_days": {
+      "type": "integer",
+      "description": "Days of written notice the uplift rules ask for before the renewal date."
+    },
+    "notice_by": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Date the notice has to go out by: renewal date minus notice_days (YYYY-MM-DD)."
+    },
+    "notice_late": {
+      "type": "boolean",
+      "description": "True when notice_by has passed: check the contract's notice terms before sending."
+    },
+    "rationale": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Why this number: the parts it was built from and the model check."
+    },
+    "position": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "How to present it to the customer."
+    },
+    "multi_year_offer": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "A multi-year option to offer if they push back, or empty."
+    },
+    "checks_text": {
+      "type": "string",
+      "description": "Things to check before the increase goes out, or empty."
+    },
+    "message": {
+      "type": "string",
+      "description": "One-line, ready-to-post summary for Slack, Teams or an email subject line body."
+    },
+    "crm_task_subject": {
+      "type": "string",
+      "description": "Ready-made subject for a CRM task."
+    },
+    "crm_task_body": {
+      "type": "string",
+      "description": "Ready-made description for a CRM task: numbers, reasons, alerts, play and steps."
+    },
+    "crm_task_due_date": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "description": "Due date for the CRM task: the act-by date, or as_of when that has passed (YYYY-MM-DD)."
+    },
+    "csm_email": {
+      "type": [
+        "null",
+        "number",
+        "string"
+      ],
+      "description": "CSM email, copied from a csm_email or owner_email column in the book when present."
+    },
+    "shared_token": {
+      "type": "string",
+      "description": "Present only when RENEWAL_RISK_WEBHOOK_TOKEN is set: a shared secret a Filter step can check."
+    },
+    "owner_email": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "Owner email, copied from the book when present."
+    },
+    "crm_account_id": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "CRM account ID, copied from the book when present."
+    },
+    "crm_owner_id": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "CRM owner or user ID, copied from the book when present."
+    }
+  },
+  "additionalProperties": true
+}

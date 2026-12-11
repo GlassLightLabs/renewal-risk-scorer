@@ -16,8 +16,13 @@ from renewal_risk.cli import main
 from renewal_risk.config import load_config
 from renewal_risk.expansion import find_expansion, load_expansion_config
 from renewal_risk.forecast import build_forecast
+from renewal_risk.lapsed import generate_lapsed, plan_lapsed
+from renewal_risk.notes_synth import generate_notes
+from renewal_risk.outreach import build_outreach
 from renewal_risk.pipeline import PLAN_NOW_DAYS, score
+from renewal_risk.reasons import analyze_reasons, lost_renewals, score_lost
 from renewal_risk.report import accounts_table
+from renewal_risk.uplift import load_uplift_config, plan_uplift
 
 FIXED = datetime(2026, 12, 1, 13, 0, tzinfo=timezone.utc)
 OPTS = webhooks.EventOptions(generated_at=FIXED)
@@ -50,6 +55,27 @@ def _previous(result, *, lower: int = 1, drop_alert: bool = True) -> tuple[pd.Da
 
 def _validate(ev: dict) -> None:
     jsonschema.validate(ev, webhooks.schema(ev["event_type"]))
+
+
+@pytest.fixture(scope="module")
+def kit_events(scored, trained, as_of):
+    """At least one event of every type, built the way the commands build them."""
+    book, model, result = scored
+    hist, _ = trained["saas"]
+    prev = _previous_with_new_plan(result)
+    opts = dataclasses.replace(OPTS, types=tuple(webhooks.EVENT_TYPES))
+    built = webhooks.score_events(result, opts, previous=prev)
+    built += webhooks.expansion_events(find_expansion(result, book, load_expansion_config()), OPTS)
+    built += [webhooks.forecast_event(build_forecast(result, book, model=model), OPTS)]
+    plan = plan_uplift(result, book, load_uplift_config(), model)
+    built += webhooks.uplift_events(plan, dataclasses.replace(OPTS, notice_window_days=365), book=book)
+    built += webhooks.outreach_events(build_outreach(result, book, top=3), OPTS, book=book)
+    lost = score_lost(lost_renewals(hist, as_of, 365), load_config("saas"))
+    notes = generate_notes(result.accounts, lost, profile="saas", as_of=as_of)
+    rep = analyze_reasons(notes, open_result=result, lost=lost)
+    built += [webhooks.reasons_event(rep.summary, OPTS, as_of=as_of)]
+    built += webhooks.winback_events(plan_lapsed(generate_lapsed(40, as_of=as_of), as_of=as_of), OPTS)
+    return built
 
 
 # -- what fires -------------------------------------------------------------------------------------------------
@@ -178,8 +204,12 @@ def test_forecast_event(scored):
 
 def _previous_with_new_plan(result):
     prev, up, alerted = _previous(result)
+    prev["days_to_renewal"] = prev["days_to_renewal"] + 7  # last run was a week ago
     first = webhooks.needs_plan_events(result, OPTS)[0]["account_id"]
     prev.loc[prev["account_id"] == first, "days_to_renewal"] = 200
+    a = result.accounts
+    saved = str(a[a["risk_tier"] == "watch"].iloc[0]["account_id"])
+    prev.loc[prev["account_id"] == saved, "risk_tier"] = "high"
     return prev
 
 
@@ -187,7 +217,10 @@ def test_score_events_respect_types(scored):
     _, _, result = scored
     prev = _previous_with_new_plan(result)
     every = webhooks.score_events(result, OPTS, previous=prev)
-    assert set(webhooks.counts(every)) == set(webhooks.SCORE_EVENTS)
+    assert set(webhooks.counts(every)) == set(webhooks.SCORE_EVENTS) - set(webhooks.DEFAULT_OFF)
+    named = webhooks.score_events(result, dataclasses.replace(OPTS, types=webhooks.SCORE_EVENTS), previous=prev)
+    assert set(webhooks.counts(named)) == set(webhooks.SCORE_EVENTS)
+    every += [e for e in named if e["event_type"] in webhooks.DEFAULT_OFF]
     only = webhooks.score_events(result, webhooks.EventOptions(types=("risk.summary",)), previous=prev)
     assert webhooks.counts(only) == {"risk.summary": 1}
     for e in every:
@@ -298,16 +331,11 @@ def test_samples_match_their_schemas(event_type):
     assert all(p.get("description") for p in sch["properties"].values())
 
 
-def test_samples_carry_every_field_the_code_builds(scored):
+def test_samples_carry_every_field_the_code_builds(scored, kit_events):
     """A field added to an event without rebuilding the kit (scripts/build_zapier_kit.py) fails here."""
-    book, model, result = scored
-    prev = _previous_with_new_plan(result)
-    built = webhooks.score_events(result, OPTS, previous=prev)
-    built += webhooks.expansion_events(find_expansion(result, book, load_expansion_config()), OPTS)
-    built += [webhooks.forecast_event(build_forecast(result, book, model=model), OPTS)]
     for t in webhooks.EVENT_TYPES:
-        mine = next(e for e in built if e["event_type"] == t)
-        extra = set(webhooks.PASSTHROUGH_FIELDS)
+        mine = next(e for e in kit_events if e["event_type"] == t)
+        extra = {*webhooks.PASSTHROUGH_FIELDS, *webhooks.CONTACT_FIELDS}
         assert set(mine) - extra == set(webhooks.sample(t)) - extra, t
 
 

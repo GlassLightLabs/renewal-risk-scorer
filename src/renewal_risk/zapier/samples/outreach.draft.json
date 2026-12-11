@@ -1,0 +1,57 @@
+{
+  "schema_version": "1",
+  "event_type": "outreach.draft",
+  "event_id": "evt_add5677c40fd70c0cc37",
+  "source": "renewal-risk-scorer",
+  "as_of": "2026-12-01",
+  "generated_at": "2026-12-01T13:00:00Z",
+  "profile": null,
+  "profile_label": null,
+  "test": true,
+  "account_id": "A-00558",
+  "account_name": "Oakmont Supply",
+  "csm_owner": "A. Rivera",
+  "risk_tier": "high",
+  "play": "Shelfware activation",
+  "play_id": "alert:shelfware",
+  "to_description": "Primary contact",
+  "email_subject": "Getting the rest of your team onboarded",
+  "email_body": "Hi [first name],\n\nA good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.\n\nOne thing worth building on: your teams rarely need support (tickets per 100 seats: 6.4).\n\nCould we find 30 minutes in the next week or so?\n\nBest,\nA. Rivera",
+  "send_on": "2026-12-01",
+  "touches": [
+    {
+      "touch": 1,
+      "channel": "email",
+      "send_on": "2026-12-01",
+      "subject": "Getting the rest of your team onboarded",
+      "body": "Hi [first name],\n\nA good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.\n\nOne thing worth building on: your teams rarely need support (tickets per 100 seats: 6.4).\n\nCould we find 30 minutes in the next week or so?\n\nBest,\nA. Rivera",
+      "internal_note": ""
+    },
+    {
+      "touch": 2,
+      "channel": "email",
+      "send_on": "2026-12-04",
+      "subject": "Re: Getting the rest of your team onboarded",
+      "body": "Hi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next week or so work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nA. Rivera",
+      "internal_note": ""
+    },
+    {
+      "touch": 3,
+      "channel": "call",
+      "send_on": "2026-12-08",
+      "subject": "Getting the rest of your team onboarded",
+      "body": "A good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.",
+      "internal_note": "Call script above. If there's no answer, leave a short voicemail and try another stakeholder. Escalation: Mark it at risk in the forecast call and bring in an executive if it moves to critical."
+    }
+  ],
+  "followups_text": "Email 2, Dec 4, 2026: Re: Getting the rest of your team onboarded\nHi [first name],\n\nFollowing up on my note below. Would 30 minutes in the next week or so work? If someone else on your team is closer to this, I'm glad to reach out to them instead.\n\nBest,\nA. Rivera\n\nCall, Dec 8, 2026: A good number of your licenses aren't in use yet. I'd like to help get those people onboarded, or if your needs have changed, plan the right number of seats together.",
+  "internal_why": "High tier, Shelfware activation. Engagement window: start within two weeks. Tier set by churn odds",
+  "internal_owner": "CSM",
+  "internal_done_when": "Seat utilization above 60%, or a seat change agreed before the quote",
+  "internal_brief_text": "Why now: High tier, Shelfware activation. Engagement window: start within two weeks. Tier set by churn odds.\nKeep out: An invoice is 16 days past due. Settle it with finance before the meeting, not in it.\nKeep out: A 10% price increase is planned for the renewal. Land the value story here; price comes later.\nKeep out: Your own read of the account is 2 of 5. Bring your manager.\nKeep out: Churn odds, the risk tier, alerts and the play name stay internal.\nQuestions for the call: Do the inactive seats belong to teams that still need the product? What results would justify next year's price to your budget owner? Seat activation (14% (279 of 1,955 seats active)): what's behind it on their side, and what would help?\nDone when: Seat utilization above 60%, or a seat change agreed before the quote\nContext: $932k ARR, 29% churn odds, $345k expected loss. Owner: CSM.",
+  "expected_arr_loss": 345342.0,
+  "draft_source": "rules",
+  "message": "Outreach draft ready for Oakmont Supply (high, Shelfware activation): \"Getting the rest of your team onboarded\", to send Dec 1, 2026. Review it before it goes.",
+  "csm_email": "arivera@example.com",
+  "contact_email": "renewals@a00558.example.com"
+}
