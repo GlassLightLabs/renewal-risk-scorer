@@ -18,6 +18,8 @@ renewal-risk forecast book.csv --model model.json        quarterly commit, most 
 renewal-risk forecast --demo                             a sample renewal forecast on synthetic data
 renewal-risk reasons book.csv --notes notes.csv --history past.csv   why customers leave, in dollars, with fixes
 renewal-risk reasons --demo                              sample churn reasons on synthetic notes
+renewal-risk lapsed lapsed.csv                            lapsed support customers likely to return, with the quote
+renewal-risk lapsed --demo                               a sample return-to-support forecast on synthetic data
 renewal-risk outreach book.csv --model model.json      draft the customer email behind each play; never sends
 renewal-risk outreach --demo                            sample outreach drafts on synthetic data
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
@@ -71,6 +73,8 @@ from .forecast import (
     headline as forecast_headline,
 )
 from .ingest import IngestError, ingest, load_mapping
+from .lapsed import LapsedError, generate_lapsed, load_lapsed_config, plan_lapsed, write_lapsed
+from .lapsed import headline as lapsed_headline
 from .model import RiskModel, train
 from .narrate import narrate, to_markdown
 from .outreach import TIER_ORDER as OUTREACH_TIERS
@@ -982,6 +986,26 @@ def cmd_reasons(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lapsed(args: argparse.Namespace) -> int:
+    rules = load_lapsed_config(args.lapsed_config, settings=_section(args, "lapsed"))
+    as_of = _as_of(args) or date.today()
+    if args.demo:
+        print(f"Generating {args.accounts_n} synthetic lapsed support customers as of {as_of}...")
+        accounts = generate_lapsed(args.accounts_n, as_of=as_of)
+    else:
+        if not args.accounts:
+            raise ValueError("Give a CSV of lapsed support customers, or use --demo")
+        accounts = pd.read_csv(args.accounts, dtype={"account_id": str})
+    plan = plan_lapsed(accounts, rules, as_of=as_of)
+    paths = write_lapsed(plan, args.out, top=args.top)
+    print()
+    for line in lapsed_headline(plan):
+        print(line)
+    for p in paths.values():
+        print(f"  wrote {p}")
+    return 0
+
+
 def cmd_claude_eval(args: argparse.Namespace) -> int:
     from . import claude_eval as ce
     from .narrate import default_model
@@ -1326,6 +1350,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--rebuild", metavar="DIR", help=argparse.SUPPRESS)  # developers: regenerate the eval set
     sp.set_defaults(func=cmd_claude_eval)
 
+    sp = sub.add_parser(
+        "lapsed", help="return-to-support forecast: lapsed customers likely to come back, the quote, cost of waiting"
+    )
+    sp.add_argument("accounts", nargs="?", help="CSV of lapsed support customers (omit with --demo)")
+    sp.add_argument("--lapsed-config", help="your lapsed rules YAML, layered on the built-in one (see docs/lapsed.md)")
+    sp.add_argument("--as-of", help="months lapsed are counted to this date (YYYY-MM-DD); default today")
+    sp.add_argument("--top", type=int, default=15, metavar="N", help="accounts detailed in lapsed_plan.md")
+    sp.add_argument("--out", default="lapsed_out", help="output directory (default: %(default)s)")
+    sp.add_argument("--demo", action="store_true", help="forecast a synthetic book of lapsed customers")
+    sp.add_argument(
+        "--accounts-n", type=int, default=40, metavar="N", help="with --demo: how many accounts (default %(default)s)"
+    )
+    sp.set_defaults(func=cmd_lapsed)
+
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
     sp.add_argument("--playbook", help="your playbook YAML (default: the built-in one)")
     sp.add_argument("--config", help="check against this custom profile instead of every built-in one")
@@ -1376,7 +1414,7 @@ def main(argv: list[str] | None = None) -> int:
         if getattr(args, "notify", False):
             webhooks.url_from(args.webhook_url)  # fail before the slow part, not after it
         return int(args.func(args))
-    except (IngestError, ConfigError, SourceError, QbrError, ValueError, FileNotFoundError) as exc:
+    except (IngestError, ConfigError, SourceError, QbrError, LapsedError, ValueError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

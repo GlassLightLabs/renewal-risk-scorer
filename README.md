@@ -101,7 +101,7 @@ GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
 
 ## Also included
 
-One book of open renewals goes in. Nine tools come out, plus the flows and settings around them, all reading the same scored book, so the priority list, the forecast, the price plan and the expansion pipeline never disagree about an account.
+One book of open renewals goes in. Nine tools come out, plus the flows and settings around them, all reading the same scored book, so the priority list, the forecast, the price plan and the expansion pipeline never disagree about an account. A tenth, the return-to-support forecaster, works on the customers who already left direct support.
 
 | Tool | The question it answers | Command | App tab |
 |---|---|---|---|
@@ -113,6 +113,7 @@ One book of open renewals goes in. Nine tools come out, plus the flows and setti
 | **Price uplift planner** | What increase can each renewal carry, and what does it add? | `renewal-risk uplift` | Price uplift |
 | **Expansion finder** | Who is ready to grow, by how much, and when do we propose it? | `renewal-risk expand` | Expansion |
 | **Churn-reason analyzer** | Why did customers leave last year, in dollars, and what fixes it? | `renewal-risk reasons` | Churn reasons |
+| **Return-to-support forecaster** | Which customers who left direct support are likely to come back, what is their reinstatement quote, and what does waiting add? | `renewal-risk lapsed` | Return to support |
 | **Accuracy check** | Does it beat the health score we use today, on renewals it never saw? | `renewal-risk evaluate` | Model quality |
 | **Zapier flows** | How do alerts, CRM tasks and deals, and the Monday brief reach people without anyone opening the app? | `--notify`, `renewal-risk zapier` | Automations |
 | **Settings** | Which numbers does each tool use, and how do I change them for my business? | `renewal-risk settings` | Settings |
@@ -135,6 +136,7 @@ Every tool runs on synthetic data with `--demo`, and on your own book with a CSV
 - a **price uplift planner**: a recommended increase for every renewal, built from the inflation index, the value the customer gets, a signing discount to step down and years without an increase, then held back by the risk tier, alerts, weak usage, contract caps and price locks, with the ARR it adds and the reasoning in plain words,
 - an **expansion finder**: accounts ready for seat growth, a true-up, a bigger commit, more hours, more coverage or the next edition, read from seat use, usage and consumption trends, adoption and health, ranked by expected expansion dollars with the reason, the play and when to propose it. Accounts the risk scorer rates critical or high on their odds are held back as "fix first", and watch-tier accounts carry a caveat, so the pipeline never leans on an account that may not renew,
 - a **churn-reason analyzer**: reads cancellation notes, call notes, tickets and survey comments, gives each a root cause from a ten-cause taxonomy, and puts dollars on each cause for last year's lost renewals and this year's open risk, with the play for each account and the program-level fix for each cause. Keyword rules run free; Claude reads the notes when you ask, and every Claude label is checked against the note it came from,
+- a **return-to-support forecaster** for on-premise license and enterprise support vendors: every customer who moved to third-party support or self-support gets return odds from the events that bring customers back (a provider winding down, an upgrade, a new purchase, an end-of-life release, a mandate), a reinstatement quote built from back support, a cap, an upcharge, a fee and a waiver that you set to your own policy, the cost of waiting, and when buying new becomes cheaper than coming back. Its scoring weights are unvalidated defaults and every output says so,
 - **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot**, **Salesforce**, **Dynamics 365 Sales**, **Zoho CRM** and **Pipedrive** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
 
 </details>
@@ -353,6 +355,28 @@ Open renewals: $14.16M expected loss across 359 accounts above the low tier. Big
 </picture>
 
 Claude only labels notes: it never sees ARR and never computes a number. A Claude label is kept only if its cause is in the taxonomy and its evidence is copied word for word from the note; anything else falls back to the keyword rules. On the synthetic notes the rules find the intended cause on 66% of notes that state one and name a wrong cause on 1%, and recover the planted root cause for 84% of accounts. [docs/churn-reasons.md](docs/churn-reasons.md) cites where the taxonomy comes from, marks which parts are design choices, and gives the cost of a Claude run.
+
+</details>
+
+<details>
+<summary><b>Return-to-support forecaster</b></summary>
+
+```bash
+renewal-risk lapsed --demo                                  # 40 synthetic lapsed accounts, into lapsed_out/
+renewal-risk lapsed my_lapsed.csv                           # your list of customers off direct support
+```
+
+For vendors of on-premise licenses and enterprise support subscriptions. Customers who leave direct support for a third-party provider or self-support keep their licenses, and some come back, usually because something forces it: the provider winds down, an upgrade needs vendor releases, a new purchase needs the old licenses back on support, an auditor asks for vendor-supported software. Each lapsed account gets **return odds** from those events, a **play** (work now, nurture to the event, watch), a **reinstatement quote** (back support for the lapsed months, an optional cap, an upcharge, a flat fee, a waiver, and the year ahead, all settings so one shape fits your policy), the **cost of waiting**, and the point where **buying new** becomes cheaper than coming back. From the demo, shortened:
+
+```
+$20.15M expected return revenue across 40 lapsed accounts ($54.52M in quotes, forward year included, if every one came back).
+Work now: 12. Nurture to the event: 11. Watch: 17.
+Waiting 3 months adds $1.43M to the work-now quotes.
+16 accounts would pay less to buy new licenses than to come back.
+Scoring weights are unvalidated defaults: a ranking to start from, not a fitted probability. Check them against your own history of returns before you forecast with them.
+```
+
+No public data says how often lapsed customers return, so the weights are a starting point, not a fitted model; every output carries that label. [docs/lapsed.md](docs/lapsed.md) explains the signals, the quote, the policy shapes it covers and how to check the weights against your own returns.
 
 </details>
 

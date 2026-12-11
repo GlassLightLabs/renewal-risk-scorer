@@ -41,6 +41,7 @@ where = ["src"]
     "expansion_rules/*.yaml",
     "forecast_rules/*.yaml",
     "reasons_rules/*.yaml",
+    "lapsed_rules/*.yaml",
     "zapier/*.yaml",
     "zapier/schemas/*.json",
     "zapier/samples/*.json",

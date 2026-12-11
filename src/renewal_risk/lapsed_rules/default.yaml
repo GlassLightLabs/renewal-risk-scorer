@@ -1,0 +1,106 @@
+# Return-to-support forecaster rules (renewal-risk lapsed). See docs/lapsed.md.
+#
+# Who this is for: vendors of on-premise licenses and enterprise support subscriptions, and the renewals teams
+# that own customers who left direct support (for a third-party support provider or to support themselves).
+#
+# UNVALIDATED DEFAULTS. No public data says how often lapsed customers come back or which events bring them
+# back, so the scoring weights below are a starting point built from published support policies, analyst
+# commentary and how returns tend to happen. They have not been fitted to real outcomes. Treat the return odds
+# as a ranking, not a probability, until you have checked them against your own history of returns.
+validated: false
+note: >-
+  Scoring weights are unvalidated defaults: a ranking to start from, not a fitted probability. Check them
+  against your own history of returns before you forecast with them.
+
+scoring:
+  # Starting point in log-odds by how the customer is supported now. A customer with a third-party provider
+  # has a contract and a relationship to unwind, so it starts lower than one supporting itself.
+  base:
+    third_party: -2.2
+    self_support: -1.6
+  default_base: -1.9   # support status missing or not recognized
+  # Forcing events and blockers. Each one present adds its points to the log-odds. A column that holds yes,
+  # y, true, x or 1 counts as present; anything else, or a missing column, counts as absent.
+  signals:
+    - field: provider_exit
+      label: Their third-party provider is winding down support for this product
+      points: 2.2
+      why: With the provider leaving, the customer has to find support somewhere, and the vendor is the default.
+    - field: upgrade_project
+      label: A major upgrade or migration is planned
+      points: 1.6
+      why: Upgrades need new releases, patches and upgrade rights, which come only with vendor support.
+    - field: new_purchase
+      label: They want to buy new licenses or cloud services from the vendor
+      points: 1.5
+      why: Many vendors won't sell new products to a customer whose existing licenses are off support.
+    - field: end_of_support
+      label: Their release is near end of life and needs security patches
+      points: 1.0
+      why: Security fixes for an aging release usually come only from the vendor.
+    - field: compliance_mandate
+      label: An auditor, regulator or insurer requires vendor-supported software
+      points: 0.9
+      why: A mandate turns a preference into a deadline.
+    - field: provider_term_ending
+      label: Their third-party support contract ends within 12 months
+      points: 0.8
+      why: The end of a term is the natural point to compare going back with renewing elsewhere.
+    - field: active_engagement
+      label: Recent contact with the vendor, such as a pricing or upgrade question
+      points: 0.7
+      why: A customer asking questions is already weighing a return.
+    - field: incentive
+      label: A vendor incentive applies, such as credits tied to new spend
+      points: 0.5
+      why: An incentive lowers the effective cost of coming back.
+    - field: new_leader
+      label: New IT leadership in the last 12 months
+      points: 0.4
+      why: A new leader often revisits the decision to leave.
+    - field: locked_in
+      label: Locked into a multi-year third-party contract or a replacement project
+      points: -2.0
+      why: A signed alternative makes a return unlikely until it ends.
+  # Lapsed less than this many months: the relationship and the people who knew the product are still there.
+  recent:
+    months: 12
+    points: 0.6
+
+# What to do with each account, by its return odds. Thresholds are shares (0.60 = 60%).
+plays:
+  work_now: 0.60
+  nurture: 0.35
+  labels:
+    work_now: Work now
+    nurture: Nurture to the event
+    watch: Watch
+  what:
+    work_now: Call with a reinstatement quote now, before the event lands, and show what each month of waiting adds.
+    nurture: Stay close to the event that would bring them back, and have the quote ready when it moves.
+    watch: Check in when a signal changes; no outreach plan yet.
+
+# The reinstatement quote. A vendor-neutral shape that covers the common published policies:
+#   back support  = annual fee / 12 x lapsed months x back_share, capped at cap_months of fees (0 = no cap)
+#   upcharge      = back support x upcharge_pct
+#   flat fee      = annual fee x flat_fee_pct
+#   reinstatement = (back support + upcharge + flat fee) x (1 - waiver_pct)
+#   forward year  = annual fee x (1 + forward_uplift_pct) x forward_months / 12
+#   quote         = reinstatement + forward year
+# Examples of other policy shapes, set in a settings file or --lapsed-config:
+#   half the lapsed months, at most 6 months of fees, no upcharge: back_share 0.5, cap_months 6, upcharge_pct 0
+#   full back support plus a 10% late charge: back_share 1, upcharge_pct 10
+#   full back support plus a 20% reinstatement fee: back_share 1, upcharge_pct 0, flat_fee_pct 20
+quote:
+  back_share: 1.0
+  cap_months: 0
+  upcharge_pct: 50
+  flat_fee_pct: 0
+  waiver_pct: 0
+  forward_months: 12
+  forward_uplift_pct: 0
+
+# Cost of waiting: how much more the same quote costs if the customer comes back this many months later.
+waiting:
+  months: 3
+  horizon_months: 24

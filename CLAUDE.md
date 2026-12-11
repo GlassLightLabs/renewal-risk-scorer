@@ -2,7 +2,8 @@
 
 This is a renewals toolkit for customer success and RevOps teams: it scores a book of open renewals for churn and
 downsell risk, explains each account, and builds forecasts, price uplift plans, expansion targets, outreach drafts,
-QBRs and churn-reason reports. It runs as a local web app (Streamlit) and as a command line tool (`renewal-risk`).
+QBRs and churn-reason reports, plus a return-to-support forecast for customers who left direct support. It runs as a
+local web app (Streamlit) and as a command line tool (`renewal-risk`).
 
 Most people who open this repo with Claude want one thing: **get the app running on their own computer and point
 it at their own export, privately.** Do that first, and keep it simple.
@@ -34,6 +35,9 @@ If `start.sh` is not executable after a download, run `bash start.sh`. If the po
   With past renewals that have outcomes, train first: `renewal-risk train my_data/<history>.csv --profile <profile>
   --out my_data/model.json`, then pass `--model my_data/model.json`.
 - Read only what you need from their files. Summarize; don't print whole tables.
+- A list of customers who left direct support goes to `renewal-risk lapsed my_data/<file>.csv --out my_data/lapsed`
+  (columns in docs/lapsed.md). Its scoring weights are unvalidated defaults: say so when you share the odds, and
+  don't present its totals as a forecast unless they have checked the weights against their own returns.
 
 ## Things that cost money or reach other people: ask first
 
