@@ -1070,8 +1070,8 @@ def outreach_events(
         return []
     side: dict[str, pd.Series] = {}
     if book is not None and "account_id" in book.columns:
-        for _, row in book.drop_duplicates("account_id").iterrows():
-            side[str(row["account_id"])] = row
+        for _, b in book.drop_duplicates("account_id").iterrows():
+            side[str(b["account_id"])] = b
     as_of = plan.as_of.isoformat()
     s = {"as_of": as_of, **(plan.summary or {})}
     out = []
