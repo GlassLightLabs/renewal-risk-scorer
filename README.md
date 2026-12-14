@@ -29,7 +29,7 @@ CS teams rarely run one tool. The scorer reads your renewal export, then adds wh
 
 **Why I built this:** renewal teams need more than a churn score. They need to know which contracts, in dollars, by renewal date, for what reason, and what to do this week. It pairs with [Account Intelligence Engine](https://github.com/GlassLightLabs/account-intelligence-engine), which builds an account picture month over month and checks every number with a second, independent engine. Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs.
 
-[Quick start](#quick-start) · [Also included](#also-included) · [Connector status](#connector-status) · [Accuracy](#accuracy-on-synthetic-data) · [How it works](#how-it-works) · [Limits](#limits)
+[Quick start](#quick-start) · [Also included](#also-included) · [Automations](#automations) · [Connector status](#connector-status) · [Accuracy](#accuracy-on-synthetic-data) · [How it works](#how-it-works) · [Limits](#limits)
 
 ## Quick start
 
@@ -115,7 +115,7 @@ One book of open renewals goes in. Nine tools come out, plus the flows and setti
 | **Churn-reason analyzer** | Why did customers leave last year, in dollars, and what fixes it? | `renewal-risk reasons` | Churn reasons |
 | **Return-to-support forecaster** | Which customers who left direct support are likely to come back, what is their reinstatement quote, and what does waiting add? | `renewal-risk lapsed` | Return to support |
 | **Accuracy check** | Does it beat the health score we use today, on renewals it never saw? | `renewal-risk evaluate` | Model quality |
-| **Zapier flows** | How do alerts, CRM tasks and deals, and the Monday brief reach people without anyone opening the app? | `--notify`, `renewal-risk zapier` | Automations |
+| **Zapier flows** | How do alerts, CRM tasks, deals and risk fields, calendar dates, email drafts and the Monday brief reach people without anyone opening the app? | `--notify`, `renewal-risk zapier` | Automations |
 | **Settings** | Which numbers does each tool use, and how do I change them for my business? | `renewal-risk settings` | Settings |
 
 Every tool runs on synthetic data with `--demo`, and on your own book with a CSV. Data comes from a CRM or CS platform export plus [nine optional add-ons](#connector-status), and results go out as CSV, JSON, Markdown, an HTML deck, or webhook events for Zapier.
@@ -381,23 +381,6 @@ No public data says how often lapsed customers return, so the weights are a star
 </details>
 
 <details>
-<summary><b>Zapier flows</b></summary>
-
-```bash
-renewal-risk demo --events                       # demo_out/events.jsonl: what a run would send, nothing sent
-renewal-risk zapier flows                        # the five ready-made flows
-export RENEWAL_RISK_WEBHOOK_URL='https://hooks.zapier.com/hooks/catch/...'   # your Catch Hook, kept out of files
-renewal-risk zapier send-sample --event renewal.needs_plan                    # teach the Zap the fields
-renewal-risk score book.csv --model model.json --previous last/scored_accounts.csv --notify
-```
-
-Each run can post events to a Zapier Catch Hook: **risk.escalated** when an account moves up into critical or high or picks up new alerts, **renewal.needs_plan** when a renewal enters the 90-day window above the low tier, **worklist.digest** with each CSM's accounts for the next 30 days, **risk.summary** and **forecast.summary** for a Monday brief, and **expansion.ready** for each expansion target that passed the risk gate. Events are flat JSON with ready-made text (`message`, `crm_task_subject`, `crm_task_body`, `crm_deal_*`), so a Zap maps fields straight into Slack, email or the CRM with no Formatter or code steps. A stable `event_id` lets a Zap skip repeats, sample events are marked `test` so a Filter keeps them out of the CRM, the URL is never printed, and a run sends at most 100 events, retrying Zapier's rate limits with backoff.
-
-In the app, the **Automations** tab shows each flow with your CRM's steps, how many events this run would send, and downloadable setup guides. Five flows come ready to build, with the steps for Salesforce, HubSpot, Dynamics 365, Zoho CRM and Pipedrive: a risk escalation alert, a CRM task for each renewal that needs a plan, expansion targets to CRM deals, a Monday renewal brief and a weekly worklist email per CSM. [docs/zapier.md](docs/zapier.md) walks through each one and the weekly schedule, and marks what comes from Zapier's docs and what is a setting. Webhooks by Zapier needs a paid Zapier plan; the events work with any webhook tool.
-
-</details>
-
-<details>
 <summary><b>Data add-ons: setup and what each one adds</b></summary>
 
 A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The demo, in the app and from `renewal-risk demo`, runs simulated versions of five of them (Zendesk, Jira, HubSpot, ChurnZero, Pendo), so you can see them without any account (`--no-add-ons` turns them off). The other CRM add-ons have a simulated mode too. On the command line:
@@ -441,6 +424,91 @@ The Zendesk add-on doesn't just copy ticket counts. It scores volume per 100 sea
 | `services` | Professional and managed services | Hours pacing, SLA attainment, milestones, delivery-lead stability |
 
 </details>
+
+## Automations
+
+Every tool can hand its results to Zapier, so alerts, CRM updates, calendar dates and email drafts reach people without anyone opening the app. A run posts flat JSON events to one Zapier **Catch Hook**; each Zap filters on `event_type` and sends the event on to the app your team already works in.
+
+```mermaid
+flowchart LR
+    subgraph run["Your machine or a scheduled job"]
+    direction TB
+        c_score["renewal-risk score"]
+        c_uplift["renewal-risk uplift"]
+        c_outreach["renewal-risk outreach"]
+        c_expand["renewal-risk expand"]
+        c_forecast["renewal-risk forecast"]
+        c_reasons["renewal-risk reasons"]
+        c_lapsed["renewal-risk lapsed"]
+    end
+    subgraph zap["Zapier"]
+    direction TB
+        hook["Catch Hook<br/>one URL, all events"] --> filt{"Filter or Paths<br/>on event_type"}
+    end
+    c_score -->|"risk.summary<br/>risk.escalated<br/>risk.improved<br/>renewal.needs_plan<br/>renewal.milestone<br/>worklist.digest<br/>account.scored"| hook
+    c_uplift -->|"uplift.ready"| hook
+    c_outreach -->|"outreach.draft"| hook
+    c_expand -->|"expansion.ready"| hook
+    c_forecast -->|"forecast.summary"| hook
+    c_reasons -->|"reasons.summary"| hook
+    c_lapsed -->|"winback.ready"| hook
+    filt --> d_chat["Slack or Microsoft Teams<br/>channel posts and DMs"]
+    filt --> d_crm["Your CRM<br/>tasks, deals, risk fields"]
+    filt --> d_mail["Gmail or Outlook<br/>emails and drafts"]
+    filt --> d_ticket["Jira or Asana<br/>escalation tickets"]
+    filt --> d_sheet["Google Sheets<br/>tracker and logs"]
+    filt --> d_cal["Google Calendar or Outlook<br/>renewal dates"]
+```
+
+Fourteen flows come ready to build, each with the steps for Salesforce, HubSpot, Dynamics 365, Zoho CRM and Pipedrive where a CRM is involved:
+
+| Flow | Event | What happens |
+|---|---|---|
+| Risk escalation alert | `risk.escalated` | Channel post, CRM task for the owner, email to the CSM |
+| Executive escalation ticket | `risk.escalated` | Jira or Asana ticket for big accounts that went critical |
+| Save recorded | `risk.improved` | Channel post crediting the CSM, new tier on the CRM account, save logged to a sheet |
+| Renewal needs a plan | `renewal.needs_plan` | CRM task due on the act-by date |
+| Renewal milestones | `renewal.milestone` | Renewal date on the calendar; a CRM task at 120, 90, 60 and 30 days out |
+| Risk fields on the CRM account | `account.scored` | Tier, churn odds, expected loss, top reason, play and act-by date written onto the account |
+| Renewal tracker in Google Sheets | `account.scored` | One row per account, kept current |
+| Price increase notice | `uplift.ready` | CRM task due on the notice date, with the number and how to position it |
+| Outreach drafts | `outreach.draft` | A draft in the CSM's Gmail or Outlook, never sent; the internal brief goes to the CSM separately |
+| Expansion target to a CRM deal | `expansion.ready` | Find or create the expansion deal |
+| Win-back deals | `winback.ready` | CRM deal priced at the reinstatement quote for lapsed support customers worth calling now |
+| Monday renewal brief | `risk.summary`, `forecast.summary` | The week and the forecast in one channel post |
+| Churn reasons digest | `reasons.summary` | Top causes in dollars, each with an owner and a fix |
+| Weekly worklist per CSM | `worklist.digest` | Each CSM's accounts for the next 30 days, by email |
+
+Each flow is also a diagram. The risk escalation alert (dotted line: optional step):
+
+```mermaid
+flowchart LR
+    cmd["renewal-risk score"] -->|"risk.escalated"| hook
+    hook["Webhooks by Zapier<br/>Catch Hook"]
+    s1{"Filter by Zapier"}
+    hook --> s1
+    s2["Slack<br/>Send Channel Message<br/>or Microsoft Teams"]
+    s1 --> s2
+    s3["Your CRM<br/>task"]
+    s2 --> s3
+    s4["Gmail<br/>Send Email<br/>or Microsoft Outlook"]
+    s3 -.-> s4
+```
+
+```bash
+renewal-risk demo --events                       # demo_out/events.jsonl: what a run would send, nothing sent
+renewal-risk zapier flows                        # the fourteen flows
+renewal-risk zapier diagram --flow crm-writeback # any flow as a diagram (no --flow: the overview above)
+renewal-risk zapier guide --flow risk-escalation --crm HubSpot
+renewal-risk zapier check demo_out/events.jsonl  # every event against the shipped schemas
+export RENEWAL_RISK_WEBHOOK_URL='https://hooks.zapier.com/hooks/catch/...'   # your Catch Hook, kept out of files
+renewal-risk zapier send-sample --event renewal.needs_plan                    # teach the Zap the fields
+renewal-risk score book.csv --model model.json --previous last/scored_accounts.csv --notify
+```
+
+Events carry ready-made text (`message`, `crm_task_*`, `crm_deal_*`, `calendar_event_*`, `email_*`), so a Zap maps fields straight into Slack, Teams, email, a calendar, a sheet or the CRM with no Formatter or code steps. A stable `event_id` lets a Zap skip repeats, sample events are marked `test` so a Filter keeps them out of the CRM, the URL is never printed, and a run sends at most 100 events, retrying Zapier's rate limits with backoff. `account.scored` is off unless named, since it sends one event per changed account. Outreach only ever lands as drafts: the flow has no send step.
+
+In the app, the **Automations** tab shows each flow with your CRM's steps, how many events this run would send, the first event as Zapier will see it, and downloadable setup guides. [docs/zapier.md](docs/zapier.md) walks through every event and flow, the CRM fields each one writes, the weekly schedule, and what comes from Zapier's docs versus what is a setting. Webhooks by Zapier needs a paid Zapier plan; the events work with any webhook tool (Make, n8n, Power Automate).
 
 ## Connector status
 
@@ -592,7 +660,7 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - No paid Claude run has been made for this repo, so it claims no accuracy for the Claude brief, labels or email rewrite. `renewal-risk claude-eval` scores them: free on saved answers, or live with your own API key for about $1.10 a run on Claude Opus 5.5 ($3.40 at most). See [docs/claude-eval.md](docs/claude-eval.md).
 - The Zapier events are checked against Zapier's documented webhook behavior and the shipped schemas, not against a live Zap. Check the Zap's history after the first real run.
 - The data add-ons are tested against hand-written responses in each vendor's documented format and against synthetic exports, not against live accounts. See [Connector status](#connector-status).
-- Add-ons only read. Nothing writes back to a CRM except through Zapier flows you build yourself.
+- Add-ons only read. Nothing writes back to a CRM except through Zapier flows you build yourself, such as the CRM writeback flow, which writes to custom fields you create first.
 
 ## About
 

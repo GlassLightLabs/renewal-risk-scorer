@@ -54,6 +54,7 @@ from renewal_risk.ingest import ingest
 from renewal_risk.lapsed import (
     STATUS_LABELS,
     LapsedConfig,
+    LapsedPlan,
     account_markdown,
     describe_terms,
     generate_lapsed,
@@ -1261,16 +1262,41 @@ def _flow_types(f: dict[str, Any]) -> list[str]:
 
 
 def automations_events(
-    r: ScoreResult, book: pd.DataFrame, growth: ExpansionPlan, fc: Forecast | None, previous: pd.DataFrame | None
+    r: ScoreResult,
+    book: pd.DataFrame,
+    growth: ExpansionPlan,
+    fc: Forecast | None,
+    previous: pd.DataFrame | None,
+    *,
+    uplift: UpliftPlan | None = None,
+    outreach_cfg: OutreachConfig | None = None,
+    lapsed: LapsedPlan | None = None,
 ) -> list[dict[str, Any]]:
-    opts = webhooks.EventOptions()
+    """Every event this run can build, off-by-default types included, so each flow shows its count."""
+    opts = webhooks.EventOptions(types=tuple(webhooks.EVENT_TYPES))
     events = webhooks.score_events(r, opts, previous=previous, book=book)
+    if uplift is not None:
+        events += webhooks.uplift_events(uplift, opts, book=book)
+    if outreach_cfg is not None:
+        events += webhooks.outreach_events(build_outreach(r, book, top=5, config=outreach_cfg), opts, book=book)
     events += webhooks.expansion_events(growth, opts, book=book)
+    if lapsed is not None:
+        events += webhooks.winback_events(lapsed, opts)
     if fc is not None:
         event = webhooks.forecast_event(fc, opts)
         if event:
             events.append(event)
     return events
+
+
+# What to run for a flow whose events this app run doesn't build.
+_FLOW_HINTS = {
+    "reasons.summary": "Built by the churn-reason analyzer: `renewal-risk reasons book.csv --notes notes.csv "
+    "--history past.csv --notify`.",
+    "winback.ready": "Built from your lapsed support list: `renewal-risk lapsed lapsed_customers.csv --notify`.",
+    "risk.escalated": "Compares against the last run: upload last run's scored_accounts.csv in the sidebar.",
+    "risk.improved": "Compares against the last run: upload last run's scored_accounts.csv in the sidebar.",
+}
 
 
 def guides_zip(crm: str) -> bytes:
@@ -1394,6 +1420,15 @@ def lapsed_tab(as_of: date, demo: bool, cfg: LapsedConfig) -> None:
     st.download_button("Download the summary (Markdown)", lapsed_markdown(plan), "lapsed_plan.md", "text/markdown")
 
 
+def _mermaid(body: str, alt: str) -> None:
+    """A Mermaid diagram where this Streamlit can draw one, its source otherwise."""
+    draw = getattr(st, "mermaid_chart", None)
+    if draw is not None:
+        draw(body, alt=alt)
+    else:
+        st.code(body, language="mermaid")
+
+
 def automations_tab(
     r: ScoreResult,
     book: pd.DataFrame,
@@ -1401,43 +1436,67 @@ def automations_tab(
     fc: Forecast | None,
     previous: pd.DataFrame | None,
     demo: bool,
+    *,
+    uplift: UpliftPlan | None = None,
+    outreach_cfg: OutreachConfig | None = None,
+    lapsed_cfg: LapsedConfig | None = None,
+    as_of: date | None = None,
 ) -> None:
+    flows = webhooks.flows()
     st.caption(
-        "Five ready-made Zapier flows. This app builds the events; a Zap you set up turns each one into a Slack "
-        "post, a CRM task or deal, or an email. The CRM add-ons in the sidebar pull deal signals in; these flows "
-        "push results back out. Field reference: docs/zapier.md."
+        f"{len(flows)} ready-made Zapier flows. This app builds the events; a Zap you set up turns each one into a "
+        "Slack or Teams post, a CRM task, deal or account update, a calendar entry, a sheet row, a ticket or an "
+        "email draft. The CRM add-ons in the sidebar pull deal signals in; these flows push results back out. "
+        "Field reference: docs/zapier.md."
     )
+    _mermaid(webhooks.overview_mermaid(), "How each command's events reach your tools through Zapier")
     recipes = webhooks.crm_recipes()
     crm = str(st.selectbox("Your CRM (the guides spell out its steps)", list(recipes), key="automation_crm"))
-    events = automations_events(r, book, growth, fc, previous)
+    lapsed = None
+    if demo and lapsed_cfg is not None and as_of is not None:
+        lapsed = plan_lapsed(generate_lapsed(40, as_of=as_of), lapsed_cfg, as_of=as_of)
+    events = automations_events(r, book, growth, fc, previous, uplift=uplift, outreach_cfg=outreach_cfg, lapsed=lapsed)
     n = webhooks.counts(events)
-    flows = webhooks.flows()
-    cols = st.columns(len(flows))
-    for col, f in zip(cols, flows, strict=True):
-        col.metric(f["name"], sum(n.get(t, 0) for t in _flow_types(f)), help="Events this run would send")
+    per_row = 4
+    for i in range(0, len(flows), per_row):
+        row = flows[i : i + per_row]
+        cols = st.columns(per_row)
+        for col, f in zip(cols, row, strict=False):
+            col.metric(f["name"], sum(n.get(t, 0) for t in _flow_types(f)), help="Events this run would send")
     if previous is None:
         st.info(
-            "Risk escalations compare against the last run. Upload last run's scored_accounts.csv in the sidebar "
-            "to see them; the other flows work without it."
+            "Risk escalations and saves compare against the last run. Upload last run's scored_accounts.csv in the "
+            "sidebar to see them; the other flows work without it."
         )
     for f in flows:
         types = _flow_types(f)
         mine = [e for e in events if e["event_type"] in types]
         with st.expander(f"{f['name']}: {len(mine)} event(s) from this run"):
-            st.markdown(webhooks.flow_markdown(f, crm))
+            if not mine:
+                for t in types:
+                    if t in _FLOW_HINTS:
+                        st.caption(_FLOW_HINTS[t])
+            guide = webhooks.flow_markdown(f, crm)
+            head, _, rest = guide.partition("```mermaid")
+            st.markdown(head)
+            _mermaid(webhooks.flow_mermaid(f), f"The {f['name']} flow, step by step")
+            st.markdown(rest.partition("```\n")[2])
             if mine:
                 st.markdown("**First event from this run** (what Zapier receives):")
                 st.json(mine[0], expanded=False)
             st.download_button(
                 "Download this setup guide (Markdown)",
-                webhooks.flow_markdown(f, crm),
+                guide,
                 f"zapier-{f['id']}.md",
                 "text/markdown",
                 key=f"guide_{f['id']}",
             )
     c = st.columns(2)
     c[0].download_button(
-        "Download all five guides and sample events (zip)", guides_zip(crm), "zapier-flows.zip", "application/zip"
+        f"Download all {len(flows)} guides and sample events (zip)",
+        guides_zip(crm),
+        "zapier-flows.zip",
+        "application/zip",
     )
     c[1].download_button(
         f"Download this run's {len(events)} events (JSON Lines)",
@@ -1461,7 +1520,12 @@ def automations_tab(
         )
         test = st.checkbox("Mark them as test events (your Zap's filter skips them)", value=demo, key="automation_test")
         chosen = st.multiselect(
-            "Event types", list(n), default=list(n), key="automation_types", format_func=lambda t: f"{t} ({n[t]})"
+            "Event types",
+            list(n),
+            default=[t for t in n if t not in webhooks.DEFAULT_OFF],
+            key="automation_types",
+            format_func=lambda t: f"{t} ({n[t]})",
+            help="account.scored (one per changed account, for CRM fields or a sheet) is off unless you add it.",
         )
         pick = webhooks.select([e for e in events if e["event_type"] in chosen])
         if pick.held:
@@ -1601,7 +1665,18 @@ def main() -> None:
     with tabs[8]:
         lapsed_tab(as_of, demo, cfg.lapsed)
     with tabs[9]:
-        automations_tab(result, book, growth, fc, previous, demo)
+        automations_tab(
+            result,
+            book,
+            growth,
+            fc,
+            previous,
+            demo,
+            uplift=uplift,
+            outreach_cfg=cfg.outreach,
+            lapsed_cfg=cfg.lapsed,
+            as_of=as_of,
+        )
     with tabs[10]:
         model_tab(result)
     with tabs[11]:

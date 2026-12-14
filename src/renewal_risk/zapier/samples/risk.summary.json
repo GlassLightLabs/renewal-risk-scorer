@@ -31,8 +31,8 @@
   "compared_to_previous": true,
   "previous_as_of": "2026-11-24",
   "moved_up": 1,
-  "moved_down": 0,
+  "moved_down": 1,
   "accounts_with_new_alerts": 1,
-  "changes_text": "Since the 2026-11-24 run: 1 account moved up a tier, 0 moved down and 1 have new alerts. Expected ARR loss went from $10.49M to $10.55M (+$66k).",
-  "message": "Seat-based SaaS renewals as of Dec 1, 2026: Forecast: expected GRR 88.8% on 304 renewals in the next 180 days (85.1% in a bad quarter), about $5.40M lost. Most at risk: Oakmont Supply ($345k expected loss), Timberline Clinics ($225k) and Windward Travel ($243k). Needs a plan now: 69 renewals inside 90 days sit above the low tier, $17.99M ARR with $2.12M expected loss, 15 already overdue. Since the 2026-11-24 run: 1 account moved up a tier, 0 moved down and 1 have new alerts. Expected ARR loss went from $10.49M to $10.55M (+$66k)."
+  "changes_text": "Since the 2026-11-24 run: 1 account moved up a tier, 1 moved down and 1 have new alerts. Expected ARR loss went from $10.69M to $10.55M (-$136k).",
+  "message": "Seat-based SaaS renewals as of Dec 1, 2026: Forecast: expected GRR 88.8% on 304 renewals in the next 180 days (85.1% in a bad quarter), about $5.40M lost. Most at risk: Oakmont Supply ($345k expected loss), Timberline Clinics ($225k) and Windward Travel ($243k). Needs a plan now: 69 renewals inside 90 days sit above the low tier, $17.99M ARR with $2.12M expected loss, 15 already overdue. Since the 2026-11-24 run: 1 account moved up a tier, 1 moved down and 1 have new alerts. Expected ARR loss went from $10.69M to $10.55M (-$136k)."
 }

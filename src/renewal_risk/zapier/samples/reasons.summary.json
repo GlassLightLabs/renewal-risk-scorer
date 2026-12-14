@@ -1,0 +1,82 @@
+{
+  "schema_version": "1",
+  "event_type": "reasons.summary",
+  "event_id": "evt_d3c2471596a878e361bd",
+  "source": "renewal-risk-scorer",
+  "as_of": "2026-12-01",
+  "generated_at": "2026-12-01T13:00:00Z",
+  "profile": "saas",
+  "profile_label": "Seat-based SaaS",
+  "test": true,
+  "lookback_days": 365,
+  "classifier": "rules",
+  "notes": 1179,
+  "lost_accounts": 360,
+  "lost_arr": 26267800.0,
+  "lost_arr_display": "$26.27M",
+  "controllable_share": 0.8669,
+  "flagged_share": 0.4117,
+  "unflagged_controllable_arr": 13097300.0,
+  "at_risk_accounts": 215,
+  "at_risk_expected_loss": 8521527.0,
+  "top_cause": "Value not realized",
+  "top_cause_arr": 6983100.0,
+  "top_cause_share": 0.2658,
+  "top_cause_owner": "CS leader",
+  "top_cause_fix": "Make proven value a stage gate: agree success outcomes at handoff, review them at 90 days and before every renewal, and send accounts that miss them to an adoption play before the renewal window opens.",
+  "causes": [
+    {
+      "cause": "adoption_value",
+      "label": "Value not realized",
+      "group": "controllable",
+      "accounts": 82,
+      "dollars": 6983100.0,
+      "share": 0.2658,
+      "owner": "CS leader",
+      "fix": "Make proven value a stage gate: agree success outcomes at handoff, review them at 90 days and before every renewal, and send accounts that miss them to an adoption play before the renewal window opens."
+    },
+    {
+      "cause": "sponsor_loss",
+      "label": "Lost champion or sponsor",
+      "group": "controllable",
+      "accounts": 58,
+      "dollars": 5477000.0,
+      "share": 0.2085,
+      "owner": "CSM",
+      "fix": "Require at least three engaged contacts and a named executive sponsor on every account above your enterprise threshold, and alert the CSM within a week when a champion changes."
+    },
+    {
+      "cause": "price_budget",
+      "label": "Price or budget",
+      "group": "controllable",
+      "accounts": 42,
+      "dollars": 3271500.0,
+      "share": 0.1245,
+      "owner": "Pricing and Sales leadership",
+      "fix": "Check the price uplift planner's guards before increases go out, and treat budget losses at the churn review as value losses until the notes show otherwise."
+    },
+    {
+      "cause": "onboarding",
+      "label": "Failed implementation or onboarding",
+      "group": "controllable",
+      "accounts": 18,
+      "dollars": 2472300.0,
+      "share": 0.0941,
+      "owner": "Onboarding and professional services",
+      "fix": "Track time to first value for every new account and escalate any implementation past its planned go-live date; review stalled pilots monthly with Sales so they convert or close on purpose."
+    },
+    {
+      "cause": "competitor",
+      "label": "Switched to a competitor or built in-house",
+      "group": "controllable",
+      "accounts": 32,
+      "dollars": 1806800.0,
+      "share": 0.0688,
+      "owner": "Product marketing and Sales",
+      "fix": "Track which competitors appear in losses and at-risk accounts each quarter and give the field a battlecard and a switching-cost story for the top two."
+    }
+  ],
+  "causes_text": "1. Value not realized: $6.98M (26.6%), controllable. Owner: CS leader\n2. Lost champion or sponsor: $5.48M (20.8%), controllable. Owner: CSM\n3. Price or budget: $3.27M (12.4%), controllable. Owner: Pricing and Sales leadership\n4. Failed implementation or onboarding: $2.47M (9.4%), controllable. Owner: Onboarding and professional services\n5. Switched to a competitor or built in-house: $1.81M (6.9%), controllable. Owner: Product marketing and Sales",
+  "headline_text": "Last 12 months: $26.27M ARR lost across 360 churned or contracted renewals. Top root cause: value not realized, $6.98M (27%).\n87% of lost ARR was controllable. The scorecard rated 74 of these renewals critical or high, $10.82M (41% of lost ARR), a median 93 days before renewal.\nUnflagged losses: $13.10M of controllable lost ARR came from 231 accounts the scorecard didn't rate critical or high; 118 of them, $10.38M, were on watch.\nOpen renewals: $8.52M expected loss across 215 accounts above the low tier. Biggest cause: value not realized, $3.33M (39%).",
+  "message": "Churn reasons. Last 12 months: $26.27M ARR lost across 360 churned or contracted renewals. Top root cause: value not realized, $6.98M (27%). 87% of lost ARR was controllable. The scorecard rated 74 of these renewals critical or high, $10.82M (41% of lost ARR), a median 93 days before renewal."
+}
