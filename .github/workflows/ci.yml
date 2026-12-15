@@ -24,7 +24,7 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,app]"
+          pip install -e ".[dev,app,mcp]"
       - name: Lint
         run: |
           ruff check .
@@ -45,6 +45,8 @@ jobs:
             renewal-risk outreach --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/outreach" --events
           done
           renewal-risk lapsed --demo --as-of 2026-12-01 --out demo_out/lapsed --events
+          renewal-risk mcp --check --as-of 2026-12-01
+          renewal-risk mcp --print-config > /dev/null
           renewal-risk zapier flows
           renewal-risk zapier diagram > /dev/null
           renewal-risk zapier sample --out demo_out/zapier_samples

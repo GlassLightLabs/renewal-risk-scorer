@@ -29,6 +29,8 @@ renewal-risk zapier send-sample --event risk.escalated   send a sample event to 
 renewal-risk zapier guide --flow risk-escalation --crm HubSpot   step-by-step setup guide for one flow
 renewal-risk zapier diagram                              every command, event and destination as a Mermaid chart
 renewal-risk zapier check out/events.jsonl               check an events file against the shipped schemas
+renewal-risk mcp                                         serve the book to Claude Desktop over MCP (read-only)
+renewal-risk mcp --book book.csv --print-config          the Claude Desktop config entry for your own book
 renewal-risk app                                         open the app in your browser, on this computer only
 renewal-risk settings list                               the settings the app shows, their defaults and your values
 
@@ -1101,6 +1103,94 @@ def cmd_claude_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+MCP_FILE_ARGS = ("book", "model", "history", "notes", "quarterly_history", "lapsed", "mapping", "sources", "playbook")
+
+
+def _mcp_loader(args: argparse.Namespace) -> Any:
+    """What `renewal-risk mcp` serves: the book named by --book, or the synthetic sample."""
+    from .ask import DEFAULT_PROFILE, BookSession
+
+    as_of = _as_of(args)
+    if args.book:
+        return lambda: BookSession.from_files(
+            args.book,
+            profile=args.profile,
+            model=args.model,
+            history=args.history,
+            notes=args.notes,
+            quarterly=args.quarterly_history,
+            lapsed=args.lapsed,
+            mapping=args.mapping,
+            sources=args.sources,
+            settings=args.settings,
+            playbook=args.playbook,
+            as_of=as_of,
+        )
+    if any(getattr(args, k) for k in MCP_FILE_ARGS):
+        raise ValueError("Give your open renewals with --book; the other files go with it")
+    return lambda: BookSession.sample(
+        args.profile or DEFAULT_PROFILE, as_of=as_of, settings=args.settings, add_ons=not args.no_add_ons
+    )
+
+
+def mcp_client_config(args: argparse.Namespace) -> dict[str, Any]:
+    """The entry for claude_desktop_config.json that starts this server with these options, full paths included."""
+    cmd = ["-m", "renewal_risk.cli", "mcp"]
+    for name in MCP_FILE_ARGS:
+        value = getattr(args, name)
+        if value:
+            path = Path(value).expanduser().resolve()
+            if not path.exists():
+                raise ValueError(f"--{name.replace('_', '-')} {value}: no such file")
+            cmd += [f"--{name.replace('_', '-')}", str(path)]
+    for name in ("profile", "as_of"):
+        value = getattr(args, name)
+        if value:
+            cmd += [f"--{name.replace('_', '-')}", str(value)]
+    if args.no_add_ons:
+        cmd.append("--no-add-ons")
+    found = rs.load_settings(args.settings)
+    if found.path is not None and not found.empty:  # Claude Desktop starts servers in another folder
+        cmd += ["--settings", str(Path(found.path).resolve())]
+    # Keep the venv path as is: resolving the symlink would point at the system Python, without this package.
+    return {"mcpServers": {"renewal-risk": {"command": str(Path(sys.executable).absolute()), "args": cmd}}}
+
+
+def cmd_mcp(args: argparse.Namespace) -> int:
+    """Serve the book over MCP (stdio), or with --check / --print-config, test the setup and stop."""
+    if args.print_config:
+        print(json.dumps(mcp_client_config(args), indent=2))
+        return 0
+    loader = _mcp_loader(args)
+    if args.check:
+        session = loader()
+        info = session.describe()
+        print(f"Book: {info['source']} ({info['accounts']} accounts, {info['profile_label']}, as of {info['as_of']})")
+        print(f"Risk source: {info['risk_source']}")
+        for line in session.overview()["this_week"]:
+            print(f"  {line}")
+        ready = [k for k, v in info["can_answer"].items() if v]
+        missing = [k for k, v in info["can_answer"].items() if not v]
+        print("Can answer: " + ", ".join(ready))
+        if missing:
+            print("Needs more files for: " + ", ".join(missing))
+        for note in info["notes"]:
+            print(f"Note: {note}")
+        try:
+            import mcp  # noqa: F401
+        except ImportError:
+            print('The MCP package is missing: pip install -e ".[mcp]"', file=sys.stderr)
+            return 2
+        print("Ready. `renewal-risk mcp --print-config` prints the entry for Claude Desktop.")
+        return 0
+    try:
+        from .mcp_server import run
+    except ImportError as exc:
+        raise ValueError(f'The MCP server needs the mcp package: pip install -e ".[mcp]" ({exc})') from exc
+    run(loader)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="renewal-risk", description="Explainable renewal risk scoring for CS and renewals teams."
@@ -1456,6 +1546,30 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("action", choices=["list", "path", "template"])
     sp.add_argument("--profile", default="saas", choices=list(list_profiles()), help="profile for risk-tier defaults")
     sp.set_defaults(func=cmd_settings)
+
+    sp = sub.add_parser(
+        "mcp",
+        help="serve the book to Claude Desktop or another MCP client (read-only; sample data without --book)",
+    )
+    sp.add_argument("--book", help="CSV of open renewals (default: the synthetic sample book)")
+    sp.add_argument(
+        "--profile", choices=list(list_profiles()), help="industry profile (default: ai_usage for the sample, saas)"
+    )
+    sp.add_argument("--model", help="model.json from `train`")
+    sp.add_argument("--history", help="past renewals with outcomes: trains a model at start and feeds churn reasons")
+    sp.add_argument("--notes", help="account notes CSV (account_id, date, source, text), for churn reasons")
+    sp.add_argument("--quarterly-history", help="quarterly history CSV, for the QBR trend")
+    sp.add_argument("--lapsed", help="CSV of customers who left direct support, for return to support")
+    sp.add_argument("--mapping", help="YAML file mapping your column names to canonical fields")
+    sp.add_argument("--sources", help="YAML file of data add-ons to pull in before scoring")
+    sp.add_argument("--playbook", help="your playbook YAML")
+    sp.add_argument("--as-of", help="score as of this date (YYYY-MM-DD); default today")
+    sp.add_argument("--no-add-ons", action="store_true", help="sample book without the simulated data add-ons")
+    sp.add_argument("--check", action="store_true", help="load the book, print what it can answer, and stop")
+    sp.add_argument(
+        "--print-config", action="store_true", help="print the claude_desktop_config.json entry for these options"
+    )
+    sp.set_defaults(func=cmd_mcp)
 
     for parser in sub.choices.values():
         parser.add_argument(
