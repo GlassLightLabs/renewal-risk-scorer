@@ -29,7 +29,7 @@ CS teams rarely run one tool. The scorer reads your renewal export, then adds wh
 
 **Why I built this:** renewal teams need more than a churn score. They need to know which contracts, in dollars, by renewal date, for what reason, and what to do this week. It pairs with [Account Intelligence Engine](https://github.com/GlassLightLabs/account-intelligence-engine), which builds an account picture month over month and checks every number with a second, independent engine. Built by [Peter Inglehart](https://www.linkedin.com/in/peter-inglehart/) at GlassLight Labs.
 
-[Quick start](#quick-start) · [Also included](#also-included) · [Automations](#automations) · [Connector status](#connector-status) · [Accuracy](#accuracy-on-synthetic-data) · [How it works](#how-it-works) · [Limits](#limits)
+[Quick start](#quick-start) · [Also included](#also-included) · [Ask Claude](#ask-claude-about-your-book) · [Automations](#automations) · [Connector status](#connector-status) · [Accuracy](#accuracy-on-synthetic-data) · [How it works](#how-it-works) · [Limits](#limits)
 
 ## Quick start
 
@@ -425,6 +425,18 @@ The Zendesk add-on doesn't just copy ticket counts. It scores volume per 100 sea
 
 </details>
 
+## Ask Claude about your book
+
+The same scored book can answer questions in Claude Desktop or Claude Code through an MCP server, with no API key: "Which renewals over $100k are at risk this quarter?", "Why is Oakmont Supply critical?", "What GRR should I commit for next quarter?". On the synthetic sample (as of 2026-12-01) the first comes back as 10 renewals with $7.68M ARR and $1.66M expected loss.
+
+```bash
+pip install -e ".[mcp]"
+renewal-risk mcp --check            # loads the sample book and says what it can answer
+renewal-risk mcp --print-config     # the entry to paste into Claude Desktop (add --book my_data/renewals.csv for yours)
+```
+
+In Claude Desktop, open Settings from the menu bar, then **Developer**, then **Edit Config**. Paste the printed entry inside `"mcpServers"`, save, and restart Claude. Twelve read-only tools cover the priority list, account detail, forecast, expansion, uplift, churn reasons, return to support, outreach drafts and QBR prep. Answers become part of your Claude chat, so use a book you're allowed to share with your AI provider. [docs/mcp.md](docs/mcp.md) lists the tools, the defaults and the Claude Code setup.
+
 ## Automations
 
 Every tool can hand its results to Zapier, so alerts, CRM updates, calendar dates and email drafts reach people without anyone opening the app. A run posts flat JSON events to one Zapier **Catch Hook**; each Zap filters on `event_type` and sends the event on to the app your team already works in.
@@ -640,7 +652,7 @@ To host your own, the app runs on [Streamlit Community Cloud](https://streamlit.
 ## Development
 
 ```bash
-pip install -e ".[app,claude,dev]"
+pip install -e ".[app,claude,dev,mcp]"
 ruff check . && ruff format --check . && mypy src && pytest
 ```
 

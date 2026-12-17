@@ -39,6 +39,14 @@ If `start.sh` is not executable after a download, run `bash start.sh`. If the po
   (columns in docs/lapsed.md). Its scoring weights are unvalidated defaults: say so when you share the odds, and
   don't present its totals as a forecast unless they have checked the weights against their own returns.
 
+## Answering questions from Claude Desktop (MCP)
+
+If the person wants to ask Claude about their book in plain words, set up the MCP server: `pip install -e ".[mcp]"`,
+then `renewal-risk mcp --book my_data/<file>.csv --check` (add `--history`, `--notes` and the other files they have),
+then `renewal-risk mcp ... --print-config` and help them paste the entry into Claude Desktop's config (docs/mcp.md).
+The server only reads and makes no API calls, but its answers become part of their Claude chat: say so before they
+point it at real customer data.
+
 ## Things that cost money or reach other people: ask first
 
 - **Claude API features** (`--claude` flags, `claude-eval --live`, the "Rewrite with Claude" and "Read the notes with Claude" buttons)
