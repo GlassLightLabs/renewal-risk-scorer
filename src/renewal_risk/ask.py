@@ -54,6 +54,17 @@ from .reasons import (
     score_lost,
 )
 from .reasons import headline as reasons_headline
+from .saves import (
+    SavesConfig,
+    SavesReport,
+    comparison_line,
+    generate_saves,
+    load_saves_config,
+    read_tracker,
+    results_table,
+    review_saves,
+)
+from .saves import headline as saves_headline
 from .uplift import UpliftConfig, UpliftPlan, load_uplift_config, plan_uplift
 
 TIERS = ("critical", "high", "watch", "low")
@@ -203,6 +214,7 @@ class ToolConfigs:
     outreach: OutreachConfig
     reasons: ReasonsConfig
     lapsed: LapsedConfig
+    saves: SavesConfig
     qbr: QbrConfig
     playbook: Playbook
     settings_file: str | None = None
@@ -223,6 +235,7 @@ class ToolConfigs:
                 outreach=load_outreach_config(settings=part("outreach")),
                 reasons=load_reasons_config(settings=part("reasons")),
                 lapsed=load_lapsed_config(settings=part("lapsed")),
+                saves=load_saves_config(settings=part("saves")),
                 qbr=load_qbr_config(None),
                 playbook=load_playbook(playbook),
                 settings_file=str(s.path) if s.path is not None and not s.empty else None,
@@ -246,6 +259,7 @@ class BookSession:
     notes: pd.DataFrame | None = None  # account notes (for churn reasons)
     quarterly: pd.DataFrame | None = None  # quarterly history (for the QBR trend)
     lapsed_accounts: pd.DataFrame | None = None  # customers who left direct support
+    save_tracker: Callable[[], tuple[pd.DataFrame, list[str]]] | None = None  # plays run and renewal outcomes
     files: dict[str, str] = field(default_factory=dict)
     _cache: dict[str, Any] = field(default_factory=dict, repr=False)
 
@@ -300,6 +314,7 @@ class BookSession:
             notes=generate_notes(result.accounts, lost, profile=profile, as_of=as_of),
             quarterly=generate_quarterly_history(book, profile=profile, as_of=as_of),
             lapsed_accounts=generate_lapsed(40, as_of=as_of),
+            save_tracker=lambda: (generate_saves(hist, cfg.scoring, as_of=as_of, open_book=result.accounts), []),
         )
 
     @classmethod
@@ -313,6 +328,7 @@ class BookSession:
         notes: str | Path | None = None,
         quarterly: str | Path | None = None,
         lapsed: str | Path | None = None,
+        saves: str | Path | None = None,
         mapping: str | Path | None = None,
         sources: str | Path | None = None,
         settings: str | Path | None = None,
@@ -328,6 +344,7 @@ class BookSession:
             "notes": notes,
             "quarterly": quarterly,
             "lapsed": lapsed,
+            "saves": saves,
             "mapping": mapping,
             "sources": sources,
             "playbook": playbook,
@@ -361,6 +378,7 @@ class BookSession:
         day = pd.Timestamp(result.summary["as_of"]).date()
         lost = score_lost(lost_renewals(hist, day), cfg.scoring, playbook=cfg.playbook) if hist is not None else None
         lapsed_df = read_lapsed(files["lapsed"]) if "lapsed" in files else None
+        tracked = read_tracker(files["saves"]) if "saves" in files else None
         return cls(
             book=frame,
             result=result,
@@ -373,6 +391,7 @@ class BookSession:
             notes=load_notes(files["notes"]) if "notes" in files else None,
             quarterly=load_history(files["quarterly"]) if "quarterly" in files else None,
             lapsed_accounts=lapsed_df,
+            save_tracker=(lambda: tracked) if tracked is not None else None,
             files=files,
         )
 
@@ -440,6 +459,23 @@ class BookSession:
             return None
         return self._cached("lapsed", lambda: plan_lapsed(lapsed, self.configs.lapsed, as_of=self.as_of))
 
+    def saves_report(self) -> SavesReport | None:
+        load = self.save_tracker
+        if load is None:
+            return None
+
+        def build() -> SavesReport:
+            tracker, warnings = load()
+            return review_saves(
+                tracker,
+                self.configs.saves,
+                as_of=self.as_of,
+                warnings=warnings,
+                fiscal_year_start_month=self.configs.forecast.fiscal_year_start_month,
+            )
+
+        return self._cached("saves", build)
+
     # ---------------------------------------------------------------- finding an account
 
     def find(self, account: str) -> pd.Series:
@@ -503,6 +539,7 @@ class BookSession:
                     "qbr_quarterly_trend": self.quarterly is not None,
                     "churn_reasons": self.notes is not None,
                     "return_to_support": self.lapsed_accounts is not None,
+                    "save_results": self.save_tracker is not None,
                 },
                 "notes": notes,
             }
@@ -1084,6 +1121,35 @@ class BookSession:
                 ),
             }
         )
+
+    def save_results(self, *, status: str | None = None, limit: int | None = 15) -> dict[str, Any]:
+        """How tracked renewals ended, by tier, play and forecast call. ``status`` also lists renewals."""
+        report = self.saves_report()
+        if report is None:
+            return {
+                "available": False,
+                "why": (
+                    "Save results need a save tracker: the CSV `renewal-risk saves` keeps of plays run and how each "
+                    "renewal ended (docs/saves.md). Load the book again with that file."
+                ),
+            }
+        s = report.summary
+        out: dict[str, Any] = {
+            "available": True,
+            "book": "synthetic sample data" if self.synthetic else self.files.get("saves", ""),
+            "headline": saves_headline(report),
+            "read_this_first": s["not_proof"],
+            "play_against_no_play": comparison_line(s),
+            **{k: v for k, v in s.items() if k != "not_proof"},
+        }
+        if status is not None:
+            words = {"closed": "closed", "open": "open", "outcome_missing": "outcome missing"}
+            want = _choices(status, tuple(words), "status") or []
+            t = results_table(report)
+            t = t[t["status"].isin([words[w] for w in want])]
+            out["matched"] = len(t)
+            out["renewals"] = _rows(t.sort_values("arr", ascending=False).head(_limit(limit, 15)), list(t.columns))
+        return clean(out)
 
     def outreach(self, account: str) -> dict[str, Any]:
         row = self.find(account)

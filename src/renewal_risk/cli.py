@@ -20,6 +20,8 @@ renewal-risk reasons book.csv --notes notes.csv --history past.csv   why custome
 renewal-risk reasons --demo                              sample churn reasons on synthetic notes
 renewal-risk lapsed lapsed.csv                            lapsed support customers likely to return, with the quote
 renewal-risk lapsed --demo                               a sample return-to-support forecast on synthetic data
+renewal-risk saves tracker.csv --add out/scored_accounts.csv   track renewals, plays run and what happened to them
+renewal-risk saves --demo                                a sample year of plays and outcomes on synthetic data
 renewal-risk outreach book.csv --model model.json      draft the customer email behind each play; never sends
 renewal-risk outreach --demo                            sample outreach drafts on synthetic data
 renewal-risk sources list                                show installed data add-ons (Zendesk...)
@@ -99,7 +101,21 @@ from .reasons import (
 )
 from .reasons import headline as reasons_headline
 from .report import write_outputs
+from .saves import (
+    SAMPLE_NOTE,
+    add_renewals,
+    apply_outcomes,
+    empty_tracker,
+    generate_saves,
+    load_saves_config,
+    read_tracker,
+    review_saves,
+    tracker_csv,
+    write_saves,
+)
+from .saves import headline as saves_headline
 from .sources import SourceError, apply_sources, discover, get_source, load_sources_config
+from .tables import read_table
 from .uplift import load_uplift_config, plan_uplift, write_uplift
 
 
@@ -1077,6 +1093,92 @@ def cmd_lapsed(args: argparse.Namespace) -> int:
     return 0
 
 
+def _keep_tracker(path: Path, text: str) -> None:
+    """Write the tracker, keeping the last version beside it: the team's own notes live in this file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.with_name(f"{path.stem}.previous{path.suffix}").write_bytes(path.read_bytes())
+    fresh = path.with_name(f".{path.name}.new")
+    fresh.write_text(text, encoding="utf-8")
+    fresh.replace(path)
+
+
+def cmd_saves(args: argparse.Namespace) -> int:
+    rules = load_saves_config(args.saves_config, settings=_section(args, "saves"))
+    fiscal = load_forecast_config(settings=_section(args, "forecast")).fiscal_year_start_month
+    as_of = _as_of(args) or date.today()
+    warnings: list[str] = []
+    if args.demo:
+        if args.tracker or args.add or args.forecast or args.outcomes:
+            raise ValueError("--demo builds its own tracker: leave out the files, or leave out --demo")
+        from .synth import generate_book, generate_history
+
+        print(f"Building a synthetic year of plays and renewals as of {as_of}...")
+        cfg = _profile_config(args)
+        hist, _ = ingest(generate_history(4000, profile=args.profile, as_of=as_of), as_of=as_of, require_outcome=True)
+        book, _ = ingest(generate_book(600, profile=args.profile, as_of=as_of), as_of=as_of)
+        tracker = generate_saves(
+            hist, cfg, as_of=as_of, open_book=score(book, cfg, train(hist, cfg), as_of=as_of).accounts
+        )
+        path = Path(args.out) / "save_tracker.csv"
+        _keep_tracker(path, tracker_csv(tracker))
+        print(f"{SAMPLE_NOTE}\n  wrote {path}")
+    else:
+        if not args.tracker:
+            raise ValueError("Name your tracker file, such as save_tracker.csv, or use --demo")
+        path = Path(args.tracker)
+        if args.forecast and not args.add:
+            raise ValueError("--forecast goes with --add: it holds the forecast call for the renewals being added")
+        if path.exists():
+            tracker, warnings = read_tracker(path)
+        elif args.add:
+            tracker = empty_tracker()
+        else:
+            raise FileNotFoundError(
+                f"No tracker at {path} yet. Start one from a scored book: "
+                f"renewal-risk saves {path} --add out/scored_accounts.csv"
+            )
+        before = tracker_csv(tracker)
+        if args.add:
+            scored, scored_on = load_previous(args.add)
+            day = date.fromisoformat(scored_on[:10]) if scored_on else as_of
+            calls = read_table(args.forecast, dtype={"account_id": str}) if args.forecast else None
+            tracker, added = add_renewals(tracker, scored, as_of=day, forecast=calls, config=rules)
+            print(f"Added {plural(added, 'renewal')} from {args.add}. Ones already tracked keep their first call.")
+        if args.outcomes:
+            closed, report = ingest(
+                args.outcomes, as_of=as_of, mapping=load_mapping(args.mapping), require_outcome=True
+            )
+            _say_quality(report, "Closed renewals")
+            tracker, n = apply_outcomes(tracker, closed, config=rules)
+            print(f"Filled in {plural(n['filled'], 'outcome')} from {args.outcomes}.")
+            if n["unmatched"]:
+                print(f"  {plural(n['unmatched'], 'closed renewal')} in that file not in the tracker, skipped.")
+            if n["disagree"]:
+                print(
+                    f"  {plural(n['disagree'], 'outcome')} there differ from the tracker, which was kept. Check them."
+                )
+        if tracker_csv(tracker) != before or not path.exists():
+            _keep_tracker(path, tracker_csv(tracker))
+            print(f"  wrote {path}")
+    result = review_saves(tracker, rules, as_of=as_of, warnings=warnings, fiscal_year_start_month=fiscal)
+    paths = write_saves(result, args.out)
+    print()
+    for line in saves_headline(result):
+        print(line)
+    for w in result.summary["warnings"]:
+        print(f"Check: {w}", file=sys.stderr)
+    if not result.summary["closed"]:
+        print(
+            f"\nNext: open {path} in a spreadsheet. Write yes in play_run when the recommended play was run (or name "
+            "another play), with the date in play_started. When a renewal closes, write renewed, contracted or "
+            "churned in outcome, and what it renewed at in renewed_arr. Then run this again."
+        )
+    for p in paths.values():
+        print(f"  wrote {p}")
+    return 0
+
+
 def cmd_claude_eval(args: argparse.Namespace) -> int:
     from . import claude_eval as ce
     from .narrate import default_model
@@ -1134,7 +1236,18 @@ def cmd_claude_eval(args: argparse.Namespace) -> int:
     return 0
 
 
-MCP_FILE_ARGS = ("book", "model", "history", "notes", "quarterly_history", "lapsed", "mapping", "sources", "playbook")
+MCP_FILE_ARGS = (
+    "book",
+    "model",
+    "history",
+    "notes",
+    "quarterly_history",
+    "lapsed",
+    "saves",
+    "mapping",
+    "sources",
+    "playbook",
+)
 
 
 def _mcp_loader(args: argparse.Namespace) -> Any:
@@ -1151,6 +1264,7 @@ def _mcp_loader(args: argparse.Namespace) -> Any:
             notes=args.notes,
             quarterly=args.quarterly_history,
             lapsed=args.lapsed,
+            saves=args.saves,
             mapping=args.mapping,
             sources=args.sources,
             settings=args.settings,
@@ -1541,6 +1655,29 @@ def build_parser() -> argparse.ArgumentParser:
     event_args(sp, webhooks.LAPSED_EVENTS)
     sp.set_defaults(func=cmd_lapsed)
 
+    sp = sub.add_parser(
+        "saves", help="save tracker: which plays were run, what renewed, and how the forecast held up against it"
+    )
+    sp.add_argument("tracker", nargs="?", help="your tracker CSV; --add starts it if it isn't there (omit with --demo)")
+    sp.add_argument(
+        "--add",
+        metavar="SCORED_CSV",
+        help="a run's scored_accounts.csv: tracks renewals not in the tracker yet, and leaves the others alone",
+    )
+    sp.add_argument(
+        "--forecast", metavar="FORECAST_CSV", help="that run's forecast_accounts.csv, to grade the commit call later"
+    )
+    sp.add_argument(
+        "--outcomes", metavar="CLOSED_CSV", help="past renewals with outcomes: fills in the tracker's blank outcomes"
+    )
+    sp.add_argument("--mapping", help="YAML file mapping the --outcomes columns to canonical fields")
+    sp.add_argument("--saves-config", help="your save tracker rules YAML, layered on the built-in one (docs/saves.md)")
+    sp.add_argument("--as-of", help="renewals before this date (YYYY-MM-DD) should have an outcome; default today")
+    sp.add_argument("--profile", default="ai_usage", choices=profiles, help="with --demo: industry profile")
+    sp.add_argument("--out", default="saves_out", help="output directory (default: %(default)s)")
+    sp.add_argument("--demo", action="store_true", help="a synthetic year of plays and outcomes")
+    sp.set_defaults(func=cmd_saves)
+
     sp = sub.add_parser("playbook", help="check a playbook covers every alert and group")
     sp.add_argument("--playbook", help="your playbook YAML (default: the built-in one)")
     sp.add_argument("--config", help="check against this custom profile instead of every built-in one")
@@ -1590,6 +1727,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--notes", help="account notes CSV (account_id, date, source, text), for churn reasons")
     sp.add_argument("--quarterly-history", help="quarterly history CSV, for the QBR trend")
     sp.add_argument("--lapsed", help="CSV of customers who left direct support, for return to support")
+    sp.add_argument("--saves", help="your save tracker CSV (from `renewal-risk saves`), for save results")
     sp.add_argument("--mapping", help="YAML file mapping your column names to canonical fields")
     sp.add_argument("--sources", help="YAML file of data add-ons to pull in before scoring")
     sp.add_argument("--playbook", help="your playbook YAML")

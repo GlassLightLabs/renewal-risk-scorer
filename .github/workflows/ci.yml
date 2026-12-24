@@ -45,6 +45,8 @@ jobs:
             renewal-risk outreach --demo --profile "$p" --as-of 2026-12-01 --out "demo_out/$p/outreach" --events
           done
           renewal-risk lapsed --demo --as-of 2026-12-01 --out demo_out/lapsed --events
+          renewal-risk saves --demo --as-of 2026-12-01 --out demo_out/saves
+          renewal-risk saves demo_out/tracker.csv --add demo_out/ai_usage/scored_accounts.csv --forecast demo_out/ai_usage/forecast/forecast_accounts.csv --as-of 2026-12-01 --out demo_out/saves_new
           renewal-risk mcp --check --as-of 2026-12-01
           renewal-risk mcp --print-config > /dev/null
           renewal-risk zapier flows
@@ -65,3 +67,4 @@ jobs:
             demo_out/*/reasons/
             demo_out/*/outreach/
             demo_out/lapsed/
+            demo_out/saves/

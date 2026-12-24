@@ -38,6 +38,9 @@ If `start.sh` is not executable after a download, run `bash start.sh`. If the po
 - A list of customers who left direct support goes to `renewal-risk lapsed my_data/<file>.csv --out my_data/lapsed`
   (columns in docs/lapsed.md). Its scoring weights are unvalidated defaults: say so when you share the odds, and
   don't present its totals as a forecast unless they have checked the weights against their own returns.
+- To record plays and outcomes, keep one tracker: `renewal-risk saves my_data/save_tracker.csv --add
+  <run>/scored_accounts.csv --out my_data/saves` (docs/saves.md). It holds the team's own notes, so never rebuild or
+  overwrite it. When you share results, never say a play caused a renewal, and say which groups are too small to judge.
 
 ## Answering questions from Claude Desktop (MCP)
 

@@ -215,3 +215,29 @@ def test_shares_show_as_percentages() -> None:
     text = (APP.parents[1] / "src" / "renewal_risk" / "app.py").read_text()
     assert '"churn_probability": ("Churn", "percent")' in text
     assert "%.0f%%" not in text
+
+
+def test_save_tracker_tab_shows_results_without_claiming_proof() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    assert not at.exception, at.exception
+    assert any(m.label == "Saves" for m in at.metric), "expected the Save tracker tab"
+    assert any("not proof the play caused it" in w.value for w in at.warning)
+    at.multiselect(key="saves_status").set_value(["outcome missing"]).run()
+    assert not at.exception, at.exception
+
+
+@pytest.mark.skipif(not hasattr(AppTest, "file_uploader"), reason="this Streamlit can't test uploads")
+def test_save_tracker_upload() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    at.radio[0].set_value("Upload my exports").run()
+    _upload(at, "Open renewals", "book.csv", UPLOAD)
+    assert any("No tracker yet?" in i.value for i in at.info)
+    _upload(at, "Your save tracker", "notes.csv", b"a,b\n1,2\n")
+    assert not at.exception, at.exception
+    assert any("isn't a save tracker" in e.value for e in at.error)
+    row = b"account_id,account_name,renewal_date,arr,risk_tier,churn_probability,play_run,outcome\n"
+    _upload(at, "Your save tracker", "t.csv", row + b"Z9,Zinnia,2026-01-31,50000,high,0.4,Exec dinner,renewed\n")
+    assert not at.exception, at.exception
+    assert any(m.label == "Saves" and m.value == "1 of 1" for m in at.metric)

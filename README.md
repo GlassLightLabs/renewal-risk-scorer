@@ -114,6 +114,7 @@ One book of open renewals goes in, and every tool reads the same scored version 
 | [**Expansion finder**](docs/expansion.md) | Who is ready to grow, by how much, and when do we propose it? | `renewal-risk expand` | Expansion |
 | [**Churn-reason analyzer**](docs/churn-reasons.md) | Why did customers leave last year, in dollars, and what fixes it? | `renewal-risk reasons` | Churn reasons |
 | [**Return-to-support forecaster**](docs/lapsed.md) | Which customers who left direct support are likely to come back, what is their reinstatement quote, and what does waiting add? | `renewal-risk lapsed` | Return to support |
+| [**Save tracker**](docs/saves.md) | Which plays did we run, what renewed, and did the tiers and the forecast hold up? | `renewal-risk saves` | Save tracker |
 | [**Accuracy check**](docs/evaluation.md) | Does it beat the health score we use today, on renewals it never saw? | `renewal-risk evaluate` | Model quality |
 | [**Zapier flows**](docs/zapier.md) | How do alerts, CRM tasks, deals and risk fields, calendar dates, email drafts and the Monday brief reach people without anyone opening the app? | `--notify`, `renewal-risk zapier` | Automations |
 | [**Settings**](docs/settings.md) | Which numbers does each tool use, and how do I change them for my business? | `renewal-risk settings` | Settings |
@@ -340,6 +341,28 @@ No public data says how often lapsed customers return, so the weights are a star
 </details>
 
 <details>
+<summary><b>Save tracker</b></summary>
+
+```bash
+renewal-risk saves --demo                                    # a synthetic year of plays and outcomes, into saves_out/
+renewal-risk saves save_tracker.csv --add out/scored_accounts.csv   # start or grow your own tracker
+renewal-risk saves save_tracker.csv --outcomes past_renewals.csv                 # fill in how renewals ended
+```
+
+Closes the loop. The tracker is one CSV: the scorer writes each renewal's tier, odds, recommended play and forecast call the day it first sees it, and never rewrites them. Your team writes which play was run and how the renewal ended. The report shows renewal rates and dollars by tier, by play and by forecast call, against what the scorer expected.
+
+```
+392 of 480 tracked renewals closed: 85% renewed, and $75.27M of $85.14M was kept (88.4% GRR).
+Saves: 36 of 60 renewals that were critical or high risk and got a play renewed, worth $15.77M.
+Inside the same tier, renewals with a play renewed 5 points more often than those without (95% range -4 to +14).
+That range includes zero, so this many renewals can't tell the two apart.
+```
+
+That sample has a real effect planted in it: a play turns 1 in 4 would-be churns into renewals. A year of 392 renewals still can't show it, which is why the tracker never says a play caused a renewal. Accounts that get plays aren't picked at random either. [docs/saves.md](docs/saves.md) covers the columns, the math and what it can't tell you.
+
+</details>
+
+<details>
 <summary><b>Data add-ons: setup and what each one adds</b></summary>
 
 A CRM export rarely carries good support, engineering or product data. Add-ons fetch it from the source and merge it into the book before scoring. In the app, open **Data add-ons** in the sidebar, tick a tool, fill in its settings and press **Test connection**. The demo, in the app and from `renewal-risk demo`, runs simulated versions of five of them (Zendesk, Jira, HubSpot, ChurnZero, Pendo), so you can see them without any account (`--no-add-ons` turns them off). The other CRM add-ons have a simulated mode too. On the command line:
@@ -394,7 +417,7 @@ renewal-risk mcp --check            # loads the sample book and says what it can
 renewal-risk mcp --print-config     # the entry to paste into Claude Desktop (add --book my_data/renewals.csv for yours)
 ```
 
-In Claude Desktop, open Settings from the menu bar, then **Developer**, then **Edit Config**. Paste the printed entry inside `"mcpServers"`, save, and restart Claude. Twelve read-only tools cover the priority list, account detail, forecast, expansion, uplift, churn reasons, return to support, outreach drafts and QBR prep. Answers become part of your Claude chat, so use a book you're allowed to share with your AI provider. [docs/mcp.md](docs/mcp.md) lists the tools, the defaults and the Claude Code setup.
+In Claude Desktop, open Settings from the menu bar, then **Developer**, then **Edit Config**. Paste the printed entry inside `"mcpServers"`, save, and restart Claude. Thirteen read-only tools cover the priority list, account detail, forecast, expansion, uplift, churn reasons, return to support, save results, outreach drafts and QBR prep. Answers become part of your Claude chat, so use a book you're allowed to share with your AI provider. [docs/mcp.md](docs/mcp.md) lists the tools, the defaults and the Claude Code setup.
 
 ## Automations
 

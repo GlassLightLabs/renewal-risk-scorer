@@ -26,6 +26,7 @@ TOOLS = {
     "price_uplift",
     "churn_reasons",
     "return_to_support",
+    "save_results",
     "draft_outreach",
     "qbr_prep",
     "load_book",
