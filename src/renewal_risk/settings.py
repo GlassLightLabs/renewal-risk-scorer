@@ -29,7 +29,7 @@ from .config import deep_merge, profile_data
 PATH_ENV = "RENEWAL_RISK_SETTINGS"
 DEFAULT_FILENAME = "renewal-risk.settings.yaml"
 
-SECTIONS = ("scoring", "uplift", "expansion", "forecast", "outreach", "reasons", "lapsed")
+SECTIONS = ("scoring", "uplift", "expansion", "forecast", "outreach", "reasons", "lapsed", "saves")
 
 RULES_FILES = {
     "uplift": "uplift_rules/default.yaml",
@@ -38,6 +38,7 @@ RULES_FILES = {
     "outreach": "outreach_templates/default.yaml",
     "reasons": "reasons_rules/default.yaml",
     "lapsed": "lapsed_rules/default.yaml",
+    "saves": "saves_rules/default.yaml",
 }
 
 MONTHS = (
@@ -524,6 +525,29 @@ FIELDS: tuple[SettingField, ...] = (
         0.95,
         0.05,
     ),
+    # Save tracker
+    SettingField(
+        "saves",
+        "min_to_judge",
+        "Closed renewals needed before a group is judged",
+        "Groups smaller than this still show their counts, marked too few to judge.",
+        "int",
+        5,
+        200,
+        5,
+        unit="renewals",
+    ),
+    SettingField(
+        "saves",
+        "match_days",
+        "How far apart an outcome and a renewal date can be",
+        "A closed renewal this many days or less from a tracked renewal date counts as the same renewal.",
+        "int",
+        0,
+        180,
+        10,
+        unit="days",
+    ),
 )
 
 FIELDS_BY_SECTION: dict[str, tuple[SettingField, ...]] = {
@@ -538,6 +562,7 @@ SECTION_LABELS = {
     "outreach": "Outreach",
     "reasons": "Churn reasons",
     "lapsed": "Return to support",
+    "saves": "Save tracker",
 }
 
 SECTION_DOCS = {
@@ -548,6 +573,7 @@ SECTION_DOCS = {
     "outreach": "docs/outreach.md",
     "reasons": "docs/churn-reasons.md",
     "lapsed": "docs/lapsed.md",
+    "saves": "docs/saves.md",
 }
 
 

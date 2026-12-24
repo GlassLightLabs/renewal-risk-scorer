@@ -1,0 +1,17 @@
+# Save tracker rules (renewal-risk saves). See docs/saves.md.
+#
+# These settings decide what counts, not what is true. The tracker compares renewals that got a play with
+# renewals that didn't. Nobody picks accounts for plays at random, so a gap between the two is not proof that a
+# play worked.
+
+# A renewal in one of these tiers when it was first tracked counts as at risk. An at-risk renewal that got a play
+# and renewed is a save.
+at_risk_tiers: [critical, high]
+
+# Fewer closed renewals than this in a group is too few to judge. The counts still show, with that said beside
+# them. 20 is a floor, not a comfort: at 20 renewals the 95% range around a rate is still about 35 points wide.
+min_to_judge: 20
+
+# An outcome belongs to a tracked renewal when their dates are this many days apart or closer. Wide enough for a
+# renewal that closed early or slipped, narrow enough to keep last year's renewal off this year's row.
+match_days: 120

@@ -78,7 +78,7 @@ from renewal_risk.outreach import (
     outreach_markdown,
     rewrite_with_claude,
 )
-from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, fmt_money, score
+from renewal_risk.pipeline import RENEWAL_WINDOWS, ScoreResult, fmt_money, plural, score
 from renewal_risk.provenance import SOURCES_COLUMN
 from renewal_risk.qbr import QbrError, build_qbr, prep_markdown, qbr_html, qbr_markdown, validate_history
 from renewal_risk.reasons import (
@@ -97,6 +97,23 @@ from renewal_risk.reasons import (
 from renewal_risk.reasons import account_table as reasons_accounts
 from renewal_risk.reasons import note_table as reasons_notes
 from renewal_risk.report import accounts_table, markdown_report
+from renewal_risk.saves import (
+    SAMPLE_NOTE,
+    SavesConfig,
+    SavesReport,
+    add_renewals,
+    comparison_line,
+    generate_saves,
+    load_saves_config,
+    read_tracker,
+    rep_line,
+    results_table,
+    review_saves,
+    saves_markdown,
+    tracker_csv,
+)
+from renewal_risk.saves import headline as saves_headline
+from renewal_risk.saves import reading as saves_reading
 from renewal_risk.sources import DataSource, SourceError, SourceRun, apply_sources, discover
 from renewal_risk.synth import generate_book, generate_history, generate_quarterly_history
 from renewal_risk.tables import read_table
@@ -118,6 +135,13 @@ def demo_model(profile: str, as_of: date) -> RiskModel:
 def demo_lost(profile: str, as_of: date, scoring: str = "") -> pd.DataFrame:
     hist, _ = ingest(generate_history(4000, profile=profile, as_of=as_of), as_of=as_of, require_outcome=True)
     return score_lost(lost_renewals(hist, as_of), load_config(profile, settings=yaml.safe_load(scoring) or None))
+
+
+@st.cache_data(show_spinner="Building a sample year of plays and outcomes...")
+def demo_saves(profile: str, as_of: date, scoring: str, _open: pd.DataFrame) -> pd.DataFrame:
+    hist, _ = ingest(generate_history(4000, profile=profile, as_of=as_of), as_of=as_of, require_outcome=True)
+    cfg = load_config(profile, settings=yaml.safe_load(scoring) or None)
+    return generate_saves(hist, cfg, as_of=as_of, open_book=_open)
 
 
 @st.cache_data(show_spinner=False)
@@ -203,6 +227,21 @@ _COLUMNS: dict[str, tuple[str, str | None]] = {
     "health_score": ("Health", "%.0f"),
     "model_churn_probability": ("Churn (model)", "percent"),
     "risk_drivers": ("Why", None),
+    "renewal_date": ("Renews", None),
+    "play": ("Play run", None),
+    "outcome": ("Outcome", None),
+    "kept_arr": ("ARR kept", "dollar"),
+    "csm_owner": ("CSM", None),
+    "tier": ("Tier when tracked", None),
+    "label": ("Forecast call", None),
+    "quarter": ("Quarter", None),
+    "renewals": ("Closed", "%d"),
+    "renewed": ("Renewed", "%d"),
+    "renewal_rate": ("Rate", "percent"),
+    "expected_rate": ("Expected rate", "percent"),
+    "arr_kept": ("ARR kept", "dollar"),
+    "arr_lost": ("ARR lost", "dollar"),
+    "how_sure": ("How sure", None),
 }
 
 
@@ -1205,6 +1244,7 @@ class Configs:
     outreach: OutreachConfig
     reasons: ReasonsConfig
     lapsed: LapsedConfig
+    saves: SavesConfig
     scoring_key: str = ""
     errors: dict[str, str] = field(default_factory=dict)
 
@@ -1244,6 +1284,7 @@ def build_configs(profile: str, data: dict[str, Any]) -> Configs:
         outreach=attempt("outreach", lambda d: load_outreach_config(settings=d), load_outreach_config),
         reasons=attempt("reasons", lambda d: load_reasons_config(settings=d), load_reasons_config),
         lapsed=attempt("lapsed", lambda d: load_lapsed_config(settings=d), load_lapsed_config),
+        saves=attempt("saves", lambda d: load_saves_config(settings=d), load_saves_config),
         scoring_key=yaml.safe_dump(scoring_part, sort_keys=True) if scoring_part and "scoring" not in errors else "",
         errors=errors,
     )
@@ -1599,6 +1640,128 @@ def lapsed_tab(as_of: date, demo: bool, cfg: LapsedConfig) -> None:
     st.download_button("Download the summary (Markdown)", lapsed_markdown(plan), "lapsed_plan.md", "text/markdown")
 
 
+def _results(rows: list[dict[str, Any]], name: str, s: dict[str, Any]) -> None:
+    """One table of renewal results: a row per tier, play, quarter or forecast call."""
+    keep = [name, "renewals", "renewed", "renewal_rate", "expected_rate", "arr", "arr_kept", "arr_lost"]
+    t = pd.DataFrame(rows)[keep].assign(how_sure=[saves_reading(r, s) for r in rows])
+    st.dataframe(t, hide_index=True, column_config=columns(t.columns))
+
+
+def saves_tab(
+    r: ScoreResult,
+    profile: str,
+    as_of: date,
+    demo: bool,
+    cfg: SavesConfig,
+    fc: Forecast | None,
+    start_month: int,
+    scoring_key: str,
+) -> None:
+    st.caption(
+        "Which plays were run, what renewed, and how the tiers and the forecast held up. The tracker is one CSV your "
+        "team keeps: the scorer fills in what it expected, you fill in the play and the outcome. See docs/saves.md."
+    )
+    calls = None
+    if fc is not None and len(fc.accounts):
+        calls = fc.accounts[[c for c in ("account_id", "category", "rep_call") if c in fc.accounts.columns]]
+    warnings: list[str] = []
+    if demo:
+        tracker = demo_saves(profile, as_of, scoring_key, r.accounts)
+        st.caption(SAMPLE_NOTE)
+    else:
+        up = st.file_uploader("Your save tracker (CSV)", type="csv", key="saves_file")
+        if up is None:
+            fresh, n = add_renewals(None, r.accounts, as_of=as_of, forecast=calls, config=cfg)
+            st.info(
+                "No tracker yet? Download one with this book's renewals already in it. Write yes in play_run when the "
+                "recommended play was run, and renewed, contracted or churned in outcome when a renewal closes. Then "
+                "upload it here."
+            )
+            st.download_button(
+                f"Start a tracker with these {n:,} renewals (CSV)", tracker_csv(fresh), "save_tracker.csv", "text/csv"
+            )
+            return
+        try:
+            tracker, warnings = read_tracker(up)
+        except Exception as exc:  # a bad upload should never stop the app
+            st.error(f"Couldn't read that file: {exc}")
+            return
+        grown, n = add_renewals(tracker, r.accounts, as_of=as_of, forecast=calls, config=cfg)
+        if n:
+            st.download_button(
+                f"Download it with {plural(n, 'new renewal')} from this book added (CSV)",
+                tracker_csv(grown),
+                "save_tracker.csv",
+                "text/csv",
+            )
+    saves_results(review_saves(tracker, cfg, as_of=as_of, warnings=warnings, fiscal_year_start_month=start_month))
+
+
+def saves_results(report: SavesReport) -> None:
+    s = report.summary
+    if s["warnings"]:
+        st.warning("**Check these rows**\n\n" + "\n".join(f"- {w}" for w in s["warnings"]))
+    t, sv = s["totals"], s["saves"]
+    if s["closed"]:
+        c = st.columns(4)
+        c[0].metric(
+            "Renewed", f"{t['renewal_rate']:.0%}", help=f"{t['renewed']:,} of {t['renewals']:,} closed renewals"
+        )
+        c[1].metric(
+            "GRR", f"{t['grr']:.1%}" if t["grr"] is not None else "n/a", help="ARR kept over ARR up for renewal"
+        )
+        c[2].metric(
+            "Saves",
+            f"{sv['renewed']} of {sv['at_risk_with_play']}",
+            help=f"At risk when first tracked ({', '.join(s['at_risk_tiers'])}), got a play, and renewed",
+        )
+        c[3].metric("ARR in those saves", money(sv["arr_kept"]))
+    st.info("\n".join(f"- {line}" for line in saves_headline(report)).replace("$", "\\$"))
+    if s["closed"]:
+        st.warning(s["not_proof"])
+        st.subheader("Did the tiers hold up?")
+        st.caption("Tiers and expected rates as they stood the day each renewal was first tracked.")
+        _results(s["by_tier"], "tier", s)
+        st.subheader("With a play and without, inside each tier")
+        st.write(comparison_line(s))
+        gaps = [
+            {
+                "Tier when tracked": x["tier"],
+                "With a play": x["with_play"]["renewals"],
+                "Renewed ": x["with_play"]["renewal_rate"],
+                "No play logged": x["no_play"]["renewals"],
+                "Renewed": x["no_play"]["renewal_rate"],
+            }
+            for x in s["same_tier"]["tiers"]
+        ]
+        share = st.column_config.NumberColumn(format="percent", step=0.01)
+        st.dataframe(pd.DataFrame(gaps), hide_index=True, column_config={"Renewed ": share, "Renewed": share})
+        if s["by_play"]:
+            st.subheader("By play")
+            st.caption("Plays go to different kinds of trouble, so compare each with its own expected rate.")
+            _results(s["by_play"], "play", s)
+        st.subheader("Forecast against what happened")
+        f = s["forecast"]
+        _results(f["by_quarter"], "quarter", s)
+        if f["by_category"]:
+            st.caption("The model's call")
+            _results(f["by_category"], "label", s)
+        if f["rep"]:
+            st.caption("The rep's call")
+            _results(f["rep"]["by_category"], "label", s)
+            st.write(rep_line(f["rep"]).replace("$", "\\$"))
+    st.subheader("Every tracked renewal")
+    table = results_table(report)
+    states = st.multiselect("Status", ["outcome missing", "open", "closed"], key="saves_status")
+    shown = table[table["status"].isin(states)] if states else table
+    view = shown[
+        ["account_name", "csm_owner", "renewal_date", "arr", "risk_tier", "play", "status", "outcome", "kept_arr"]
+    ]
+    st.dataframe(view, hide_index=True, column_config=columns(view.columns))
+    st.download_button("Download the results (CSV)", table.to_csv(index=False), "saves_accounts.csv", "text/csv")
+    st.download_button("Download the summary (Markdown)", saves_markdown(report), "saves.md", "text/markdown")
+
+
 def _mermaid(body: str, alt: str) -> None:
     """A Mermaid diagram where this Streamlit can draw one, its source otherwise."""
     draw = getattr(st, "mermaid_chart", None)
@@ -1825,6 +1988,7 @@ def main() -> None:
             "Expansion",
             "Forecast",
             "Churn reasons",
+            "Save tracker",
             "Return to support",
             "Automations",
             "Model quality",
@@ -1849,8 +2013,10 @@ def main() -> None:
     with tabs[7]:
         reasons_tab(result, profile, as_of, demo, cfg.reasons, cfg.scoring_key, plan_key)
     with tabs[8]:
-        lapsed_tab(as_of, demo, cfg.lapsed)
+        saves_tab(result, profile, as_of, demo, cfg.saves, fc, cfg.forecast.fiscal_year_start_month, cfg.scoring_key)
     with tabs[9]:
+        lapsed_tab(as_of, demo, cfg.lapsed)
+    with tabs[10]:
         automations_tab(
             result,
             book,
@@ -1864,14 +2030,14 @@ def main() -> None:
             as_of=as_of,
             key=plan_key,
         )
-    with tabs[10]:
-        model_tab(result, demo)
     with tabs[11]:
+        model_tab(result, demo)
+    with tabs[12]:
         st.subheader("Data add-ons")
         addons_report(run, book)
         st.subheader("Columns and coverage")
         st.text(report.summary())
-    with tabs[12]:
+    with tabs[13]:
         settings_tab(profile, cfg)
 
 

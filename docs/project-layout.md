@@ -37,6 +37,8 @@ src/renewal_risk/
   reasons_rules/ the root-cause taxonomy, keyword patterns, plays and fixes (YAML)
   lapsed.py      return-to-support forecaster: odds, reinstatement quote, cost of waiting
   lapsed_rules/  the default return-to-support rules (YAML)
+  saves.py       save tracker: plays run, renewal outcomes, results by tier, play and forecast call
+  saves_rules/   what counts as at risk, too few to judge, and the same renewal (YAML)
   notes_synth.py synthetic cancellation notes, call notes, tickets and surveys
   provenance.py  which system each account's signals came from, so reasons can cite it
   report.py      CSV, JSON and Markdown outputs
@@ -54,5 +56,5 @@ start.sh, start.bat, start.command   one-step local start (sets up .venv, runs `
 CLAUDE.md        how Claude Code sets this up and works with your data
 scripts/         build_zapier_kit.py (Zapier sample events and JSON Schemas), make_readme_figures.py (README charts)
 docs/images/     the README figures, light and dark
-tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, outreach drafts, uplift plans, expansion plans, churn reasons, webhook events, settings, CLI and app smoke tests
+tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, outreach drafts, uplift plans, expansion plans, churn reasons, save tracker, webhook events, settings, CLI and app smoke tests
 ```

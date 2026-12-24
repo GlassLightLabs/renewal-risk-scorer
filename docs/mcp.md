@@ -45,7 +45,7 @@ You can also switch books mid-conversation. Ask Claude to load a file (it calls 
 
 ## What it exposes
 
-Twelve tools, all read-only: none writes a file, sends anything or calls a paid API. `load_book` and `use_sample_data` change only which book the server answers from.
+Thirteen tools, all read-only: none writes a file, sends anything or calls a paid API. `load_book` and `use_sample_data` change only which book the server answers from.
 
 | Tool | Answers |
 |---|---|
@@ -57,6 +57,7 @@ Twelve tools, all read-only: none writes a file, sends anything or calls a paid 
 | `price_uplift` | The recommended increase per account and what it adds |
 | `churn_reasons` | Why customers leave or say they might, from account notes (needs notes) |
 | `return_to_support` | Customers who left direct support: odds they come back, the reinstatement quote, the cost of waiting (needs a lapsed-customer file) |
+| `save_results` | What happened to tracked renewals: results by tier, play and forecast call, against what was expected (needs a save tracker) |
 | `draft_outreach` | The customer email sequence behind an account's play, as drafts |
 | `qbr_prep` | The QBR deck and the internal prep sheet for one account |
 | `load_book` | Switch to your own files |
@@ -81,6 +82,7 @@ Accounts can be named by ID (`A-00558`), full name, or part of a name when only 
 | Churn reasons | Keyword rules, never the paid Claude classifier | |
 | Outreach | Rules-based drafts, never the paid Claude rewrite, never sent | |
 | Return to support | The sample has 40 lapsed accounts; the scoring weights are unvalidated defaults | `--lapsed`, `lapsed` settings |
+| Save results | The sample is a synthetic year of plays and outcomes; under 20 closed renewals is marked too few to judge | `--saves`, `saves` settings |
 
 Every other number (tiers, plays, uplift, expansion, forecast bars) comes from the same settings file the app and the command line use. See [settings.md](settings.md).
 

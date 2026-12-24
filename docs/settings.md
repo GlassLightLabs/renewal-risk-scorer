@@ -45,6 +45,7 @@ and their rule files:
 | `outreach` | Outreach | `src/renewal_risk/outreach_templates/default.yaml` | [outreach.md](outreach.md) |
 | `reasons` | Churn reasons | `src/renewal_risk/reasons_rules/default.yaml` | [churn-reasons.md](churn-reasons.md) |
 | `lapsed` | Return to support | `src/renewal_risk/lapsed_rules/default.yaml` | [lapsed.md](lapsed.md) |
+| `saves` | Save tracker | `src/renewal_risk/saves_rules/default.yaml` | [saves.md](saves.md) |
 
 ## The settings in the app
 
@@ -81,3 +82,5 @@ Risk-tier defaults are for the seat-based SaaS profile; other profiles can diffe
 | Flat reinstatement fee | `lapsed.quote.flat_fee_pct` | 0% | A one-time fee as a share of the last annual support fee, charged on any return. |
 | Increase on the year going forward | `lapsed.quote.forward_uplift_pct` | 0% | The forward year is quoted at the last annual fee plus this increase. |
 | Return odds that make an account work now | `lapsed.plays.work_now` | 60% | Accounts at or above these odds get a reinstatement quote now. The odds come from unvalidated weights. |
+| Closed renewals needed before a group is judged | `saves.min_to_judge` | 20 renewals | Groups smaller than this still show their counts, marked too few to judge. |
+| How far apart an outcome and a renewal date can be | `saves.match_days` | 120 days | A closed renewal this many days or less from a tracked renewal date counts as the same renewal. |

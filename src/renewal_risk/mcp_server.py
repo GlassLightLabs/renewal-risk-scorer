@@ -226,6 +226,19 @@ def build_server(loader: Callable[[], BookSession] | None = None) -> MCPServer:
         return _answer(lambda: book.get().return_to_support(play=play, limit=limit))
 
     @server.tool(annotations=READ_ONLY)
+    def save_results(
+        status: Annotated[
+            Literal["closed", "open", "outcome_missing"] | None,
+            Field(description="Also list the tracked renewals in this state, largest ARR first"),
+        ] = None,
+        limit: Limit = 15,
+    ) -> dict[str, Any]:
+        """What happened to tracked renewals: results and dollars by risk tier, by play and by forecast call,
+        against what the scorer expected. Accounts that got a play weren't chosen at random, so never say a
+        play caused a renewal, and say so when a group is marked too few to judge (enough: false)."""
+        return _answer(lambda: book.get().save_results(status=status, limit=limit))
+
+    @server.tool(annotations=READ_ONLY)
     def draft_outreach(account: Account) -> dict[str, Any]:
         """Drafts the customer email sequence behind an account's save play: subject, body and send dates for
         each touch, plus an internal section for the account team. Rules-based; nothing is sent."""
@@ -249,6 +262,7 @@ def build_server(loader: Callable[[], BookSession] | None = None) -> MCPServer:
         ] = None,
         notes_csv: Annotated[str | None, Field(description="Account notes, for churn reasons")] = None,
         lapsed_csv: Annotated[str | None, Field(description="Customers who left direct support")] = None,
+        saves_csv: Annotated[str | None, Field(description="Save tracker from `renewal-risk saves`")] = None,
         mapping_yaml: Annotated[str | None, Field(description="Column mapping, if headers aren't matched")] = None,
         as_of: Annotated[str | None, Field(description="Score as of this day (YYYY-MM-DD); default today")] = None,
     ) -> dict[str, Any]:
@@ -264,6 +278,7 @@ def build_server(loader: Callable[[], BookSession] | None = None) -> MCPServer:
                 history=history_csv,
                 notes=notes_csv,
                 lapsed=lapsed_csv,
+                saves=saves_csv,
                 mapping=mapping_yaml,
                 as_of=day,
             )
