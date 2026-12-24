@@ -34,7 +34,8 @@ import yaml
 
 from .expansion import FIX_FIRST, STATUS_LABELS, ExpansionPlan
 from .model import RiskModel
-from .pipeline import DEFAULT_CONTRACTION_DEPTH, TIER_REASON_DOLLARS, ScoreResult, fmt_money
+from .pipeline import DEFAULT_CONTRACTION_DEPTH, TIER_REASON_DOLLARS, ScoreResult, fmt_money, plural
+from .tables import read_table
 from .uplift import UpliftPlan
 
 COMMIT, BEST_CASE, AT_RISK = "commit", "best_case", "at_risk"
@@ -292,7 +293,7 @@ def load_expansion(path: str | Path) -> pd.DataFrame:
 
     Without a probability, expansion counts only in best case: the forecast won't weight upsell it has no
     odds for."""
-    df = pd.read_csv(path, dtype={"account_id": str})
+    df = read_table(path, dtype={"account_id": str})
     df.columns = [str(c).strip().lower() for c in df.columns]
     if "expansion_arr" not in df.columns and all(c in df.columns for c in FINDER_COLUMNS):
         if "status" in df.columns:
@@ -822,7 +823,7 @@ def headline(fc: Forecast) -> list[str]:
     if not t:
         return ["No open renewals inside the forecast window."]
     lines = [
-        f"Next {s['horizon_days']} days: {t['renewals']} renewals, "
+        f"Next {s['horizon_days']} days: {plural(t['renewals'], 'renewal')}, "
         f"{fmt_money(t['arr_up_for_renewal'])} up for renewal.",
         f"Commit {fmt_money(t['commit'])} ({_r(t['grr_commit'])} of the ARR up for renewal). "
         f"Most likely GRR {_r(t['grr_most_likely'])}, P10 {_r(t['grr_p10'])} to P90 {_r(t['grr_p90'])}; "

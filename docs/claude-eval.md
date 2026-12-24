@@ -74,17 +74,17 @@ With no recording given, it replays `claude_eval_data/fixtures.json`: the rules 
 
 ```bash
 renewal-risk claude-eval --estimate
-renewal-risk claude-eval --estimate --claude-model claude-sonnet-5-5
+renewal-risk claude-eval --estimate --claude-model claude-sonnet-5-6
 ```
 
-The estimate sizes the 38 real requests offline (about 3 characters a token) and prices them from the list in `claude_eval.py`, taken from [Claude's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-08. Input is priced as if nothing were cached. Typical output is an assumption per feature (1,200 tokens a brief, 4,000 a note batch, 600 an email, thinking included); the ceiling assumes every request uses its whole `max_tokens`. For a model that isn't listed, or when prices change, pass `--price-in` and `--price-out` in dollars per million tokens.
+The estimate sizes the 38 real requests offline (about 3 characters a token) and prices them from the list in `claude_eval.py`, taken from [Claude's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-12-24. Input is priced as if nothing were cached. Typical output is an assumption per feature (1,200 tokens a brief, 4,000 a note batch, 600 an email, thinking included); the ceiling assumes every request uses its whole `max_tokens`. For a model that isn't listed, or when prices change, pass `--price-in` and `--price-out` in dollars per million tokens.
 
-On 2026-12-08 that came to:
+On 2026-12-24 that came to:
 
 | Model | Typical | Ceiling |
 |---|---|---|
-| Claude Opus 5.5 (the default) | about $1.11 | $3.37 |
-| Claude Sonnet 5.5 | about $0.56 | $1.69 |
+| Claude Opus 5.6 (the default) | about $1.12 | $3.38 |
+| Claude Sonnet 5.6 | about $0.56 | $1.69 |
 | Claude Haiku 5.5 | about $0.03 | $0.09 |
 
 **Live run (paid):**

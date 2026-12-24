@@ -23,6 +23,7 @@ import pandas as pd
 
 from ..ingest import parse_bool, parse_number
 from ..schema import normalize_header
+from ..tables import TableError, read_table
 from .base import ConfigField, SourceError, normalize_name
 
 MATCH_CHOICES = ("auto", "id", "name")
@@ -65,10 +66,11 @@ def read_export(
     if p.suffix.lower() not in (".csv", ".txt", ".tsv"):
         raise SourceError("config", f"{service}: save the export as CSV (got {p.suffix or 'no extension'}).")
     try:
-        raw = pd.read_csv(p, sep=None, engine="python", dtype=str, keep_default_na=False, encoding="utf-8-sig")
-    except (UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError, OSError) as exc:
-        what = type(exc).__name__
-        raise SourceError("bad_response", f"{service}: could not read {p.name} as CSV ({what}).") from None
+        names = {normalize_header(a) for key, aliases in columns.items() for a in (key, *aliases)}
+        names |= {normalize_header(h) for h in extra_aliases or {}}
+        raw = read_table(p, known=lambda h: normalize_header(h) in names, dtype=str, keep_default_na=False)
+    except (TableError, OSError) as exc:
+        raise SourceError("bad_response", f"{service}: could not read {p.name} as CSV. {exc}") from None
     return normalize_export(raw, columns, service=service, required=required, extra_aliases=extra_aliases)
 
 

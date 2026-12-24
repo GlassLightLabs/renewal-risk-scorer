@@ -151,7 +151,7 @@ On the synthetic notes, each note was written to express a known cause, and abou
 
 The misses are exactly the notes where Claude should help: a note that leads with "it came down to cost" and then explains, without keywords, that nobody used the product. Claude's accuracy on these notes **has not been measured yet**: no paid run has been made on this repo. Run `--classifier claude` on the demo and the report prints how often Claude's kept labels agree with the rules, and the synthetic data check shows its accuracy against the planted causes.
 
-**Cost.** The demo's 1,514 notes take about 38 Claude calls. At Claude Opus 5.5 prices ($4 input, $20 output per million tokens) that's an estimate of a few dollars for the run, mostly output; it hasn't been measured. Set `RENEWAL_RISK_CLAUDE_MODEL` or `--claude-model` to use a different model.
+**Cost.** The demo's 1,514 notes take about 38 Claude calls. At Claude Opus 5.6 prices ($4 input, $20 output per million tokens) that's an estimate of a few dollars for the run, mostly output; it hasn't been measured. Set `RENEWAL_RISK_CLAUDE_MODEL` or `--claude-model` to use a different model.
 
 ## Limits
 

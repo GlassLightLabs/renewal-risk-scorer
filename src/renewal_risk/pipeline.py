@@ -342,6 +342,10 @@ def forecast_grr(
     }
 
 
+def plural(n: int, word: str) -> str:
+    return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
 def fmt_money(x: float) -> str:
     """Short dollar amounts for headlines and reports: $1.03M, $289k, $950."""
     x = float(x)
@@ -413,10 +417,12 @@ def this_week(accounts: pd.DataFrame, fc: dict[str, Any], *, top_n: int = 3) -> 
     else:
         lines.append("Forecast: no renewals inside the forecast window.")
     top = accounts.head(top_n)
+    # The top of the priority list, read largest loss first so the amounts in the sentence run in order.
+    spoken = top.sort_values("expected_arr_loss", ascending=False, kind="stable")
     names = [
         f"{r.get('account_name') or r['account_id']} ({fmt_money(r['expected_arr_loss'])}"
         + (" expected loss)" if i == 0 else ")")
-        for i, (_, r) in enumerate(top.iterrows())
+        for i, (_, r) in enumerate(spoken.iterrows())
     ]
     lines.append(f"Most at risk: {_and(names)}." if names else "Most at risk: no accounts in the book.")
     soon = accounts[(accounts["days_to_renewal"] <= PLAN_NOW_DAYS) & (accounts["risk_tier"] != "low")]

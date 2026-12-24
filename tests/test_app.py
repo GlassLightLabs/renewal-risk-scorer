@@ -176,3 +176,42 @@ def test_return_to_support_tab_quotes_and_flags_unvalidated_weights() -> None:
     assert not at.exception, at.exception
     assert any(m.value.startswith("**With 50% waived: ") for m in at.markdown)
     assert any(s.value == "Return to support" for s in at.subheader), "expected its section in Settings"
+
+
+UPLOAD = (
+    b"Account ID;Account Name;ARR;Renewal Date\n"
+    b"A1;M\xfcller GmbH;85.000,00;31/03/2027\n"
+    b"A1;M\xfcller GmbH;5.000,00;31/03/2027\n"
+    b"A2;Beta;120000;01/02/2027\n"
+)
+
+
+def _upload(at: AppTest, label: str, name: str, content: bytes) -> AppTest:
+    box = next(f for f in at.file_uploader if f.label.startswith(label))
+    box.upload(name, content, "text/csv")
+    return at.run()
+
+
+@pytest.mark.skipif(not hasattr(AppTest, "file_uploader"), reason="this Streamlit can't test uploads")
+def test_uploads_work_and_bad_files_explain_themselves() -> None:
+    at = AppTest.from_file(str(APP), default_timeout=180)
+    at.run()
+    at.radio[0].set_value("Upload my exports").run()
+    assert not at.exception, at.exception
+    _upload(at, "Open renewals", "book.xlsx.csv", b"PK\x03\x04 not a csv")
+    assert not at.exception, at.exception
+    assert any("Excel workbook" in e.value for e in at.error)
+    _upload(at, "Open renewals", "book.csv", UPLOAD)
+    assert not at.exception, at.exception
+    assert any("2 of 3 rows used" in w.value and "$5,000 ARR" in w.value for w in at.warning)
+    assert any("scorecard alone" in w.value for w in at.warning)
+    _upload(at, "Or a trained model", "model.json", b"{}")
+    assert not at.exception, at.exception
+    assert any("is not a model file" in e.value for e in at.error)
+
+
+def test_shares_show_as_percentages() -> None:
+    """A printf format like "%.0f%%" on a 0 to 1 share shows 88% churn as "1%"."""
+    text = (APP.parents[1] / "src" / "renewal_risk" / "app.py").read_text()
+    assert '"churn_probability": ("Churn", "percent")' in text
+    assert "%.0f%%" not in text

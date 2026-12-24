@@ -425,3 +425,20 @@ def test_cli_needs_notes(tmp_path: Path, capsys):
 def test_negation_stays_inside_its_sentence(cfg):
     lab = rules_label("Not renewing. Budget cuts across the department.", cfg)
     assert lab["cause"] == "price_budget"
+
+
+def test_two_lost_renewals_on_one_account_keep_their_own_dollars(as_of):
+    """A downsell then a churn on the same account used to report the first loss's dollars twice."""
+    past = pd.DataFrame(
+        {
+            "account_id": ["A1", "A1"],
+            "account_name": ["Alder", "Alder"],
+            "arr": [100_000.0, 60_000.0],
+            "renewed_arr": [60_000.0, 0.0],
+            "renewal_date": pd.to_datetime(["2026-03-31", "2026-09-30"]),
+            "days_to_renewal": [90.0, 90.0],
+            "outcome": ["contracted", "churned"],
+        }
+    )
+    lost = score_lost(lost_renewals(past, as_of), load_config("saas"), as_of=as_of)
+    assert sorted(lost["arr_lost"]) == [40_000.0, 60_000.0]

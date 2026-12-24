@@ -45,7 +45,7 @@ def test_default_rules_load_and_document_their_index():
     assert cfg.base_pct == max(cfg.index_pct, cfg.base_floor_pct)
     assert cfg.tiers["critical"] == "hold" and cfg.tiers["low"] == "full"
     assert cfg.min_raise_pct < cfg.max_total_pct
-    assert cfg.index_released == "2026-10-14" and "September 2026" in cfg.index_label
+    assert cfg.index_released == "2026-12-10" and "November 2026" in cfg.index_label
 
 
 def test_override_layers_on_the_built_in_rules(tmp_path):

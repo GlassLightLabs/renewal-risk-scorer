@@ -625,12 +625,16 @@ def normalize_header(text: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
-def _alias_index() -> dict[str, str]:
+def _alias_index() -> tuple[dict[str, str], dict[str, int]]:
     index: dict[str, str] = {}
+    rank: dict[str, int] = {}
     for f in FIELDS:
-        for candidate in (f.name, f.label, *f.aliases):
-            index.setdefault(normalize_header(candidate), f.name)
-    return index
+        for i, candidate in enumerate((f.name, f.label, *f.aliases)):
+            key = normalize_header(candidate)
+            if key not in index:
+                index[key], rank[key] = f.name, i
+    return index, rank
 
 
-ALIAS_INDEX: dict[str, str] = _alias_index()
+# Normalized header -> canonical field, and how close a name it is for that field (0 is the field's own name).
+ALIAS_INDEX, ALIAS_RANK = _alias_index()

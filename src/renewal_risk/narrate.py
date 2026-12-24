@@ -25,7 +25,7 @@ import pandas as pd
 
 from .provenance import with_source
 
-MODEL = "claude-opus-5-5"
+MODEL = "claude-opus-5-6"
 MODEL_ENV = "RENEWAL_RISK_CLAUDE_MODEL"
 
 

@@ -40,9 +40,8 @@ tab writes it), or the file named by --settings or $RENEWAL_RISK_SETTINGS. A --X
 score, demo, uplift, outreach, expand, forecast, reasons and lapsed take --events (write events.jsonl) and
 --notify (also POST them to the webhook in RENEWAL_RISK_WEBHOOK_URL). See docs/zapier.md.
 
-score, inspect and demo take --sources sources.yaml to pull add-on signals into the book before scoring.
-renewal-risk reasons book.csv --notes notes.csv --history past.csv   why customers leave, in dollars
---sources or --no-add-ons, as the app does.
+Every command that reads a book takes --sources sources.yaml to pull add-on signals into it before scoring. The
+--demo runs switch five simulated add-ons on, as the app does, unless --sources or --no-add-ons says otherwise.
 """
 
 from __future__ import annotations
@@ -76,15 +75,16 @@ from .forecast import (
 from .forecast import (
     headline as forecast_headline,
 )
-from .ingest import IngestError, ingest, load_mapping
-from .lapsed import LapsedError, generate_lapsed, load_lapsed_config, plan_lapsed, write_lapsed
+from .ingest import DataQualityReport, IngestError, ingest, load_mapping
+from .lapsed import LapsedError, generate_lapsed, load_lapsed_config, plan_lapsed, read_lapsed, write_lapsed
 from .lapsed import headline as lapsed_headline
 from .model import RiskModel, train
+from .narrate import MODEL as DEFAULT_CLAUDE_MODEL
 from .narrate import narrate, to_markdown
 from .outreach import TIER_ORDER as OUTREACH_TIERS
 from .outreach import build_outreach, load_outreach_config, write_outreach
 from .outreach import headline as outreach_headline
-from .pipeline import ScoreResult, act_by_label, fmt_money, score
+from .pipeline import ScoreResult, act_by_label, fmt_money, plural, score
 from .playbook import load_playbook, missing_alert_plays
 from .qbr import QbrError, build_qbr, default_accounts, load_history, load_qbr_config, write_qbr
 from .reasons import (
@@ -169,7 +169,30 @@ def _profile_config(args: argparse.Namespace) -> ScorecardConfig:
 
 
 def _as_of(args: argparse.Namespace) -> date | None:
-    return date.fromisoformat(args.as_of) if getattr(args, "as_of", None) else None
+    text = getattr(args, "as_of", None)
+    if not text:
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise ValueError(f"--as-of needs a date like 2026-12-01, not {text!r}") from None
+
+
+def _say_quality(report: DataQualityReport, what: str = "Your book") -> None:
+    """Say on the terminal what was left out of the numbers, so a dropped renewal is never a surprise."""
+    left_out = report.rows_in - report.rows_out
+    if left_out:
+        arr = sum(report.dropped_arr.values())
+        print(
+            f"{what}: {left_out} of {report.rows_in} rows left out"
+            + (f", ${arr:,.0f} ARR not in the numbers below" if arr > 0 else "")
+            + ". "
+            + "; ".join(report.dropped_lines())
+            + ".",
+            file=sys.stderr,
+        )
+    for w in report.warnings:
+        print(f"{what}: {w}", file=sys.stderr)
 
 
 def _metrics_table(m: dict[str, Any], blend: dict[str, Any] | None) -> str:
@@ -195,7 +218,7 @@ def _print_top(result: ScoreResult, n: int) -> None:
     if s.get("changes"):
         print(f"  {changes_headline(s['changes'], fmt_money)}")
     print(
-        f"\n{s['profile_label']}: {s['accounts']} accounts, ${s['total_arr']:,.0f} ARR, "
+        f"\n{s['profile_label']}: {plural(s['accounts'], 'account')}, ${s['total_arr']:,.0f} ARR, "
         f"expected ARR loss ${s['expected_arr_loss']:,.0f}"
     )
     print(
@@ -209,7 +232,7 @@ def _print_top(result: ScoreResult, n: int) -> None:
     fc = result.forecast
     if fc.get("accounts"):
         print(
-            f"GRR forecast ({fc['accounts']} renewals): expected {fc['expected_grr']:.1%}, "
+            f"GRR forecast ({plural(fc['accounts'], 'renewal')}): expected {fc['expected_grr']:.1%}, "
             f"P10 {fc['grr_p10']:.1%} to P90 {fc['grr_p90']:.1%}"
         )
     downsell = bool(s.get("downsell_modeled", True))
@@ -483,6 +506,7 @@ def _previous(args: argparse.Namespace) -> dict[str, Any]:
 
 def _score(args: argparse.Namespace, cfg: ScorecardConfig, model: RiskModel | None) -> tuple[ScoreResult, pd.DataFrame]:
     df, report = ingest(args.book, as_of=_as_of(args), mapping=load_mapping(args.mapping))
+    _say_quality(report)
     df = _with_sources(args, df, _as_of(args), report)
     return score(
         df,
@@ -620,6 +644,7 @@ def cmd_qbr(args: argparse.Namespace) -> int:
             args.profile = model.profile
         cfg = _config(args)
         book, report = ingest(args.book, as_of=_as_of(args), mapping=load_mapping(args.mapping))
+        _say_quality(report)
         book = _with_sources(args, book, _as_of(args), report)
         result = score(
             book,
@@ -675,6 +700,7 @@ def cmd_outreach(args: argparse.Namespace) -> int:
         cfg = _config(args)
         as_of = _as_of(args)
         book, report = ingest(args.book, as_of=as_of, mapping=load_mapping(args.mapping))
+        _say_quality(report)
         book = _with_sources(args, book, as_of, report)
     result = score(
         book,
@@ -733,6 +759,7 @@ def cmd_uplift(args: argparse.Namespace) -> int:
         cfg = _config(args)
         as_of = _as_of(args)
         book, report = ingest(args.book, as_of=as_of, mapping=load_mapping(args.mapping))
+        _say_quality(report)
         book = _with_sources(args, book, as_of, report)
     result = score(book, cfg, model, as_of=as_of, quality=report, playbook=load_playbook(args.playbook))
     plan = plan_uplift(result, book, rules, model)
@@ -782,6 +809,7 @@ def cmd_expand(args: argparse.Namespace) -> int:
         cfg = _config(args)
         as_of = _as_of(args)
         book, report = ingest(args.book, as_of=as_of, mapping=load_mapping(args.mapping))
+        _say_quality(report)
         book = _with_sources(args, book, as_of, report)
     result = score(book, cfg, model, as_of=as_of, quality=report, playbook=load_playbook(args.playbook))
     plan = find_expansion(result, book, rules)
@@ -906,6 +934,7 @@ def cmd_forecast(args: argparse.Namespace) -> int:
         cfg = _config(args)
         as_of = _as_of(args)
         book, report = ingest(args.book, as_of=as_of, mapping=load_mapping(args.mapping))
+        _say_quality(report)
         book = _with_sources(args, book, as_of, report)
     result = score(book, cfg, model, as_of=as_of, quality=report, playbook=load_playbook(args.playbook))
     if args.demo and REP_CALL_FIELD not in book.columns:
@@ -981,10 +1010,12 @@ def cmd_reasons(args: argparse.Namespace) -> int:
         mapping = load_mapping(args.mapping)
         notes = load_notes(args.notes)
         if args.history:
-            hist, _ = ingest(args.history, as_of=as_of, mapping=mapping, require_outcome=True)
+            hist, hist_report = ingest(args.history, as_of=as_of, mapping=mapping, require_outcome=True)
+            _say_quality(hist_report, "Past renewals")
             lost = score_lost(lost_renewals(hist, as_of or date.today(), args.lookback_days), cfg, playbook=playbook)
         if args.book:
             book, report = ingest(args.book, as_of=as_of, mapping=mapping)
+            _say_quality(report)
             book = _with_sources(args, book, as_of, report)
             open_result = score(book, cfg, model_obj, as_of=as_of, quality=report, playbook=playbook)
     if args.classifier == "claude":
@@ -1033,7 +1064,7 @@ def cmd_lapsed(args: argparse.Namespace) -> int:
     else:
         if not args.accounts:
             raise ValueError("Give a CSV of lapsed support customers, or use --demo")
-        accounts = pd.read_csv(args.accounts, dtype={"account_id": str})
+        accounts = read_lapsed(args.accounts)
     plan = plan_lapsed(accounts, rules, as_of=as_of)
     paths = write_lapsed(plan, args.out, top=args.top)
     print()
@@ -1192,6 +1223,7 @@ def cmd_mcp(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    profiles = list(list_profiles())  # read once: every subcommand offers the same choices
     p = argparse.ArgumentParser(
         prog="renewal-risk", description="Explainable renewal risk scoring for CS and renewals teams."
     )
@@ -1202,7 +1234,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument(
             "--profile",
             default=profile_default,
-            choices=list(list_profiles()),
+            choices=profiles,
             help="industry profile (default: %(default)s)",
         )
         sp.add_argument("--config", help="custom scorecard YAML (overrides --profile)")
@@ -1257,7 +1289,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_inspect)
 
     sp = sub.add_parser("generate", help="write synthetic history and book CSVs")
-    sp.add_argument("--profile", default="saas", choices=list(list_profiles()))
+    sp.add_argument("--profile", default="saas", choices=profiles)
     sp.add_argument("--out", default="data")
     sp.add_argument("--history", type=int, default=4000, help="past renewals to generate")
     sp.add_argument("--book", type=int, default=600, help="open renewals to generate")
@@ -1287,7 +1319,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument(
             "--claude-model",
             metavar="ID",
-            help="Claude model for --narrate briefs (default claude-opus-5-5, or RENEWAL_RISK_CLAUDE_MODEL)",
+            help=f"Claude model for --narrate briefs (default {DEFAULT_CLAUDE_MODEL}, or RENEWAL_RISK_CLAUDE_MODEL)",
         )
         sp.add_argument("--playbook", help="your playbook YAML, layered on the built-in plays (see docs/playbooks.md)")
         sp.add_argument(
@@ -1305,7 +1337,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_score)
 
     sp = sub.add_parser("demo", help="generate, train and score synthetic data end to end")
-    sp.add_argument("--profile", default="ai_usage", choices=list(list_profiles()))
+    sp.add_argument("--profile", default="ai_usage", choices=profiles)
     sp.add_argument("--history", type=int, default=4000)
     sp.add_argument("--book", type=int, default=600)
     sp.add_argument("--as-of")
@@ -1544,7 +1576,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("settings", help="the settings the app shows, their defaults and the values in your file")
     sp.add_argument("action", choices=["list", "path", "template"])
-    sp.add_argument("--profile", default="saas", choices=list(list_profiles()), help="profile for risk-tier defaults")
+    sp.add_argument("--profile", default="saas", choices=profiles, help="profile for risk-tier defaults")
     sp.set_defaults(func=cmd_settings)
 
     sp = sub.add_parser(
@@ -1552,9 +1584,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="serve the book to Claude Desktop or another MCP client (read-only; sample data without --book)",
     )
     sp.add_argument("--book", help="CSV of open renewals (default: the synthetic sample book)")
-    sp.add_argument(
-        "--profile", choices=list(list_profiles()), help="industry profile (default: ai_usage for the sample, saas)"
-    )
+    sp.add_argument("--profile", choices=profiles, help="industry profile (default: ai_usage for the sample, saas)")
     sp.add_argument("--model", help="model.json from `train`")
     sp.add_argument("--history", help="past renewals with outcomes: trains a model at start and feeds churn reasons")
     sp.add_argument("--notes", help="account notes CSV (account_id, date, source, text), for churn reasons")

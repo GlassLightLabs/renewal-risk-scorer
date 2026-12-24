@@ -13,6 +13,8 @@ from typing import Any
 
 import pandas as pd
 
+from .tables import read_table
+
 TIER_ORDER = ("critical", "high", "watch", "low")
 
 
@@ -21,7 +23,7 @@ def load_previous(path: str | Path) -> tuple[pd.DataFrame, str | None]:
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(f"Previous run not found: {p}. Pass the scored_accounts.csv an earlier run wrote.")
-    df = pd.read_csv(p, dtype={"account_id": str})
+    df = read_table(p, dtype={"account_id": str})
     missing = {"account_id", "risk_tier"} - set(df.columns)
     if missing:
         raise ValueError(f"{p} is not a scored_accounts.csv from renewal-risk: no {', '.join(sorted(missing))} column.")

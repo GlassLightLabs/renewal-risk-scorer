@@ -27,13 +27,15 @@ from dataclasses import dataclass, field
 from datetime import date
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import numpy as np
 import pandas as pd
 import yaml
 
+from .ingest import parse_dates, parse_number
 from .pipeline import fmt_money
+from .tables import read_table
 
 DAYS_PER_MONTH = 365.25 / 12
 STATUSES = ("third_party", "self_support")
@@ -261,7 +263,7 @@ def prepare_lapsed(df: pd.DataFrame, *, as_of: date | None = None) -> pd.DataFra
     if d["account_id"].duplicated().any():
         dupes = d.loc[d["account_id"].duplicated(), "account_id"].head(3).tolist()
         raise LapsedError(f"Each account should appear once; repeated: {', '.join(dupes)}")
-    d["last_annual_fee"] = pd.to_numeric(d["last_annual_fee"], errors="coerce")
+    d["last_annual_fee"] = d["last_annual_fee"].map(parse_number).astype(float)
     if d["last_annual_fee"].isna().any() or (d["last_annual_fee"] < 0).any():
         raise LapsedError("last_annual_fee must be a number of zero or more on every row")
     if "account_name" not in d.columns:
@@ -269,7 +271,7 @@ def prepare_lapsed(df: pd.DataFrame, *, as_of: date | None = None) -> pd.DataFra
     d["account_name"] = d["account_name"].fillna(d["account_id"]).astype(str)
     ref = pd.Timestamp(as_of or date.today())
     if "lapse_date" in d.columns:
-        lapse = pd.to_datetime(d["lapse_date"], errors="coerce")
+        lapse = parse_dates(d["lapse_date"])
         from_date = (ref - lapse).dt.days / DAYS_PER_MONTH
     else:
         from_date = pd.Series(np.nan, index=d.index)
@@ -281,7 +283,7 @@ def prepare_lapsed(df: pd.DataFrame, *, as_of: date | None = None) -> pd.DataFra
     d["months_lapsed"] = months.clip(lower=0).round(1)
     d["support_status"] = d["support_status"].map(_status) if "support_status" in d.columns else "unknown"
     if "repurchase_cost" in d.columns:
-        d["repurchase_cost"] = pd.to_numeric(d["repurchase_cost"], errors="coerce")
+        d["repurchase_cost"] = d["repurchase_cost"].map(parse_number).astype(float)
     return d.reset_index(drop=True)
 
 
@@ -329,6 +331,18 @@ def _why(drivers: list[tuple[str, float]]) -> str:
     if not drivers:
         return "No forcing event on record; odds come from support status alone."
     return "; ".join(f"{_lc(label)} ({pts:+g})" for label, pts in drivers) + "."
+
+
+def read_lapsed(source: str | Path | IO[Any]) -> pd.DataFrame:
+    """A CSV of lapsed support customers, for :func:`plan_lapsed`. IDs stay text, so 00123 keeps its zeros."""
+    df = read_table(source, dtype=str)
+    for c in df.columns:
+        if str(c).strip().lower().replace(" ", "_") in ("account_id", "account_name"):
+            continue
+        numbers = pd.to_numeric(df[c], errors="coerce")
+        if numbers.notna().equals(df[c].notna()):
+            df[c] = numbers
+    return df
 
 
 def plan_lapsed(accounts: pd.DataFrame, config: LapsedConfig | None = None, *, as_of: date | None = None) -> LapsedPlan:

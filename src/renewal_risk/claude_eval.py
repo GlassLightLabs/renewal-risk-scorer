@@ -49,11 +49,13 @@ FEATURE_LABELS = {"brief": "Account brief", "reasons": "Churn-reason labels", "o
 CASES_AS_OF = date(2026, 12, 1)
 DATA_DIR = "claude_eval_data"
 
-# Prices per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing, checked 2026-12-08.
+# Prices per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing, checked 2026-12-24.
 # Pass --price-in and --price-out for a model that isn't listed, or when prices change.
 PRICES_SOURCE = "https://platform.claude.com/docs/en/about-claude/pricing"
-PRICES_CHECKED = "2026-12-08"
+PRICES_CHECKED = "2026-12-24"
 PRICES: dict[str, dict[str, float]] = {
+    "claude-opus-5-6": {"input": 4.00, "cache_write": 5.00, "cache_read": 0.20, "output": 20.00},
+    "claude-sonnet-5-6": {"input": 2.00, "cache_write": 2.50, "cache_read": 0.10, "output": 10.00},
     "claude-opus-5-5": {"input": 4.00, "cache_write": 5.00, "cache_read": 0.20, "output": 20.00},
     "claude-sonnet-5-5": {"input": 2.00, "cache_write": 2.50, "cache_read": 0.10, "output": 10.00},
     "claude-haiku-5-5": {"input": 0.10, "cache_write": 0.125, "cache_read": 0.01, "output": 0.50},

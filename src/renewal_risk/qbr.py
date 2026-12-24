@@ -33,6 +33,7 @@ import yaml
 from .config import FeatureSpec
 from .model import describe_value
 from .pipeline import ScoreResult, act_by_label, fmt_money
+from .tables import read_table
 
 WIN_SCORE = 80.0  # a customer measure scoring at least this is a win
 OPPORTUNITY_SCORE = 55.0  # and below this, a focus area
@@ -123,8 +124,7 @@ def missing_questions(alert_ids: list[str] | set[str], config: QbrConfig | None 
 
 def load_history(path: str | Path) -> pd.DataFrame:
     """A quarterly history CSV: one row per account, quarter (e.g. 2026-Q3) and metric."""
-    df = pd.read_csv(path)
-    return validate_history(df)
+    return validate_history(read_table(path, dtype={"account_id": str}))
 
 
 def validate_history(df: pd.DataFrame) -> pd.DataFrame:

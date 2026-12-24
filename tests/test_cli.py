@@ -132,3 +132,38 @@ def test_claude_model_flag_reaches_the_briefs(tmp_path, monkeypatch):
     args = ["demo", "--book", "60", "--history", "600", "--out", str(tmp_path), "--as-of", "2026-12-01"]
     assert main([*args, "--narrate", "3", "--claude-model", "claude-sonnet-5-5", "--no-add-ons"]) == 0
     assert seen == {"top": 3, "model": "claude-sonnet-5-5"}
+
+
+def test_the_terminal_says_what_was_left_out(tmp_path, capsys):
+    book = tmp_path / "book.csv"
+    book.write_text("Account ID,ARR,Renewal Date\nA1,100000,2027-01-15\nA1,60000,2027-01-15\nA2,TBD,2027-02-01\n")
+    assert main(["score", str(book), "--as-of", "2026-12-01", "--out", str(tmp_path / "out")]) == 0
+    err = capsys.readouterr().err
+    assert "Your book: 2 of 3 rows left out, $60,000 ARR not in the numbers below" in err
+    assert "($60,000 ARR)" in (tmp_path / "out" / "report.md").read_text()
+
+
+def test_top_zero_and_bad_inputs_are_handled(tmp_path, capsys):
+    book = tmp_path / "book.csv"
+    book.write_text("Account ID,ARR,Renewal Date\nA1,100000,2027-01-15\n")
+    out = ["--out", str(tmp_path / "out")]
+    assert main(["score", str(book), "--as-of", "2026-12-01", "--top", "0", *out]) == 0
+    assert main(["score", str(book), "--as-of", "12/1/2026", *out]) == 2
+    assert "--as-of needs a date like 2026-12-01" in capsys.readouterr().err
+    assert main(["score", str(book), "--model", str(book), *out]) == 2
+    assert "is not a model file" in capsys.readouterr().err
+
+
+def test_training_raises_no_deprecation_warnings(as_of):
+    """scikit-learn 1.10 deprecated LogisticRegression(C=...): every command printed pages of warnings."""
+    import warnings
+
+    from renewal_risk.config import load_config
+    from renewal_risk.ingest import ingest
+    from renewal_risk.model import train
+    from renewal_risk.synth import generate_history
+
+    hist, _ = ingest(generate_history(600, profile="saas", as_of=as_of), as_of=as_of, require_outcome=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        train(hist, load_config("saas"))
