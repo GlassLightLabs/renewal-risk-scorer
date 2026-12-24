@@ -127,7 +127,7 @@ def test_estimate_uses_real_requests_and_given_prices():
 
 def test_actual_cost_reads_reported_usage():
     calls = [{"usage": {"input_tokens": 1_000_000, "output_tokens": 100_000, "cache_read_input_tokens": 1_000_000}}]
-    p = ce.PRICES["claude-opus-5-5"]
+    p = ce.PRICES["claude-opus-5-6"]
     assert ce.actual_cost(calls, p) == round(p["input"] + p["output"] / 10 + p["cache_read"], 4)
     assert ce.actual_cost([{"text": "x"}], p) is None
 

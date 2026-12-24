@@ -62,7 +62,7 @@ def test_claude_path_uses_schema_cache_and_latest_model(scored, monkeypatch):
     monkeypatch.delenv(MODEL_ENV, raising=False)
     client = FakeClient(GOOD)
     out = narrate_one(scored.iloc[0], client)
-    assert out["headline"] == "h" and out["source"] == MODEL == "claude-opus-5-5"
+    assert out["headline"] == "h" and out["source"] == MODEL == "claude-opus-5-6"
     call = client.calls[0]
     assert call["output_config"]["format"]["type"] == "json_schema"
     assert call["system"][0]["cache_control"] == {"type": "ephemeral"}

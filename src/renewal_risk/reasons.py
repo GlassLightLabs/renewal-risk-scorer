@@ -31,16 +31,18 @@ from dataclasses import dataclass, field
 from datetime import date
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import numpy as np
 import pandas as pd
 import yaml
 
 from .config import ScorecardConfig
+from .ingest import parse_dates
 from .narrate import default_model
 from .pipeline import ScoreResult, fmt_money, score
 from .playbook import Playbook, default_playbook
+from .tables import read_table
 
 
 class ReasonsError(ValueError):
@@ -223,9 +225,19 @@ _SOURCE_SYNONYMS = {
 }
 
 
+def _known_note_header(text: str) -> bool:
+    norm = re.sub(r"\s+", " ", str(text).strip().lower())
+    return any(norm in aliases for aliases in _NOTE_ALIASES.values())
+
+
+def read_notes(source: str | Path | IO[Any]) -> pd.DataFrame:
+    """A notes CSV as it is, every value as text; :func:`load_notes` gives it the canonical columns."""
+    return read_table(source, known=_known_note_header, dtype=str)
+
+
 def load_notes(notes: pd.DataFrame | str | Path) -> pd.DataFrame:
     """Notes with canonical columns: note_id, account_id, date, source, text. Headers are matched loosely."""
-    df = pd.read_csv(notes, dtype=str) if isinstance(notes, (str, Path)) else notes.copy()
+    df = read_notes(notes) if isinstance(notes, (str, Path)) else notes.copy()
     cols = {c: re.sub(r"\s+", " ", str(c).strip().lower()) for c in df.columns}
     rename: dict[str, str] = {}
     for canon, aliases in _NOTE_ALIASES.items():
@@ -243,7 +255,7 @@ def load_notes(notes: pd.DataFrame | str | Path) -> pd.DataFrame:
     if "note_id" not in df.columns or df["note_id"].isna().any() or df["note_id"].duplicated().any():
         df["note_id"] = [f"N-{i:05d}" for i in range(1, len(df) + 1)]
     df["note_id"] = df["note_id"].astype(str)
-    df["date"] = pd.to_datetime(df["date"], errors="coerce") if "date" in df.columns else pd.NaT
+    df["date"] = parse_dates(df["date"]) if "date" in df.columns else pd.NaT
     raw_src = df["source"].fillna("").astype(str).str.strip().str.lower() if "source" in df.columns else ""
     df["source"] = [_source(s) for s in (raw_src if isinstance(raw_src, pd.Series) else [""] * len(df))]
     front = ["note_id", "account_id", "date", "source", "text"]
@@ -647,10 +659,10 @@ def score_lost(
         return lost.assign(risk_tier=pd.Series(dtype=object), alerts=pd.Series(dtype=object))
     res = score(lost, config, None, as_of=as_of, playbook=playbook)
     keep = [c for c in ("outcome", "arr_lost", "renewed_arr") if c in lost.columns]
-    extra = lost[["account_id", *keep]].drop_duplicates("account_id")
-    return res.accounts.drop(columns=[c for c in keep if c in res.accounts.columns]).merge(
-        extra, on="account_id", how="left"
-    )
+    # An account can have more than one lost renewal in the window, so the renewal date is part of the key.
+    key = ["account_id", "renewal_date"] if "renewal_date" in lost.columns else ["account_id"]
+    extra = lost[[*key, *keep]].drop_duplicates(key)
+    return res.accounts.drop(columns=[c for c in keep if c in res.accounts.columns]).merge(extra, on=key, how="left")
 
 
 def _view_rows(

@@ -10,16 +10,15 @@
 #   3. Limits:    the contract's renewal cap, the overall ceiling, the model check, rounding.
 
 # The inflation index the base tracks. Most index-linked SaaS clauses name the US CPI-U, all items (headline,
-# not core). This is the latest 12-month change BLS has published: September 2026, released October 14, 2026.
-# The October 2026 release (November 10) carried no 12-month change, because October 2025 prices were never
-# collected during the 2025 shutdown. Core CPI (all items less food and energy) was 2.6% over the same
-# 12 months; use it only if your contracts name it. Update pct, label and released after each CPI release
-# (the next is December 10, 2026), or pass --index-pct. The plan flags a figure more than 60 days old.
+# not core). This is the latest 12-month change BLS has published: November 2026, released December 10, 2026.
+# Core CPI (all items less food and energy) was 2.9% over the same 12 months; use it only if your contracts
+# name it. Update pct, label and released after each CPI release (the next is January 13, 2027), or pass
+# --index-pct. The plan flags a figure more than 60 days old.
 index:
-  label: "CPI-U, all items, not seasonally adjusted, 12 months ended September 2026"
+  label: "CPI-U, all items, not seasonally adjusted, 12 months ended November 2026"
   pct: 3.7
-  released: 2026-10-14
-  source: "https://www.bls.gov/news.release/archives/cpi_10142026.htm"
+  released: 2026-12-10
+  source: "https://www.bls.gov/news.release/archives/cpi_12102026.htm"
 
 base:
   # Every account that is raised starts from the index. The floor keeps the ask at the low end of the

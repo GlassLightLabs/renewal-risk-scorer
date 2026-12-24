@@ -58,6 +58,15 @@ PARAMS: dict[str, Any] = {
 }
 
 
+def _logistic() -> LogisticRegression:
+    """Logistic regression at scikit-learn's default L2 strength (C=1).
+
+    The strength isn't named: scikit-learn 1.10 deprecated ``C`` for ``alpha``, older releases have only ``C``, and
+    the default is the same number under both names.
+    """
+    return LogisticRegression()
+
+
 def build_features(df: pd.DataFrame, features: tuple[FeatureSpec, ...]) -> pd.DataFrame:
     """Canonical frame -> model matrix. Absent signals become NaN columns (LightGBM handles them)."""
     X = pd.DataFrame(index=df.index)
@@ -87,7 +96,7 @@ class Calibrator:
             return cls("isotonic", x=iso.X_thresholds_.tolist(), y=iso.y_thresholds_.tolist())
         if y.sum() >= 5:
             logit = np.log(np.clip(raw, 1e-6, 1 - 1e-6) / (1 - np.clip(raw, 1e-6, 1 - 1e-6))).reshape(-1, 1)
-            lr = LogisticRegression(C=1.0).fit(logit, y)
+            lr = _logistic().fit(logit, y)
             return cls("platt", a=float(lr.coef_[0][0]), b=float(lr.intercept_[0]))
         return cls("identity")
 
@@ -183,9 +192,16 @@ class RiskModel:
 
     @classmethod
     def load(cls, path: str | Path) -> RiskModel:
-        d = json.loads(Path(path).read_text())
-        if d.get("format") != "renewal-risk-model/1":
-            raise ValueError(f"{path} is not a renewal-risk model file")
+        return cls.from_text(Path(path).read_text(encoding="utf-8", errors="replace"), str(path))
+
+    @classmethod
+    def from_text(cls, text: str, name: str = "The model file") -> RiskModel:
+        try:
+            d = json.loads(text)
+        except json.JSONDecodeError:
+            d = None
+        if not isinstance(d, dict) or d.get("format") != "renewal-risk-model/1":
+            raise ValueError(f"{name} is not a model file. Make one with: renewal-risk train past_renewals.csv")
         return cls(
             profile=str(d.get("profile", "saas")),
             features=tuple(FeatureSpec(**f) for f in d["features"]),
@@ -276,8 +292,8 @@ class Blend:
 def _fit_blend(oof: np.ndarray, prior: np.ndarray, y: np.ndarray, arr: np.ndarray, seed: int) -> Blend:
     Z = np.c_[logit(oof), logit(prior)]
     cv = StratifiedKFold(5, shuffle=True, random_state=seed)
-    stacked = cross_val_predict(LogisticRegression(C=1.0), Z, y, cv=cv, method="predict_proba")[:, 1]
-    lr = LogisticRegression(C=1.0).fit(Z, y)
+    stacked = cross_val_predict(_logistic(), Z, y, cv=cv, method="predict_proba")[:, 1]
+    lr = _logistic().fit(Z, y)
     metrics = classification_report(y, stacked, arr)
     metrics["evaluation"] = "5-fold cross-validation of the stack over out-of-fold model predictions"
     return Blend(float(lr.coef_[0][0]), float(lr.coef_[0][1]), float(lr.intercept_[0]), metrics)

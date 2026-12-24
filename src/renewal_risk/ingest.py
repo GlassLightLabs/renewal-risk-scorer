@@ -2,7 +2,8 @@
 
 The goal is to accept real-world exports without hand-editing: currency strings like "$1.2M", dates in
 mixed formats, Yes/No booleans, Gainsight Red/Yellow/Green sentiment, NPS on either the 0-10 response
-scale or the -100..100 account scale, and percentages written as 0.42 or 42.
+scale or the -100..100 account scale, and percentages written as 0.42 or 42. Every row that can't be scored is
+counted, with its ARR when it has one, so a forecast never leaves renewals out without saying so.
 """
 
 from __future__ import annotations
@@ -11,12 +12,14 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from typing import IO, Any
 
 import numpy as np
 import pandas as pd
 import yaml
 
-from .schema import ALIAS_INDEX, FIELD_BY_NAME, FIELDS, OUTCOME_SYNONYMS, REQUIRED, normalize_header
+from .schema import ALIAS_INDEX, ALIAS_RANK, FIELD_BY_NAME, FIELDS, OUTCOME_SYNONYMS, REQUIRED, normalize_header
+from .tables import read_table
 
 TRUE_STRINGS = {"true", "t", "yes", "y", "1", "x", "checked", "on"}
 FALSE_STRINGS = {"false", "f", "no", "n", "0", "", "unchecked", "off", "none"}
@@ -62,6 +65,15 @@ class DataQualityReport:
     coverage: dict[str, float] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     dropped: dict[str, int] = field(default_factory=dict)
+    dropped_arr: dict[str, float] = field(default_factory=dict)  # ARR on the dropped rows, where it could be read
+
+    def dropped_lines(self) -> list[str]:
+        """One line per reason rows were left out, with the ARR they carried: '2 ($60,000 ARR): duplicate...'."""
+        out = []
+        for reason, n in self.dropped.items():
+            arr = self.dropped_arr.get(reason, 0.0)
+            out.append(f"{n}{f' (${arr:,.0f} ARR)' if arr > 0 else ''}: {reason}")
+        return out
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -72,12 +84,12 @@ class DataQualityReport:
             "coverage": {k: round(v, 3) for k, v in self.coverage.items()},
             "warnings": self.warnings,
             "dropped": self.dropped,
+            "dropped_arr": {k: round(v, 2) for k, v in self.dropped_arr.items()},
         }
 
     def summary(self) -> str:
         lines = [f"Rows: {self.rows_in} in, {self.rows_out} scored"]
-        for reason, n in self.dropped.items():
-            lines.append(f"  dropped {n}: {reason}")
+        lines += [f"  dropped {line}" for line in self.dropped_lines()]
         lines.append("Columns mapped: " + ", ".join(f"{src} -> {dst}" for src, dst in self.column_map.items()))
         if self.unmapped_columns:
             lines.append("Ignored columns: " + ", ".join(self.unmapped_columns))
@@ -103,41 +115,112 @@ def load_mapping(path: str | Path | None) -> dict[str, str]:
 
 
 def map_columns(columns: list[str], overrides: dict[str, str] | None = None) -> tuple[dict[str, str], list[str]]:
-    """Return {source column: canonical field} and the list of columns that matched nothing."""
+    """Return {source column: canonical field} and the list of columns that weren't used.
+
+    When two columns fit one field, a mapping override wins, then the closest name: "ARR" beats "Annual Contract
+    Value" for ARR and "Account ID" beats "Id", whichever order they come in.
+    """
     overrides = {normalize_header(k): v for k, v in (overrides or {}).items()}
-    mapped: dict[str, str] = {}
-    taken: set[str] = set()
-    unmapped: list[str] = []
+    best: dict[str, tuple[int, str]] = {}  # canonical field -> (rank, source column)
     for col in columns:
         key = normalize_header(col)
         target = overrides.get(key) or ALIAS_INDEX.get(key)
-        if target and target not in taken:
-            mapped[col] = target
-            taken.add(target)
-        else:
-            unmapped.append(col)
-    return mapped, unmapped
+        if not target:
+            continue
+        rank = -1 if key in overrides else ALIAS_RANK[key]
+        if target not in best or rank < best[target][0]:
+            best[target] = (rank, col)
+    chosen = {col: target for target, (_, col) in best.items()}
+    return {c: chosen[c] for c in columns if c in chosen}, [c for c in columns if c not in chosen]
 
 
-_MULT = {"k": 1e3, "m": 1e6, "b": 1e9}
+# Fields where picking the wrong one of two columns would change the forecast, so the choice is always reported.
+_REPORT_CLASHES = ("account_id", "arr", "renewal_date", "outcome", "renewed_arr")
+
+
+def _clashes(col_map: dict[str, str], unmapped: list[str]) -> list[str]:
+    used = {target: col for col, target in col_map.items()}
+    out = []
+    for target in _REPORT_CLASHES:
+        others = [c for c in unmapped if ALIAS_INDEX.get(normalize_header(c)) == target]
+        if target in used and others:
+            out.append(
+                f'{FIELD_BY_NAME[target].label} read from "{used[target]}", not '
+                + " or ".join(f'"{c}"' for c in others)
+                + ". Pass a mapping file to use another column."
+            )
+    return out
+
+
+_MULT = {"k": 1e3, "thousand": 1e3, "m": 1e6, "mm": 1e6, "mn": 1e6, "million": 1e6, "b": 1e9, "bn": 1e9, "billion": 1e9}
+_CURRENCY = {"$": "$", "usd": "$", "us$": "$", "€": "€", "eur": "€", "£": "£", "gbp": "£", "cad": "CAD", "aud": "AUD"}
+_CURRENCY_RE = re.compile(r"us\$|usd|eur|gbp|cad|aud|[$€£]")
+_NUMBER_RE = re.compile(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(thousand|million|billion|mm|mn|bn|[kmb])?")
+# 85.000,00 or 1.200.000 or 850,5
+_EURO_RE = re.compile(r"[-+]?(?:\d{1,3}(?:\.\d{3})+,\d{1,2}|\d{1,3}(?:\.\d{3}){2,}|\d+,\d{1,2})")
 
 
 def parse_number(value: object) -> float:
-    """Parse '$1,250.00', '1.2M', '35k', '(500)' and '42%' into floats. Unparseable values become NaN."""
+    """Parse '$1,250.00', '1.2M', '35k', '(500)', '42%', '1.2E+06' and '85.000,00' into floats.
+
+    Currency symbols are dropped, not converted. Unparseable values become NaN.
+    """
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return np.nan
     if isinstance(value, (int, float, np.integer, np.floating)) and not isinstance(value, bool):
         return float(value)
-    s = str(value).strip().lower().replace(",", "").replace("$", "").replace("usd", "").replace("%", "").strip()
+    s = _CURRENCY_RE.sub("", str(value).strip().lower()).replace("%", "").strip()
     if s in {"", "-", "n/a", "na", "null", "none", "nan", "--"}:
         return np.nan
     negative = s.startswith("(") and s.endswith(")")
-    s = s.strip("()")
-    m = re.fullmatch(r"(-?\d*\.?\d+)\s*([kmb])?", s)
+    s = s.strip("()").strip()
+    # A comma with one or two digits after it is a decimal comma; every other comma separates thousands.
+    s = s.replace(".", "").replace(",", ".") if _EURO_RE.fullmatch(s) else s.replace(",", "")
+    m = _NUMBER_RE.fullmatch(s)
     if not m:
         return np.nan
     num = float(m.group(1)) * _MULT.get(m.group(2) or "", 1.0)
     return -num if negative else num
+
+
+def _currencies(col: pd.Series) -> list[str]:
+    """The currencies a money column names, by symbol or code."""
+    found = {_CURRENCY[m] for v in col.astype(str).unique() for m in _CURRENCY_RE.findall(v.lower())}
+    return sorted(found)
+
+
+_DAY_MONTH_RE = re.compile(r"^\s*(\d{1,2})[/.-](\d{1,2})[/.-](?:\d{4}|\d{2})\b")
+
+
+def parse_dates(col: pd.Series, label: str = "Dates", warnings: list[str] | None = None) -> pd.Series:
+    """Dates in mixed formats, Excel day numbers included. Unparseable values become missing.
+
+    03/04/2027 is March 4 unless the column shows it is written day first (a 31/03/2027 and nothing that can only
+    be month first); then the whole column is read day first, and the report says so.
+    """
+    text = col.astype(str).str.strip()
+    parts = text.str.extract(_DAY_MONTH_RE).astype(float)
+    day_first = bool((parts[0] > 12).any())
+    month_first = bool((parts[1] > 12).any())
+    if day_first and warnings is not None:
+        warnings.append(
+            f"{label} mixes day-first and month-first dates (31/03/2027 and 03/31/2027); ones that could be either "
+            "were read month first."
+            if month_first
+            else f"{label} is written day first (31/03/2027), so the whole column was read that way."
+        )
+    serial = pd.to_numeric(text.where(text.str.fullmatch(r"\d{5}(?:\.\d+)?")), errors="coerce")
+    serial = serial.where(serial.between(20000, 80000))  # 1954 to 2119
+    out = pd.to_datetime(col.mask((text == "") | serial.notna()), errors="coerce", format="mixed")
+    if day_first and not month_first:
+        # Only the 04/05/2027 kind: pandas would also swap month and day in 2027-06-07.
+        slashed = parts[0].notna()
+        out[slashed] = pd.to_datetime(text[slashed], errors="coerce", format="mixed", dayfirst=True)
+    if serial.notna().any():
+        out = out.fillna(pd.to_datetime(serial, unit="D", origin="1899-12-30").dt.normalize())
+        if warnings is not None:
+            warnings.append(f"{label} had Excel day numbers (46477); converted to dates.")
+    return out
 
 
 def parse_bool(value: object) -> float:
@@ -173,18 +256,43 @@ def _as_percent(series: pd.Series, name: str, report: DataQualityReport) -> pd.S
     return series
 
 
+_TOTAL_WORDS = {"total", "totals", "grand total", "subtotal", "grand totals", "sum"}
+
+
+def _footer_rows(df: pd.DataFrame) -> pd.Series:
+    """Lines a report adds under the data: "Grand Total", "Confidential Information", a copyright notice."""
+    ids = df["account_id"].astype(str).str.strip().str.lower().str.rstrip(":")
+    others = [c for c in df.columns if c != "account_id"]
+    lone = df["account_id"].notna() & df[others].isna().all(axis=1)
+    return ids.isin(_TOTAL_WORDS) | lone
+
+
+def _known_header(text: str) -> bool:
+    return normalize_header(text) in ALIAS_INDEX
+
+
 def ingest(
-    source: str | Path | pd.DataFrame,
+    source: str | Path | IO[Any] | pd.DataFrame,
     *,
     as_of: date | str | None = None,
     mapping: dict[str, str] | None = None,
     require_outcome: bool = False,
 ) -> tuple[pd.DataFrame, DataQualityReport]:
     """Load, map, clean and enrich an export. Returns the canonical frame and a data-quality report."""
-    raw = source.copy() if isinstance(source, pd.DataFrame) else pd.read_csv(source, dtype=str, keep_default_na=False)
+    if isinstance(source, pd.DataFrame):
+        raw = source.copy()
+    else:
+        named = {normalize_header(k) for k in mapping or {}}
+        raw = read_table(
+            source,
+            known=lambda h: _known_header(h) or normalize_header(h) in named,
+            dtype=str,
+            keep_default_na=False,
+        )
     report = DataQualityReport(rows_in=len(raw))
     col_map, unmapped = map_columns(list(raw.columns), mapping)
     report.column_map, report.unmapped_columns = col_map, unmapped
+    report.warnings += _clashes(col_map, unmapped)
 
     missing = [f for f in REQUIRED if f not in col_map.values()]
     if require_outcome and "outcome" not in col_map.values():
@@ -206,18 +314,31 @@ def ingest(
         elif f.type == "bool":
             out[name] = col.map(parse_bool).astype(float)
         elif f.type == "date":
-            out[name] = pd.to_datetime(col.mask(col.astype(str).str.strip() == ""), errors="coerce", format="mixed")
+            out[name] = parse_dates(col, f.label, report.warnings)
         elif name == "csm_sentiment":
             out[name] = col.map(parse_sentiment).astype(float)
         else:
             out[name] = col.map(parse_number).astype(float)
+    money = _currencies(df["arr"])
+    if len(money) > 1:
+        report.warnings.append(
+            f"ARR is in more than one currency ({', '.join(money)}). The amounts were added up as they are, not "
+            "converted: convert the column to one currency first."
+        )
 
     # Drop rows that cannot be scored, and say why.
     def _drop(mask: pd.Series, reason: str) -> None:
         n = int(mask.sum())
         if n:
             report.dropped[reason] = report.dropped.get(reason, 0) + n
+            lost = float(out.loc[mask, "arr"].clip(lower=0).sum())
+            report.dropped_arr[reason] = report.dropped_arr.get(reason, 0.0) + lost
 
+    footer = _footer_rows(out)
+    n_footer = int(footer.sum())
+    if n_footer:  # not renewals, so their "ARR" isn't counted as left out
+        report.dropped["report totals and footer lines"] = n_footer
+        out = out[~footer]
     checks = (
         ("missing account_id", lambda d: d["account_id"].isna()),
         ("missing or invalid ARR", lambda d: d["arr"].isna() | (d["arr"] <= 0)),
@@ -229,7 +350,7 @@ def ingest(
         out = out[~mask]
     dupes = out["account_id"].duplicated(keep="first")
     if dupes.any() and not require_outcome:
-        _drop(dupes, "duplicate account_id (kept first row)")
+        _drop(dupes, "another row with the same account ID (only the first is kept)")
         out = out[~dupes]
 
     if "outcome" in out.columns:

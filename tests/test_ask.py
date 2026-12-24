@@ -136,3 +136,23 @@ def test_clean_makes_json_safe():
         {"a": np.int64(3), "b": np.float64(float("nan")), "c": pd.Timestamp("2026-12-01"), "d": [np.bool_(True)]}
     )
     assert json.loads(json.dumps(out)) == {"a": 3, "b": None, "c": "2026-12-01", "d": [True]}
+
+
+def test_open_churn_reasons_reach_the_assistant(sample):
+    """The analyzer calls the open view "at_risk"; asking for "open" used to come back empty."""
+    out = sample.churn_reasons(view="open")
+    assert "lost" not in out and out["open"]["accounts"] > 0 and out["open"]["by_cause"]
+    both = sample.churn_reasons()
+    assert both["lost"] and both["open"]
+    top = out["open"]["by_cause"][0]["label"]
+    rows = sample.churn_reasons(view="open", cause=top)["accounts_with_cause"]
+    assert rows and {r["view"] for r in rows} == {"open"} and all(r["renewal_date"] is None for r in rows)
+    assert sample.account(rows[0]["account_id"])["churn_reason"]["primary_label"] == top
+
+
+def test_rows_left_out_are_said_before_any_answer(tmp_path):
+    book = tmp_path / "book.csv"
+    book.write_text("Account ID,ARR,Renewal Date\nA1,100000,2027-01-15\nA1,60000,2027-01-15\nA2,40000,2027-02-01\n")
+    s = BookSession.from_files(book, as_of=AS_OF)
+    assert any("$60,000 ARR" in n for n in s.describe()["notes"])
+    assert s.overview()["data_quality"]["rows_left_out"]

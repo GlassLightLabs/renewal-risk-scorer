@@ -37,7 +37,7 @@ from .forecast import (
 )
 from .forecast import headline as forecast_headline
 from .ingest import DataQualityReport, ingest, load_mapping
-from .lapsed import LapsedConfig, LapsedPlan, generate_lapsed, load_lapsed_config, plan_lapsed
+from .lapsed import LapsedConfig, LapsedPlan, generate_lapsed, load_lapsed_config, plan_lapsed, read_lapsed
 from .lapsed import headline as lapsed_headline
 from .model import RiskModel, train
 from .outreach import OutreachConfig, build_outreach, draft_problems, load_outreach_config
@@ -74,6 +74,8 @@ RENEWAL_SORTS: dict[str, tuple[str, bool]] = {
 UPLIFT_ACTIONS = ("full", "index_only", "hold", "locked")
 EXPANSION_STATUSES = ("target", "care", "fix_first")
 LAPSED_PLAYS = ("work_now", "nurture", "watch")
+# What this layer calls each churn-reason view -> what the analyzer calls it.
+REASON_VIEWS = {"lost": "lost", "open": "at_risk"}
 
 
 class AskError(ValueError):
@@ -85,6 +87,8 @@ class AskError(ValueError):
 
 def clean(value: Any, digits: int = 4) -> Any:
     """Make a value JSON-safe: numpy and pandas scalars to Python, dates to ISO days, NaN to None."""
+    if value is None or value is pd.NA or value is pd.NaT:  # NaT also passes for a datetime below
+        return None
     if isinstance(value, dict):
         return {str(k): clean(v, digits) for k, v in value.items()}
     if isinstance(value, (list, tuple, set)):
@@ -99,8 +103,6 @@ def clean(value: Any, digits: int = 4) -> Any:
         return value.isoformat()
     if isinstance(value, np.generic):
         value = value.item()
-    if value is None or value is pd.NA or value is pd.NaT:
-        return None
     if isinstance(value, bool):
         return value
     if isinstance(value, float):
@@ -358,7 +360,7 @@ class BookSession:
         )
         day = pd.Timestamp(result.summary["as_of"]).date()
         lost = score_lost(lost_renewals(hist, day), cfg.scoring, playbook=cfg.playbook) if hist is not None else None
-        lapsed_df = pd.read_csv(files["lapsed"], dtype={"account_id": str}) if "lapsed" in files else None
+        lapsed_df = read_lapsed(files["lapsed"]) if "lapsed" in files else None
         return cls(
             book=frame,
             result=result,
@@ -466,6 +468,12 @@ class BookSession:
         """Where the book came from and which questions it can answer."""
         s = self.result.summary
         notes = []
+        if self.quality is not None and self.quality.dropped:
+            notes.append(
+                "Some rows were left out, so their ARR is missing from every number: "
+                + "; ".join(self.quality.dropped_lines())
+                + "."
+            )
         if self.synthetic:
             notes.append(
                 "This is synthetic sample data, not a real customer book. Load your own export with load_book."
@@ -527,7 +535,14 @@ class BookSession:
                 "health_bands": s.get("health_bands"),
                 "top_plays": s.get("plays", [])[:6],
                 "data_quality": (
-                    {"rows_in": q.rows_in, "rows_scored": q.rows_out, "warnings": q.warnings[:10]} if q else None
+                    {
+                        "rows_in": q.rows_in,
+                        "rows_scored": q.rows_out,
+                        "rows_left_out": q.dropped_lines(),
+                        "warnings": q.warnings[:10],
+                    }
+                    if q
+                    else None
                 ),
                 "glossary": {
                     "risk_tier": "critical, high, watch or low, from churn odds, downsell odds and dollars at stake",
@@ -744,7 +759,7 @@ class BookSession:
         rep = self.reasons_report()
         if rep is not None:
             ra = rep.accounts
-            hit = ra[(ra["account_id"].astype(str) == aid) & (ra["view"] == "open")]
+            hit = ra[(ra["account_id"].astype(str) == aid) & (ra["view"] == REASON_VIEWS["open"])]
             out["churn_reason"] = (
                 _rows(hit, ["primary_label", "group", "contributing", "confidence", "evidence", "basis"])[0]
                 if len(hit)
@@ -987,9 +1002,9 @@ class BookSession:
                 rows.append({"cause": key, **{k: c.get(k) for k in keep}, "quotes": (c.get("quotes") or [])[:2]})
             return rows
 
-        for name in ("lost", "open"):
-            if view in (name, "both") and s.get(name):
-                part = s[name]
+        for name, key in REASON_VIEWS.items():
+            if view in (name, "both") and s.get(key):
+                part = s[key]
                 out[name] = {
                     **{k: v for k, v in part.items() if k != "by_cause" and not isinstance(v, (dict, list))},
                     "by_cause": causes(part),
@@ -997,8 +1012,9 @@ class BookSession:
         if cause:
             a = rep.accounts
             if view != "both":
-                a = a[a["view"] == view]
+                a = a[a["view"] == REASON_VIEWS[view]]
             a = a[_contains(a["primary_cause"], cause) | _contains(a["primary_label"], cause)]
+            a = a.assign(view=a["view"].map({v: k for k, v in REASON_VIEWS.items()}))
             out["accounts_with_cause"] = _rows(
                 a.sort_values("dollars", ascending=False).head(_limit(limit, 15)),
                 [

@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 
 from .changes import headline as changes_headline
-from .pipeline import ScoreResult, act_by_label, fmt_money
+from .pipeline import ScoreResult, act_by_label, fmt_money, plural
 from .provenance import SOURCES_COLUMN, sources_text, with_source
 from .worklists import build_worklists, worklists_markdown, worklists_summary
 
@@ -113,7 +113,8 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
     lines = [
         f"# Renewal risk report: {s['profile_label']}",
         "",
-        f"As of {s['as_of']}. {s['accounts']} accounts, {_money(s['total_arr'])} ARR. Risk source: {s['risk_source']}.",
+        f"As of {s['as_of']}. {plural(s['accounts'], 'account')}, {_money(s['total_arr'])} ARR. "
+        f"Risk source: {s['risk_source']}.",
         "",
     ]
     if s.get("this_week"):
@@ -200,7 +201,7 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
             "",
             f"## Gross revenue retention forecast ({horizon})",
             "",
-            f"{fc['accounts']} renewals worth {_money(fc['arr_up_for_renewal'])}. Expected GRR "
+            f"{plural(fc['accounts'], 'renewal')} worth {_money(fc['arr_up_for_renewal'])}. Expected GRR "
             f"**{fc['expected_grr']:.1%}** (P10 {fc['grr_p10']:.1%}, P50 {fc['grr_p50']:.1%}, "
             f"P90 {fc['grr_p90']:.1%}). Expected loss {_money(fc['expected_arr_loss'])}; "
             f"in a bad quarter (P90 loss) {_money(fc['arr_loss_p90'])}. "
@@ -243,12 +244,13 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
     view["Act by"] = [
         act_by_label(w, d, s["as_of"]) for w, d in zip(view["act_by"], view["days_to_renewal"], strict=True)
     ]
-    view["Health"] = view.apply(lambda r: f"{r['health_score']:.0f} {r['health_band']}", axis=1)
+    view["Health"] = [f"{s:.0f} {b}" for s, b in zip(view["health_score"], view["health_band"], strict=True)]
     view["Why"] = view["top_reason"]
     view["Play"] = view["save_play"]
-    view["Account"] = view["account_name"].fillna(view["account_id"]) + view["watermelon"].map(
-        lambda w: " (watermelon)" if w else ""
-    )
+    view["Account"] = [
+        f"{name}{' (watermelon)' if w else ''}"
+        for name, w in zip(view["account_name"].fillna(view["account_id"]), view["watermelon"], strict=True)
+    ]
     lines += [
         "",
         f"## Top {len(view)} accounts by priority",
@@ -399,7 +401,7 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
     if result.quality is not None:
         q = result.quality
         lines += ["", "## Data quality", "", f"{q.rows_in} rows read, {q.rows_out} scored."]
-        lines += [f"- Dropped {n}: {why}" for why, n in q.dropped.items()]
+        lines += [f"- Left out {line}" for line in q.dropped_lines()]
         lines += [f"- {w}" for w in q.warnings]
         if q.unmapped_columns:
             lines.append("- Ignored columns: " + ", ".join(q.unmapped_columns))

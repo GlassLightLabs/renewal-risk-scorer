@@ -101,65 +101,24 @@ GRR forecast (316 renewals): expected 87.8%, P10 84.8% to P90 90.5%
 
 ## Also included
 
-One book of open renewals goes in. Nine tools come out, plus the flows and settings around them, all reading the same scored book, so the priority list, the forecast, the price plan and the expansion pipeline never disagree about an account. A tenth, the return-to-support forecaster, works on the customers who already left direct support.
+One book of open renewals goes in, and every tool reads the same scored version of it, so the priority list, the forecast, the price plan and the expansion pipeline never disagree about an account. The return-to-support forecaster is the exception: it works on customers who already left direct support.
 
 | Tool | The question it answers | Command | App tab |
 |---|---|---|---|
-| **Risk scorer** | Which renewals am I about to lose, how much is at stake, and why? | `renewal-risk score` | Priority list, Account detail, Portfolio |
-| **Plays and worklists** | What does each CSM do this week, in what order? | `renewal-risk score` (writes `worklists.md`) | Priority list |
-| **Account briefs and QBRs** | What do I say on the next call, and what goes in the QBR deck? | `renewal-risk qbr` | Account detail |
-| **Outreach copilot** | What do I write to each customer this week, and when do I follow up? | `renewal-risk outreach` | Outreach |
-| **Renewal forecast** | What will we renew this quarter: commit, most likely, best case, GRR and NRR? | `renewal-risk forecast` | Forecast |
-| **Price uplift planner** | What increase can each renewal carry, and what does it add? | `renewal-risk uplift` | Price uplift |
-| **Expansion finder** | Who is ready to grow, by how much, and when do we propose it? | `renewal-risk expand` | Expansion |
-| **Churn-reason analyzer** | Why did customers leave last year, in dollars, and what fixes it? | `renewal-risk reasons` | Churn reasons |
-| **Return-to-support forecaster** | Which customers who left direct support are likely to come back, what is their reinstatement quote, and what does waiting add? | `renewal-risk lapsed` | Return to support |
-| **Accuracy check** | Does it beat the health score we use today, on renewals it never saw? | `renewal-risk evaluate` | Model quality |
-| **Zapier flows** | How do alerts, CRM tasks, deals and risk fields, calendar dates, email drafts and the Monday brief reach people without anyone opening the app? | `--notify`, `renewal-risk zapier` | Automations |
-| **Settings** | Which numbers does each tool use, and how do I change them for my business? | `renewal-risk settings` | Settings |
+| [**Risk scorer**](docs/methodology.md) | Which renewals am I about to lose, how much is at stake, and why? | `renewal-risk score` | Priority list, Account detail, Portfolio |
+| [**Plays and worklists**](docs/playbooks.md) | What does each CSM do this week, in what order? | `renewal-risk score` (writes `worklists.md`) | Priority list |
+| [**Account briefs and QBRs**](docs/qbr.md) | What do I say on the next call, and what goes in the QBR deck? | `renewal-risk qbr` | Account detail |
+| [**Outreach copilot**](docs/outreach.md) | What do I write to each customer this week, and when do I follow up? | `renewal-risk outreach` | Outreach |
+| [**Renewal forecast**](docs/forecast.md) | What will we renew this quarter: commit, most likely, best case, GRR and NRR? | `renewal-risk forecast` | Forecast |
+| [**Price uplift planner**](docs/uplift.md) | What increase can each renewal carry, and what does it add? | `renewal-risk uplift` | Price uplift |
+| [**Expansion finder**](docs/expansion.md) | Who is ready to grow, by how much, and when do we propose it? | `renewal-risk expand` | Expansion |
+| [**Churn-reason analyzer**](docs/churn-reasons.md) | Why did customers leave last year, in dollars, and what fixes it? | `renewal-risk reasons` | Churn reasons |
+| [**Return-to-support forecaster**](docs/lapsed.md) | Which customers who left direct support are likely to come back, what is their reinstatement quote, and what does waiting add? | `renewal-risk lapsed` | Return to support |
+| [**Accuracy check**](docs/evaluation.md) | Does it beat the health score we use today, on renewals it never saw? | `renewal-risk evaluate` | Model quality |
+| [**Zapier flows**](docs/zapier.md) | How do alerts, CRM tasks, deals and risk fields, calendar dates, email drafts and the Monday brief reach people without anyone opening the app? | `--notify`, `renewal-risk zapier` | Automations |
+| [**Settings**](docs/settings.md) | Which numbers does each tool use, and how do I change them for my business? | `renewal-risk settings` | Settings |
 
-Every tool runs on synthetic data with `--demo`, and on your own book with a CSV. Data comes from a CRM or CS platform export plus [nine optional add-ons](#connector-status), and results go out as CSV, JSON, Markdown, an HTML deck, or webhook events for Zapier.
-
-<details>
-<summary><b>Everything each piece does</b></summary>
-
-- a **health scorecard** CS teams can read and tune (Gainsight-style weighted measures and groups),
-- a **calibrated churn and downsell model** trained on your renewal history, with plain-English reason codes for every account,
-- a **playbook**: every account gets a play with steps, an owner, a talk track for the next call and exit criteria, run harder as its risk tier rises (save, recover, monitor), plus a **plays to run** view of where the team's time needs to go,
-- a **GRR forecast** with a P10 to P90 range for the quarter, plus **retention by plan size** (monthly spend bands, with the AI-native benchmark for the `ai_usage` profile) so small self-serve plans don't hide inside a blended number,
-- a **renewal forecast** by quarter: commit, most likely with a P10 to P90 range, best case and at risk, each rolled up to GRR and NRR, with the renewals that move the number and, when the book has the reps' forecast category, every call the model disagrees with,
-- **watermelon** flags (green on the scorecard, red underneath),
-- **deal signals from the CRM**: a deep discount at signing and a contract signer who has left, each with its own alert and save play,
-- optional **Claude-written account briefs** for call prep, with every figure checked against the scored data, the talk track checked for internal words and owners checked to be roles, and a rules-based fallback when no API key is set or a check fails,
-- a **QBR builder**: a ready-to-present quarterly business review deck for any account (HTML to present or print, and Markdown), with only customer-friendly measures on the slides, plus an internal prep sheet with the risk, the play and the questions to ask,
-- a **renewal outreach copilot**: the customer email behind every account's play, a follow-up and a call script or closing email, each dated by tier, written from the play's talk track and the QBR's customer-facing measures, checked so no internal word (churn, tier, discount) or unknown figure reaches the customer, with an internal checklist under each draft and an optional Claude rewrite under the same checks. It drafts; it never sends,
-- a **price uplift planner**: a recommended increase for every renewal, built from the inflation index, the value the customer gets, a signing discount to step down and years without an increase, then held back by the risk tier, alerts, weak usage, contract caps and price locks, with the ARR it adds and the reasoning in plain words,
-- an **expansion finder**: accounts ready for seat growth, a true-up, a bigger commit, more hours, more coverage or the next edition, read from seat use, usage and consumption trends, adoption and health, ranked by expected expansion dollars with the reason, the play and when to propose it. Accounts the risk scorer rates critical or high on their odds are held back as "fix first", and watch-tier accounts carry a caveat, so the pipeline never leans on an account that may not renew,
-- a **churn-reason analyzer**: reads cancellation notes, call notes, tickets and survey comments, gives each a root cause from a ten-cause taxonomy, and puts dollars on each cause for last year's lost renewals and this year's open risk, with the play for each account and the program-level fix for each cause. Keyword rules run free; Claude reads the notes when you ask, and every Claude label is checked against the note it came from,
-- a **return-to-support forecaster** for on-premise license and enterprise support vendors: every customer who moved to third-party support or self-support gets return odds from the events that bring customers back (a provider winding down, an upgrade, a new purchase, an end-of-life release, a mandate), a reinstatement quote built from back support, a cap, an upcharge, a fee and a waiver that you set to your own policy, the cost of waiting, and when buying new becomes cheaper than coming back. Its scoring weights are unvalidated defaults and every output says so,
-- **data add-ons** that pull signals from other tools: **Zendesk** (ticket trend per seat, urgent tickets, CSAT, reopen rate, time to resolution), **Jira** (open customer bugs, how long they've been open, engineering escalations), **HubSpot**, **Salesforce**, **Dynamics 365 Sales**, **Zoho CRM** and **Pipedrive** (days since last contact, renewal deal versus current ARR, competitors, discounts), **ChurnZero** (active users, last login, NPS) and **Pendo** (active visitors, last visit, core feature adoption), configured in the app or a YAML file. Once an add-on runs, every reason says where it came from, for example "Latest NPS response is a detractor (0-6) (from ChurnZero)".
-
-</details>
-
-<details>
-<summary><b>How a CSM uses it, step by step</b></summary>
-
-1. **Load the book.** Export open renewals from Salesforce or Gainsight as a CSV and upload it. Columns are matched automatically. Optionally upload past renewals with outcomes so the model learns your customers, or load a `model.json` RevOps trained.
-2. **Read the top line.** Three "this week" lines open the report, the app and the command output: the GRR forecast, the accounts with the most money at risk, and the renewals inside 90 days above the low tier that need a plan now. Below them: ARR, expected ARR loss, GRR forecast range, critical and high counts, watermelons.
-3. **Work the priority list.** Ranked by expected loss × renewal urgency, with an **act by** date beside each rank (when work should start: now for every critical renewal, later for a watch account renewing next autumn). Filter by tier, by CSM and by renewal window (inside 90 days, 91 to 180, later), so a long watch tier becomes a list you can work.
-4. **Open an account.** Top risk drivers in plain English, alerts, group scores, the play from the playbook (steps, cadence, talk track, and what done looks like), and a one-click brief for call prep.
-5. **Run the one-on-ones.** Each CSM gets a worklist (`worklists.md`, or the download on the priority list): their accounts with an act-by date in the next 30 days, in priority order, each with its play, next step and what done looks like.
-6. **Prepare the QBR.** Download the account's QBR deck and its internal prep sheet from the account view, or build them for a list of accounts with `renewal-risk qbr`.
-7. **Send the outreach.** The Outreach tab drafts the email behind each account's play, a follow-up and the call, each with its date, plus what to keep out of writing. Review, fill in the name and send from your own mail or sequence tool.
-8. **Plan the price increase.** The Price uplift tab gives each renewal a recommended increase, why, and how to put it to the customer, and checks the increases you had planned against contract caps and risk.
-9. **Find the expansion.** The Expansion tab lists the accounts ready to grow, the play for each and whether to propose it now or with the renewal, plus the book's expected NRR once that expansion lands.
-10. **Call the forecast.** The Forecast tab puts every open renewal in commit, best case or at risk with the reason, rolls them up by quarter as GRR and NRR with a P10 to P90 range, and shows where reps' own calls disagree with the model.
-11. **Learn why customers leave.** The Churn reasons tab reads cancellation notes, call notes, tickets and surveys, names the root cause behind each loss, and puts dollars on each cause with the fix that would have saved it.
-12. **Leaders and RevOps** use the Portfolio tab (plays to run across the book, what drives risk, watermelons, retention by plan size), Model quality (accuracy against the scorecard, calibration) and Data quality (what mapped, what's missing).
-
-Data stays on the machine running the app. The outbound calls are the ones you turn on: a data add-on reads from its tool (read-only), or reads a CSV export you point it at, the optional account brief sends that one account's computed facts to Claude when `ANTHROPIC_API_KEY` is set, the churn-reason analyzer's optional Claude pass sends the notes it labels (never ARR or account names), the outreach copilot's optional Claude rewrite sends the customer-facing facts and the draft (never risk, tiers or ARR), and webhook events go only to a URL you give.
-
-</details>
+[A tour of every tool](docs/tour.md) says what each one does and walks through a CSM's week. Every tool runs on synthetic data with `--demo`, and on your own book with a CSV. Data comes from a CRM or CS platform export plus [nine optional add-ons](#connector-status), and results go out as CSV, JSON, Markdown, an HTML deck, or webhook events for Zapier.
 
 <details>
 <summary><b>Why another churn tool: what AI renewals need</b></summary>
@@ -195,7 +154,7 @@ renewal-risk score next_week.csv --model model.json --out out_next/ --previous o
 renewal-risk inspect examples/salesforce_report.csv --mapping examples/mapping.yaml
 ```
 
-The minimum is an account ID, ARR and a renewal date. Every other signal is optional: missing measures are reweighted, and each account gets a confidence level so thin data is visible. For training, history needs an outcome column (renewed, contracted or churned; common CRM values like "Closed Lost" are recognized).
+Exports don't need cleaning first: Excel and European CSVs, report title rows, `$1.2M` amounts and mixed dates all read as they are. Any row that can't be scored is named on screen with its ARR, so a forecast never leaves a renewal out without saying so. The minimum is an account ID, ARR and a renewal date. Every other signal is optional: missing measures are reweighted, and each account gets a confidence level so thin data is visible. For training, history needs an outcome column (renewed, contracted or churned; common CRM values like "Closed Lost" are recognized).
 
 To tune a profile, copy its YAML from `src/renewal_risk/profiles/`, edit breakpoints, weights or alerts, and pass `--config my_profile.yaml`. To change the plays, write a YAML file with just the plays you want to change and pass `--playbook my_playbook.yaml`; `renewal-risk playbook` checks that every alert has a play. See [docs/playbooks.md](docs/playbooks.md).
 
@@ -286,7 +245,7 @@ renewal-risk uplift --demo                                  # sample plan on syn
 renewal-risk uplift my_renewals.csv --model model.json      # your book; add --uplift-config my_rules.yaml to change rules
 ```
 
-Every renewal gets a recommended increase built in three steps. **Build up:** the headline CPI-U (3.7% over the 12 months ended September 2026, the latest BLS figure, with a 3% floor), up to 3 points for visible value (health, seat use, adoption, usage growth, NPS), a step-down of a signing discount deeper than 30%, and a partial catch-up after 18+ months without an increase. **Guard:** critical and high tiers hold flat (a high tier given only for an account's size gets the index), watch accounts and weak usage get the index only, and alerts such as a competitor in the deal or a late invoice hold the price. **Limit:** the contract's renewal cap (fixed, CPI, lesser of CPI or X%, CPI plus X), a price lock, a 7% ceiling and, for profiles whose model reads the uplift, a check that the increase still adds expected ARR after the churn it causes. It also checks the increases you had already planned. From the saas demo, shortened:
+Every renewal gets a recommended increase built in three steps. **Build up:** the headline CPI-U (3.7% over the 12 months ended November 2026, the latest BLS figure, with a 3% floor), up to 3 points for visible value (health, seat use, adoption, usage growth, NPS), a step-down of a signing discount deeper than 30%, and a partial catch-up after 18+ months without an increase. **Guard:** critical and high tiers hold flat (a high tier given only for an account's size gets the index), watch accounts and weak usage get the index only, and alerts such as a competitor in the deal or a late invoice hold the price. **Limit:** the contract's renewal cap (fixed, CPI, lesser of CPI or X%, CPI plus X), a price lock, a 7% ceiling and, for profiles whose model reads the uplift, a check that the increase still adds expected ARR after the churn it causes. It also checks the increases you had already planned. From the saas demo, shortened:
 
 ```
 $3.30M ARR added if every recommendation lands ($3.20M after churn risk), on $99.51M ARR across 600 renewals.
@@ -472,7 +431,12 @@ flowchart LR
     filt --> d_cal["Google Calendar or Outlook<br/>renewal dates"]
 ```
 
-Fourteen flows come ready to build, each with the steps for Salesforce, HubSpot, Dynamics 365, Zoho CRM and Pipedrive where a CRM is involved:
+Fourteen flows come ready to build, from risk alerts and save plays as CRM tasks to renewal dates on the calendar and outreach drafts in the CSM's mailbox.
+
+<details>
+<summary><b>The fourteen flows, one of them step by step, and the commands</b></summary>
+
+Each flow comes with the steps for Salesforce, HubSpot, Dynamics 365, Zoho CRM and Pipedrive where a CRM is involved:
 
 | Flow | Event | What happens |
 |---|---|---|
@@ -519,6 +483,8 @@ renewal-risk score book.csv --model model.json --previous last/scored_accounts.c
 ```
 
 Events carry ready-made text (`message`, `crm_task_*`, `crm_deal_*`, `calendar_event_*`, `email_*`), so a Zap maps fields straight into Slack, Teams, email, a calendar, a sheet or the CRM with no Formatter or code steps. A stable `event_id` lets a Zap skip repeats, sample events are marked `test` so a Filter keeps them out of the CRM, the URL is never printed, and a run sends at most 100 events, retrying Zapier's rate limits with backoff. `account.scored` is off unless named, since it sends one event per changed account. Outreach only ever lands as drafts: the flow has no send step.
+
+</details>
 
 In the app, the **Automations** tab shows each flow with your CRM's steps, how many events this run would send, the first event as Zapier will see it, and downloadable setup guides. [docs/zapier.md](docs/zapier.md) walks through every event and flow, the CRM fields each one writes, the weekly schedule, and what comes from Zapier's docs versus what is a setting. Webhooks by Zapier needs a paid Zapier plan; the events work with any webhook tool (Make, n8n, Power Automate).
 
@@ -586,62 +552,7 @@ past renewals ──> LightGBM churn + ─────┘                └─�
                   TreeSHAP reasons
 ```
 
-Full detail, design choices and sources are in [docs/methodology.md](docs/methodology.md).
-
-<details>
-<summary><b>Project layout</b></summary>
-
-```
-src/renewal_risk/
-  schema.py      canonical fields and header aliases
-  ingest.py      load, map, clean and derive signals; data-quality report
-  config.py      profile loading and validation
-  profiles/      one YAML per industry profile
-  scorecard.py   measures, groups, reweighting, bands, alerts
-  model.py       LightGBM churn and downsell models, calibration, SHAP reasons, stacking
-  pipeline.py    expected loss, urgency, tiers, watermelons, GRR forecast
-  metrics.py     ROC AUC, PR AUC, Brier, lift and ARR capture
-  changes.py     what changed since the last run: tier moves, new alerts, accounts in and out
-  evaluate.py    time-ordered backtest and the accuracy report
-  forecast.py    quarterly renewal forecast: commit, most likely, best case, GRR and NRR, rep calls
-  forecast_rules/ the default forecast rules (YAML)
-  playbook.py    picks and sizes a play for every account; loads and checks playbooks
-  playbooks/     the built-in playbook (YAML)
-  worklists.py   one worklist per CSM: accounts to act on next, with plays and next steps
-  webhooks.py    events for Zapier and other webhook tools: build, write, send with retries
-  zapier/        flows (YAML), JSON Schemas and sample payloads for each event
-  narrate.py     Claude account briefs with rules fallback
-  claude_eval.py eval harness for the Claude features: checks, free replay, live run, cost estimate
-  claude_eval_data/ the fixed eval set and the fixture answers CI replays (JSON)
-  qbr.py         QBR deck (HTML and Markdown) and internal prep sheet per account
-  qbr_templates/ customer-facing wording, internal-only fields and prep questions (YAML)
-  outreach.py    outreach copilot: email, follow-up and call per play, leak and figure checks, checked Claude rewrite
-  outreach_templates/ recipients, subjects, timing and internal words for every play (YAML)
-  uplift.py      price uplift planner: build-up, guards, contract caps, model check, reasoning
-  uplift_rules/  the default uplift rules (YAML)
-  expansion.py   expansion finder: motions, sizing, likelihood, risk gate, timing and plays
-  expansion_rules/ the default expansion rules and plays (YAML)
-  reasons.py     churn-reason analyzer: rules and checked Claude labels, account roll-up, dollars by cause
-  reasons_rules/ the root-cause taxonomy, keyword patterns, plays and fixes (YAML)
-  notes_synth.py synthetic cancellation notes, call notes, tickets and surveys
-  provenance.py  which system each account's signals came from, so reasons can cite it
-  report.py      CSV, JSON and Markdown outputs
-  synth.py       synthetic history and books for every profile
-  settings.py    the shared settings file the app's Settings tab writes and every command reads
-  app.py         the Streamlit app (`renewal-risk app`)
-  cli.py         the renewal-risk command
-  sources/       data add-ons: plug-in contract, HTTP client, CSV export helpers, registry,
-                 Zendesk, Jira, ChurnZero, Pendo, and a shared CRM core for HubSpot,
-                 Salesforce, Dynamics 365, Zoho CRM and Pipedrive
-app/streamlit_app.py  entry point for the hosted demo
-start.sh, start.bat, start.command   one-step local start (sets up .venv, runs `renewal-risk app`)
-CLAUDE.md        how Claude Code sets this up and works with your data
-scripts/         build_zapier_kit.py (Zapier sample events and JSON Schemas), make_readme_figures.py (README charts)
-docs/images/     the README figures, light and dark
-tests/           ingest, scorecard, model, pipeline, playbooks, add-ons, narratives, QBRs, outreach drafts, uplift plans, expansion plans, churn reasons, webhook events, settings, CLI and app smoke tests
-```
-
-</details>
+Full detail, design choices and sources are in [docs/methodology.md](docs/methodology.md); [docs/project-layout.md](docs/project-layout.md) maps the code.
 
 ## Host the demo
 
@@ -669,7 +580,7 @@ CI runs lint, type checks, tests and the end-to-end demo for every profile on Py
 - The uplift rules are documented judgment, not a published standard: no source sets per-account increases by risk. Set them to your pricing policy.
 - The expansion likelihoods, sizing and risk gate are judgment too. Check them against your own expansion win rates before you forecast with them.
 - The churn-reason taxonomy and keyword patterns are a design choice, tuned on synthetic notes that are cleaner than real ones. Expect the rules to leave more of your notes unclear.
-- No paid Claude run has been made for this repo, so it claims no accuracy for the Claude brief, labels or email rewrite. `renewal-risk claude-eval` scores them: free on saved answers, or live with your own API key for about $1.10 a run on Claude Opus 5.5 ($3.40 at most). See [docs/claude-eval.md](docs/claude-eval.md).
+- No paid Claude run has been made for this repo, so it claims no accuracy for the Claude brief, labels or email rewrite. `renewal-risk claude-eval` scores them: free on saved answers, or live with your own API key for about $1.10 a run on Claude Opus 5.6 ($3.40 at most). See [docs/claude-eval.md](docs/claude-eval.md).
 - The Zapier events are checked against Zapier's documented webhook behavior and the shipped schemas, not against a live Zap. Check the Zap's history after the first real run.
 - The data add-ons are tested against hand-written responses in each vendor's documented format and against synthetic exports, not against live accounts. See [Connector status](#connector-status).
 - Add-ons only read. Nothing writes back to a CRM except through Zapier flows you build yourself, such as the CRM writeback flow, which writes to custom fields you create first.
