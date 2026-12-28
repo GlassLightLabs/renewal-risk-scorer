@@ -307,12 +307,20 @@ def _dollar_lift(raw: Any, tier_names: list[str]) -> DollarLift | None:
 PROFILE_DIR = "profiles"
 
 
+def builtin_yaml(text: str) -> Any:
+    """Parse a YAML file shipped with the package, with the faster C parser where PyYAML has it.
+
+    Only for our own files: the Python parser words its errors differently, and people see those for theirs.
+    """
+    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
 def list_profiles() -> dict[str, str]:
     """Built-in industry profiles: {name: label}."""
     out: dict[str, str] = {}
     for entry in sorted(resources.files("renewal_risk").joinpath(PROFILE_DIR).iterdir(), key=lambda e: e.name):
         if entry.name.endswith(".yaml") and not entry.name.startswith("_"):
-            data = yaml.safe_load(entry.read_text()) or {}
+            data = builtin_yaml(entry.read_text()) or {}
             out[entry.name[:-5]] = str(data.get("label", entry.name[:-5]))
     return out
 
@@ -321,7 +329,7 @@ def _read_builtin(name: str) -> dict[str, Any]:
     entry = resources.files("renewal_risk").joinpath(PROFILE_DIR).joinpath(name)
     if not entry.is_file():
         raise ConfigError(f"Unknown profile file {name}. Built-in profiles: {', '.join(list_profiles())}")
-    return yaml.safe_load(entry.read_text()) or {}
+    return builtin_yaml(entry.read_text()) or {}
 
 
 def _merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:

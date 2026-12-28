@@ -21,22 +21,26 @@ Design choices, and why:
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import lightgbm as lgb
 import numpy as np
 import pandas as pd
-from sklearn.isotonic import IsotonicRegression
-from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 
 from . import __version__
 from .config import FeatureSpec, ScorecardConfig
 from .metrics import classification_report
 from .scorecard import compute_health, scorecard_prior_probability
+from .tables import iter_records
+
+# LightGBM and scikit-learn take over half a second to import, so the functions that need them import them. That
+# keeps commands that never touch a model (inspect, profiles, --help) quick.
+if TYPE_CHECKING:
+    import lightgbm as lgb
+    from sklearn.linear_model import LogisticRegression
 
 SEGMENT_CODES = {"SMB": 0, "Mid-Market": 1, "Enterprise": 2}
 
@@ -64,6 +68,8 @@ def _logistic() -> LogisticRegression:
     The strength isn't named: scikit-learn 1.10 deprecated ``C`` for ``alpha``, older releases have only ``C``, and
     the default is the same number under both names.
     """
+    from sklearn.linear_model import LogisticRegression
+
     return LogisticRegression()
 
 
@@ -92,6 +98,8 @@ class Calibrator:
     @classmethod
     def fit(cls, raw: np.ndarray, y: np.ndarray, min_positives: int = 500) -> Calibrator:
         if y.sum() >= min_positives and (len(y) - y.sum()) >= min_positives:
+            from sklearn.isotonic import IsotonicRegression
+
             iso = IsotonicRegression(out_of_bounds="clip", y_min=0.002, y_max=0.998).fit(raw, y)
             return cls("isotonic", x=iso.X_thresholds_.tolist(), y=iso.y_thresholds_.tolist())
         if y.sum() >= 5:
@@ -140,6 +148,8 @@ class BinaryModel:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> BinaryModel:
+        import lightgbm as lgb
+
         booster = lgb.Booster(model_str=d["booster"])
         booster.best_iteration = int(d.get("best_iteration") or 0)
         return cls(booster, Calibrator(**d["calibrator"]), d.get("metrics", {}))
@@ -216,6 +226,9 @@ class RiskModel:
 
 def _fit_once(X: pd.DataFrame, y: np.ndarray, seed: int, directions: list[int]) -> BinaryModel:
     """Fit on 75%, early-stop and calibrate on the other 25%."""
+    import lightgbm as lgb
+    from sklearn.model_selection import train_test_split
+
     idx = np.arange(len(y))
     tr, ca = train_test_split(idx, test_size=0.25, stratify=y, random_state=seed)
     params = dict(PARAMS, seed=seed, monotone_constraints=directions)
@@ -242,6 +255,8 @@ def _fit_binary(
     Out-of-fold metrics use all the history instead of a small test slice, so the comparison with the
     scorecard is far less noisy than a single split. The scorecard baseline is scored on the same rows.
     """
+    from sklearn.model_selection import StratifiedKFold
+
     oof = np.full(len(y), np.nan)
     iterations = []
     for k, (tr, te) in enumerate(StratifiedKFold(folds, shuffle=True, random_state=seed).split(X, y)):
@@ -290,6 +305,8 @@ class Blend:
 
 
 def _fit_blend(oof: np.ndarray, prior: np.ndarray, y: np.ndarray, arr: np.ndarray, seed: int) -> Blend:
+    from sklearn.model_selection import StratifiedKFold, cross_val_predict
+
     Z = np.c_[logit(oof), logit(prior)]
     cv = StratifiedKFold(5, shuffle=True, random_state=seed)
     stacked = cross_val_predict(_logistic(), Z, y, cv=cv, method="predict_proba")[:, 1]
@@ -368,18 +385,40 @@ def reason_codes(
     spec = {f.name: f for f in features}
     risks: list[list[dict[str, Any]]] = []
     protects: list[list[dict[str, Any]]] = []
-    for i in range(len(contrib)):
-        row = contrib.iloc[i]
-        ordered = row.sort_values(ascending=False)
-        up = [(k, v) for k, v in ordered.items() if v >= min_effect][:top_n]
-        down = [(k, v) for k, v in ordered[::-1].items() if v <= -min_effect][:2]
-        rec = df.iloc[i]
-        risks.append([_reason(spec[str(k)], v, rec) for k, v in up])
-        protects.append([_reason(spec[str(k)], v, rec) for k, v in down])
+    names = [str(c) for c in contrib.columns]
+    effects = contrib.to_numpy(dtype=float)
+    for row, ranked, rec in zip(effects, rank_columns(effects), reason_records(df, names), strict=True):
+        up = [j for j in ranked if row[j] >= min_effect][:top_n]
+        down = [j for j in reversed(ranked) if row[j] <= -min_effect][:2]
+        risks.append([_reason(spec[names[j]], row[j], rec) for j in up])
+        protects.append([_reason(spec[names[j]], row[j], rec) for j in down])
     return pd.Series(risks, index=contrib.index), pd.Series(protects, index=contrib.index)
 
 
-def _reason(f: FeatureSpec, effect: float, rec: pd.Series) -> dict[str, Any]:
+def rank_columns(values: np.ndarray) -> list[list[int]]:
+    """For each row, the column positions from the largest value to the smallest, leaving out missing values.
+
+    Equal values come out in the order ``Series.sort_values(ascending=False)`` gives them, which is what this
+    replaced, so which of two tied reasons is listed first has not changed.
+    """
+    out: list[list[int]] = []
+    for row in values:
+        known = np.flatnonzero(~np.isnan(row))[::-1]
+        out.append(known[np.argsort(row[known])][::-1].tolist())
+    return out
+
+
+# Signals describe_value reads to spell out another one: "31% (124 of 400 seats active)", "$250,000 ARR".
+_DESCRIBED_WITH = ("arr", "segment", "active_users", "licensed_seats", "licensed_seats_prior")
+
+
+def reason_records(df: pd.DataFrame, signals: Iterable[str]) -> Iterator[dict[str, Any]]:
+    """Each account's values for the signals its reasons may quote, for :func:`describe_value`."""
+    needed = {*signals, *_DESCRIBED_WITH}
+    return iter_records(df, [c for c in df.columns if c in needed])
+
+
+def _reason(f: FeatureSpec, effect: float, rec: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "feature": f.name,
         "group": f.group,
@@ -389,7 +428,7 @@ def _reason(f: FeatureSpec, effect: float, rec: pd.Series) -> dict[str, Any]:
     }
 
 
-def describe_value(f: FeatureSpec, rec: pd.Series) -> str:
+def describe_value(f: FeatureSpec, rec: pd.Series | Mapping[str, Any]) -> str:
     """Human-readable value for a reason code, e.g. '31% (124 of 400 seats active)'."""
 
     def g(name: str) -> Any:

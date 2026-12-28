@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import subprocess
+import sys
+
 import numpy as np
+import pandas as pd
 import pytest
 
-from renewal_risk.model import RiskModel, reason_codes
+from renewal_risk.model import RiskModel, describe_value, rank_columns, reason_codes
 
 
 @pytest.mark.parametrize("profile", ["saas", "consumption", "hardware", "services", "ai_usage"])
@@ -65,6 +69,32 @@ def test_reason_codes_are_structured_and_ordered(trained, books):
         assert effects == sorted(effects, reverse=True)
         assert all(set(i) == {"feature", "group", "label", "value", "effect"} for i in items)
     assert all(i["effect"] < 0 for items in protects for i in items)
+
+
+def test_rank_columns_orders_ties_and_gaps_like_pandas():
+    rng = np.random.default_rng(3)
+    values = np.round(rng.normal(size=(300, 24)), 1)  # one decimal, so nearly every row has ties
+    values[rng.random(values.shape) < 0.1] = np.nan
+    for row, ranked in zip(values, rank_columns(values), strict=True):
+        assert ranked == pd.Series(row).sort_values(ascending=False).dropna().index.tolist()
+
+
+def test_reason_values_match_the_account_they_describe(trained, books):
+    """Reasons are written from plain dicts for speed; they must read the same as from the account's own row."""
+    _, model = trained["saas"]
+    book = books["saas"].sample(frac=1, random_state=1)  # labels out of order, so a position mix-up would show
+    specs = {f.name: f for f in model.features}
+    risks, protects = reason_codes(model.churn.contributions(model.matrix(book)), book, model.features)
+    assert risks.index.equals(book.index)
+    for items in (risks, protects):
+        for label, reasons in items.items():
+            for r in reasons:
+                assert r["value"] == describe_value(specs[r["feature"]], book.loc[label])
+
+
+def test_command_line_starts_without_the_modeling_libraries():
+    code = "import sys, renewal_risk.cli; sys.exit(bool({'lightgbm', 'sklearn'} & set(sys.modules)))"
+    assert subprocess.run([sys.executable, "-c", code]).returncode == 0
 
 
 def test_shap_values_add_up_to_the_raw_score(trained, books):

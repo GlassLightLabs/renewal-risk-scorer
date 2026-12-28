@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
 
 
 def lift_at(y: np.ndarray, p: np.ndarray, frac: float) -> float:
@@ -44,6 +43,8 @@ def calibration_table(y: np.ndarray, p: np.ndarray, bins: int = 10) -> list[dict
 
 
 def classification_report(y: np.ndarray, p: np.ndarray, arr: np.ndarray) -> dict[str, Any]:
+    from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
+
     y = np.asarray(y).astype(int)
     p = np.clip(np.asarray(p, dtype=float), 1e-6, 1 - 1e-6)
     arr = np.asarray(arr, dtype=float)
