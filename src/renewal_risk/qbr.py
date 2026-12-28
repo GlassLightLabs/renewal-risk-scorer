@@ -260,7 +260,7 @@ def _book_row(book: pd.DataFrame, result: ScoreResult, account_id: str) -> tuple
     pos = np.flatnonzero(book["account_id"].astype(str).to_numpy() == account_id)
     if len(pos) == 0:
         raise QbrError(f"Account {account_id} isn't in the book that was scored")
-    idx = book.index[pos[0]]
+    idx = book.index[int(pos[0])]
     return book.loc[idx], result.scorecard.measure_scores.loc[idx]
 
 
