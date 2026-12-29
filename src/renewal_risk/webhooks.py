@@ -66,6 +66,7 @@ from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
+from .config import builtin_yaml
 from .pipeline import PLAN_NOW_DAYS, ScoreResult, act_by_label, fmt_money
 from .worklists import build_worklists
 
@@ -1450,16 +1451,11 @@ def sample(event_type: str) -> dict[str, Any]:
 
 
 def flows() -> list[dict[str, Any]]:
-    import yaml
-
-    data = yaml.safe_load(_kit("flows.yaml").read_text())
-    return list(data["flows"])
+    return list(_kit_yaml()["flows"])
 
 
 def _kit_yaml() -> dict[str, Any]:
-    import yaml
-
-    data: dict[str, Any] = yaml.safe_load(_kit("flows.yaml").read_text())
+    data: dict[str, Any] = builtin_yaml(_kit("flows.yaml").read_text())
     return data
 
 

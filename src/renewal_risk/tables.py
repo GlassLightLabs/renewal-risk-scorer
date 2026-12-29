@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import IO, Any
 
@@ -94,6 +94,13 @@ def _layout(text: str, known: Callable[[str], bool] | None) -> tuple[str, int]:
         if best is None or rank[0] > best[0]:
             best = rank
     return (best[1], best[2]) if best else (",", 0)
+
+
+def iter_records(df: pd.DataFrame, columns: list[str]) -> Iterator[dict[str, Any]]:
+    """Each row as a plain dict of the named columns: many times faster than building a Series with ``df.iloc[i]``."""
+    if not columns:
+        return ({} for _ in range(len(df)))
+    return (dict(zip(columns, row, strict=True)) for row in zip(*(df[c].tolist() for c in columns), strict=True))
 
 
 def _names(header: list[str]) -> list[str]:

@@ -21,7 +21,7 @@ from typing import Any
 
 import yaml
 
-from .config import ConfigError
+from .config import ConfigError, builtin_yaml
 
 Play = dict[str, Any]
 
@@ -92,7 +92,7 @@ def parse_playbook(data: dict[str, Any], base: Playbook | None = None) -> Playbo
 @lru_cache(maxsize=1)
 def default_playbook() -> Playbook:
     text = resources.files("renewal_risk").joinpath("playbooks").joinpath("default.yaml").read_text()
-    return parse_playbook(yaml.safe_load(text) or {})
+    return parse_playbook(builtin_yaml(text) or {})
 
 
 def load_playbook(path: str | Path | None = None) -> Playbook:

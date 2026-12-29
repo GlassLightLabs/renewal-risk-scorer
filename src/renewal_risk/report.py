@@ -107,7 +107,14 @@ def _r3(v: object, nd: int = 3) -> str:
     return "" if v is None else f"{float(v):.{nd}f}"  # type: ignore[arg-type]
 
 
-def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None = None) -> str:
+def markdown_report(
+    result: ScoreResult,
+    *,
+    top: int = 15,
+    briefs_md: str | None = None,
+    worklists: list[dict[str, Any]] | None = None,
+) -> str:
+    """The Markdown report. Pass ``worklists`` if :func:`build_worklists` has already run on this result."""
     s, fc, a = result.summary, result.forecast, result.accounts
     tiers = s["accounts_by_tier"]
     lines = [
@@ -315,7 +322,7 @@ def markdown_report(result: ScoreResult, *, top: int = 15, briefs_md: str | None
                 )
             ),
         ]
-    lists = build_worklists(result)
+    lists = build_worklists(result) if worklists is None else worklists
     if lists:
         lines += [
             "",
@@ -449,6 +456,6 @@ def write_outputs(
     if briefs is not None:
         payload["briefs"] = briefs
     paths["summary"].write_text(json.dumps(_jsonable(payload), indent=2, default=str))
-    paths["report"].write_text(markdown_report(result, top=top, briefs_md=briefs_md))
+    paths["report"].write_text(markdown_report(result, top=top, briefs_md=briefs_md, worklists=lists))
     paths["worklists"].write_text(worklists_markdown(result, lists))
     return paths

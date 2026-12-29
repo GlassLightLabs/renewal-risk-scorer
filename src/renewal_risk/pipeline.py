@@ -21,7 +21,7 @@ import pandas as pd
 
 from .config import FeatureSpec, ScorecardConfig
 from .ingest import DataQualityReport
-from .model import RiskModel, reason_codes
+from .model import RiskModel, describe_value, rank_columns, reason_codes, reason_records
 from .playbook import Playbook, default_playbook, plays_summary, recommend
 from .provenance import SOURCES_COLUMN, add_on_fields, annotate, source_label, with_source
 from .scorecard import ScorecardResult, compute_health, scorecard_prior_probability, urgency
@@ -71,31 +71,24 @@ def scorecard_gaps(
     """The measures that cost each account the most health points, e.g. Seat utilization (-11.2 pts)."""
     specs = {f.name: f for f in config.features}
     groups = config.measure_groups
-    out: list[list[dict[str, Any]]] = []
-    for _, row in points_lost.iterrows():
-        top = row[row >= min_points].sort_values(ascending=False).head(top_n)
-        out.append(
-            [
-                {
-                    "feature": k,
-                    "group": groups.get(str(k), ""),
-                    "label": _label(str(k), specs),
-                    "points": round(float(v), 1),
-                }
-                for k, v in top.items()
-            ]
-        )
+    names = list(points_lost.columns)
+    # What each gap says apart from its points, worked out once per measure rather than once per account.
+    fixed = [{"feature": k, "group": groups.get(str(k), ""), "label": _label(str(k), specs)} for k in names]
+    points = points_lost.to_numpy(dtype=float)
+    ranked = rank_columns(np.where(points >= min_points, points, np.nan))
+    out = [
+        [{**fixed[j], "points": round(float(row[j]), 1)} for j in top[:top_n]]
+        for row, top in zip(points, ranked, strict=True)
+    ]
     return pd.Series(out, index=points_lost.index, dtype=object)
 
 
 def _scorecard_reasons(df: pd.DataFrame, gaps: pd.Series, config: ScorecardConfig) -> pd.Series:
     """Reason codes in the model's format, built from scorecard gaps, for when no model is trained."""
-    from .model import describe_value
-
     specs = {f.name: f for f in config.features}
     out = []
-    for i, items in enumerate(gaps):
-        rec = df.iloc[i]
+    quoted = {it["feature"] for items in gaps for it in items}
+    for items, rec in zip(gaps, reason_records(df, quoted), strict=True):
         reasons = []
         for it in items:
             spec = specs.get(it["feature"])
